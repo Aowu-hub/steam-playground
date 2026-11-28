@@ -87,6 +87,7 @@
   #card{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(36,50,74,.45);}
   #card > div{background:#fff;border-radius:24px;padding:18px 20px;width:min(380px,calc(100vw - 32px));text-align:center;box-shadow:0 14px 40px rgba(20,30,60,.4);}
   #card .big{font-size:46px;} #card h3{margin:6px 0;font-family:Fredoka,sans-serif;} #card p{margin:0 0 12px;font-weight:700;color:var(--ink-soft);}
+  body.short #right{margin-left:0;} body.short #meter{font-size:10.5px;padding:4px 8px;}
   .hidden{display:none !important;}
   body.talking #stick, body.talking #btns, body.talking #emotes, body.talking #goal, body.stage #stick, body.stage #btns, body.stage #quests, body.stage #goal, body.stage #emotes{visibility:hidden !important;}
   body:not(.stage) #nagabar{display:none;}
@@ -204,7 +205,7 @@ class Bld { constructor(){ this.P = []; this.C = []; this.N = []; }
 function outlined(mesh){ mesh.add(new T.Mesh(mesh.geometry, OUT)); return mesh; }
 function instanced(geo, mat, n, outline){ const im = new T.InstancedMesh(geo, mat || TOON, n); im.frustumCulled = false; im.instanceMatrix.setUsage(T.DynamicDrawUsage);
   if(outline !== false){ const o = new T.InstancedMesh(geo, OUT, n); o.instanceMatrix = im.instanceMatrix; o.frustumCulled = false; im.add(o); im.userData.out = o; } return im; }
-function setCount(im, n){ im.count = n; if(im.userData.out) im.userData.out.count = n; }
+function setCount(im, n){ im.count = n; im.visible = n > 0; if(im.userData.out) im.userData.out.count = n; }   /* an empty layer costs no draw call */
 const G = {box: new T.BoxGeometry(1, 1, 1), cyl6: new T.CylinderGeometry(0.5, 0.5, 1, 6), cyl8: new T.CylinderGeometry(0.5, 0.5, 1, 8), ico0: new T.IcosahedronGeometry(0.5, 0), ico1: new T.IcosahedronGeometry(0.5, 1),
   cone6: new T.ConeGeometry(0.5, 1, 6), cone5: new T.ConeGeometry(0.5, 1, 5), cone4: new T.ConeGeometry(0.5, 1, 4), oct: new T.OctahedronGeometry(0.5, 0), disc7: new T.CylinderGeometry(0.5, 0.5, 1, 7)};
 function prism(){ const s = new T.Shape(); s.moveTo(-0.5, 0); s.lineTo(0.5, 0); s.lineTo(0, 1); s.lineTo(-0.5, 0); const g = new T.ExtrudeGeometry(s, {depth: 1, bevelEnabled: false}); g.translate(0, 0, -0.5); return g; }
@@ -532,8 +533,8 @@ function makePudding(){ const root = new T.Group(), body = new T.Group(); root.a
   const earL = ear(-1), earR = ear(1);
   const tr = (len, r0, r1) => { const b = new Bld(); b.add(new T.CylinderGeometry(r1, r0, len, 7), grey, M(0, -len / 2, 0), 0.04); return b.mesh(); };
   const tr1 = tr(0.18, 0.1, 0.085); tr1.position.set(0, -0.02, 0.36); tr1.rotation.x = 0.4; headG.add(tr1);
-  const tr2 = tr(0.17, 0.08, 0.06); tr2.position.y = -0.17; tr1.add(tr2); { const b = new Bld(); b.add(G.cyl8, pink, M(0, -0.17, 0, 0, 0, 0, 0.11, 0.02, 0.11)); tr2.add(new T.Mesh(b.geo(), TOON)); }
-  const legs = []; for(const [x, z] of [[-0.2, 0.22], [0.2, 0.22], [-0.2, -0.26], [0.2, -0.26]]){ const b = new Bld(); b.add(G.cyl8, grey, M(0, -0.12, 0, 0, 0, 0, 0.19, 0.26, 0.19), 0.04); b.add(G.cyl8, '#F4EEE2', M(0, -0.25, 0.02, 0, 0, 0, 0.2, 0.04, 0.18)); const m = b.mesh(); m.position.set(x, -0.16, z); body.add(m); legs.push(m); }
+  const tr2 = (() => { const b = new Bld(); b.add(new T.CylinderGeometry(0.06, 0.08, 0.17, 7), grey, M(0, -0.085, 0), 0.04); b.add(G.cyl8, pink, M(0, -0.17, 0, 0, 0, 0, 0.11, 0.02, 0.11)); return b.mesh(); })(); tr2.position.y = -0.17; tr1.add(tr2);
+  const legs = []; for(const [x, z] of [[-0.2, 0.22], [0.2, 0.22], [-0.2, -0.26], [0.2, -0.26]]){ const b = new Bld(); b.add(G.cyl8, grey, M(0, -0.12, 0, 0, 0, 0, 0.19, 0.26, 0.19), 0.04); b.add(G.cyl8, '#F4EEE2', M(0, -0.25, 0.02, 0, 0, 0, 0.2, 0.04, 0.18)); const m = b.mesh(TOON, false); m.position.set(x, -0.16, z); body.add(m); legs.push(m); }
   return {root, body, headG, eyes, earL, earR, tr1, tr2, legs, st: {phase: 0, spd: 0, gim: 3, gk: '', gt: 0, blink: 2, look: 0}}; }
 function posePudding(p, dt, time){ const s = p.st, k = clamp(s.spd, 0, 1.4); s.phase += dt * (3 + k * 8);
   const w = Math.sin(s.phase), q = Math.min(1, k * 1.4);
@@ -862,6 +863,9 @@ function pudUpdate(dt){ const bx = H.x - Math.sin(H.face) * 1.35 + Math.cos(H.fa
     PD.face += angDiff(Math.atan2(dx, dz), PD.face) * (1 - Math.exp(-dt * 8)); }
   else { const want = Math.atan2(H.x - PD.x, H.z - PD.z); pud.st.look = clamp(angDiff(want, PD.face), -0.7, 0.7); if(Math.abs(angDiff(want, PD.face)) > 1.2) PD.face += angDiff(want, PD.face) * (1 - Math.exp(-dt * 2)); }
   pud.st.spd = v / 3; pud.root.position.set(PD.x, 0, PD.z); pud.root.rotation.y = PD.face; }
+const _cp = new T.Vector3();
+function outlineLod(){ const c = camNow(), per = c === CAM.per; c.getWorldPosition(_cp);
+  [[monk.root, 1], [tara.root, 1], [pud.root, 1]].forEach(([r]) => { const far = per && _cp.distanceTo(r.position) > 11; if(r.userData.far === far) return; r.userData.far = far; r.traverse(o => { if(o.material === OUT) o.visible = !far; }); }); }
 function npcUpdate(dt, time){ NPCS.forEach(n => { const d = Math.hypot(H.x - n.x, H.z - n.z), want = d < 2.4 || n.talk ? Math.atan2(H.x - n.x, H.z - n.z) : n.face0;
     n.face += angDiff(want, n.face) * (1 - Math.exp(-dt * 5)); n.c.root.rotation.y = n.face; n.c.st.spd = 0; if(d < 2.4 && n.c.st.act && n.c.st.act.k === 'sweep') n.c.st.act = null;
     poseChibi(n.c, dt, time); }); }
@@ -896,19 +900,22 @@ function overlays(){ const tag = $('tag');
 
 /* ================= 📏 layout (7 sizes: nothing covers the stick, the petals or the goal) ================= */
 function layout(){ const top = $('top').getBoundingClientRect(), narrow = innerWidth < 760, g = $('goal'), q = $('quests'), mt = $('meter');
-  document.body.classList.toggle('narrow', narrow);
+  const short = innerHeight < 500 && innerWidth > innerHeight; document.body.classList.toggle('narrow', narrow); document.body.classList.toggle('short', short);
   g.style.top = Math.round(top.bottom + 6) + 'px'; q.style.top = Math.round(top.bottom + (narrow ? 46 : 6)) + 'px';
   try { UI.pad.petals($('btns'), $('b-jump'), [$('b-act'), $('b-swing'), $('b-emote')], {fit: true}); } catch(e){}
   const st = $('stick'); st.style.width = st.style.height = ''; const sr = st.getBoundingClientRect(), bl = Math.min(...[...$('btns').querySelectorAll('button')].filter(x => x.offsetParent).map(x => x.getBoundingClientRect().left).concat([innerWidth]));
   if(bl - sr.left - 18 < sr.width) st.style.width = st.style.height = Math.max(104, Math.round(bl - sr.left - 18)) + 'px';
   mt.style.top = ''; mt.style.bottom = ''; mt.style.left = ''; mt.style.right = ''; mt.style.transform = '';
   if(STAGE.on){ const nb = $('nagabar').getBoundingClientRect(); mt.style.left = '50%'; mt.style.transform = 'translateX(-50%)'; mt.style.top = Math.round(nb.top - 34) + 'px'; }
+  else if(short){ mt.style.left = '50%'; mt.style.transform = 'translateX(-50%)'; mt.style.bottom = 'calc(6px + env(safe-area-inset-bottom))'; mt.style.width = 'max-content'; }   /* 📱 sideways phone: the right corner belongs to the 🌼 petals */
   else { mt.style.right = 'calc(8px + env(safe-area-inset-right))'; mt.style.top = Math.round(top.bottom + (narrow ? 46 : 6)) + 'px'; }
   const qb = q.getBoundingClientRect(), hudB = Math.max(top.bottom, g.getBoundingClientRect().bottom || 0, STAGE.on ? 0 : qb.bottom);
-  $('toast').style.top = Math.round(hudB + 8) + 'px';
+
   /* 🎥 the hero sits in the middle of the FREE screen: under the HUD, above the pads when they cover the middle (upright phones) */
   const pr = [st.getBoundingClientRect()].concat([...$('btns').querySelectorAll('button')].filter(x => x.offsetParent).map(x => x.getBoundingClientRect())), padTop = Math.min(...pr.map(r => r.top)),
     corners = (Math.min(...pr.slice(1).map(r => r.left).concat([innerWidth])) - pr[0].right) > innerWidth * 0.3;
+  $('toast').style.top = short && !STAGE.on ? Math.round(innerHeight - 96) + 'px' : Math.round(hudB + 8) + 'px';   /* sideways phone: tips sit low in the middle, between the stick and the petals */
+  $('toast').style.maxWidth = short ? Math.max(220, Math.round(Math.min(...pr.slice(1).map(r => r.left).concat([innerWidth])) - pr[0].right - 24)) + 'px' : '';
   CAM.padT = STAGE.on ? 0 : Math.round(Math.min(hudB, innerHeight * 0.3)); CAM.padB = STAGE.on || corners ? 0 : Math.round(Math.min(innerHeight - padTop, innerHeight * 0.35));
   resize(); }
 function resize(){ const p = pixelRatio(); renderer.setPixelRatio(p); renderer.setSize(innerWidth, innerHeight, false); const v = new T.Vector2(); renderer.getDrawingBufferSize(v); OUT.uniforms.uRes.value.copy(v); OUT.uniforms.uW.value = 1.9 * p + 0.3; PERF.pr = p;
@@ -943,7 +950,7 @@ $('meter').onclick = () => MT.open ? ($('perf').classList.add('hidden'), MT.open
 function heatAsk(){ MT.heatAsked = true; const el = $('perf'); el.innerHTML = '<h3>🔥 5 minutes! How warm is the phone?</h3><div class="row"><button class="chip" data-h="🙂 cool">🙂 Cool</button><button class="chip" data-h="😐 warm">😐 Warm</button><button class="chip" data-h="🥵 hot">🥵 Hot</button></div>';
   el.classList.remove('hidden'); MT.open = true; el.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { PERF.heat = b.dataset.h; perfCard(); }); }
 function meter(now, dt){ MT.n++; if(now - MT.start > 2000) PERF.worst = Math.max(PERF.worst, dt * 1000); MT.worst = Math.max(MT.worst, dt * 1000);
-  if(now - MT.t0 >= 1000){ MT.fps = Math.round(MT.n * 1000 / (now - MT.t0)); PERF.fps.push(MT.fps); if(PERF.fps.length > 400) PERF.fps.shift(); $('meter').textContent = innerWidth < 760 ? '📊 ' + MT.fps + ' fps · ' + MT.calls : '📊 ' + MT.fps + ' fps · ' + Math.round(MT.worst) + ' ms · ' + MT.calls + ' calls · ×' + PERF.pr;
+  if(now - MT.t0 >= 1000){ MT.fps = Math.round(MT.n * 1000 / (now - MT.t0)); PERF.fps.push(MT.fps); if(PERF.fps.length > 400) PERF.fps.shift(); $('meter').textContent = innerWidth < 760 || innerHeight < 500 ? '📊 ' + MT.fps + ' fps · ' + MT.calls : '📊 ' + MT.fps + ' fps · ' + Math.round(MT.worst) + ' ms · ' + MT.calls + ' calls · ×' + PERF.pr;
     MT.n = 0; MT.t0 = now; MT.worst = 0; if(MT.open && $('perf').querySelector('table')) perfCard(); if(!MT.heatAsked && (now - MT.start) / 1000 >= 300) heatAsk(); } }
 
 /* ================= ▶ run · ⏸️ pause when hidden · 🧊 context lost card · 🧹 dispose on exit ================= */
@@ -952,7 +959,7 @@ function frame(){ const now = performance.now(); let dt = Math.min(0.05, (now - 
   if(STAGE.on && STAGE.auto && !H.air && H.crouch <= 0){ if(NAGA.spikes.some(s => s.t > -0.16 && s.t < -0.06 && Math.hypot(s.x - H.x, s.z - H.z) < 0.75)){ H.crouch = 0.06; hero.st.crouch = 0.06; } }
   heroUpdate(sdt); pudUpdate(sdt); npcUpdate(sdt, simT); poseChibi(hero, sdt, simT); posePudding(pud, sdt, simT); bellUpdate(sdt);
   nagaUpdate(dt * (STAGE.on && STAGE.slow ? 1 : 1), simT, hero); fxUpdate(sdt); ringsUpdate(sdt); decorUpdate(sdt, simT);
-  reach = findReach(); actLabel(reach); camUpdate(dt, now / 1000); overlays();
+  reach = findReach(); actLabel(reach); camUpdate(dt, now / 1000); outlineLod(); overlays();
   renderer.render(scene, camNow()); MT.calls = renderer.info.render.calls; MT.tris = renderer.info.render.triangles;
   if(first){ first = false; PERF.firstMs = performance.now(); MT.start = MT.t0 = performance.now(); clearTimeout(slowT); try { UI.loaded(); } catch(e){} $('meter').classList.remove('hidden'); setTimeout(() => toast(isDesk ? '🧊 Walk to the gold ◆ · E talks · Q bows · F swings' : '🧊 Walk to the gold ◆ · ✋ talks · 🎭 bows · ⚔️ swings', 3400), 600); }
   meter(now, dt); }
@@ -968,4 +975,4 @@ window.LAB3D = {T, scene, renderer, H, NAGA, CAM, STAGE, DONE, PERF, MT, encStar
 </script>
 </body>
 </html>
-<!-- (3d-t0) END OF ThreeLab.html -->
+<!-- (3d-t0b) END OF ThreeLab.html -->
