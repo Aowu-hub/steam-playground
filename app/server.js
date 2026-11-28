@@ -1155,6 +1155,7 @@ function getLevelGameData(gameId, player) {
   if (gameId === 'word-board') out.meanings = wordMeaningRows_();   // 📖 the Word Meanings tab (looked-up words + grown-up fixes) wins over the built-in list
   if (gameId === 'georead') out.meanings = wordMeaningRows_();   // 🔤 GeoRead word cards: the Word Meanings tab wins over the built-in list
   if (gameId === 'georead' || gameId === 'word-board' || gameId === 'eyes-brain' || gameId === 'imaword' || gameId === 'spellspin') out.letterSkins = letterSkinsOwned_(players);   // 🎨 extra letter looks each player may use (item line + Alphabet Road chapters)
+  if (gameId === 'imaword') out.today = today_();   // 🌟 iw-r3: the Daily ImaWord day = the SERVER's day (one family board, whatever the device clock says)
   if (gameId === 'georead') { const st = out.settings; out.journey = {}; players.forEach(p => { try { out.journey[p.Name] = JSON.parse(st['GeoJourney_' + p.Name] || '{}') || {}; } catch (e) { out.journey[p.Name] = {}; } }); }   // 🗺️ Alphabet Road progress
   if (gameId === 'double-up') { const f = featRows_(); out.challenge = {}; players.forEach(p => { const tile = f.filter(r => r.name === p.Name && r.game === 'double-up' && r.stat === 'chTile').reduce((m, r) => Math.max(m, Number(r.value) || 0), 0), score = f.filter(r => r.name === p.Name && r.game === 'double-up' && r.stat === 'chScore').reduce((m, r) => Math.max(m, Number(r.value) || 0), 0); if (tile || score) out.challenge[p.Name] = { tile: tile, score: score }; }); }   // 🏔️ Challenge bests (feats)
   if (gameId === 'brawl-buddies') { out.progressAdv = {}; players.forEach(p => { out.progressAdv[p.Name] = levelProgressFor_(p.Name, 'brawenture'); }); }   // 🗺️ Brawenture board (tales cleared → next tale opens)
@@ -3315,6 +3316,56 @@ function saveImaWord(name, ids, words) {
   return { ok: true, done: n, journal: j.count || 0 };
 }
 
+// 🌟 ImaWord Daily (iw-r3): ONE word a day for the whole family (the page makes it from the date — ImaWordEngine.dailyPuzzle), ONE try per player per
+// day counts: Settings ImaDaily = {date, who: {name: {secs, hints, id}}} (only today's day is kept). The first try sets Daily_<Name>.iwDaily (🎁 goal).
+function imaDaily_(st) { const d = jsonSetting_(st || getSettings(), 'ImaDaily', {}) || {}, today = today_(); return d.date === today && d.who ? d : { date: today, who: {} }; }
+function saveImaDaily(name, rec) {
+  checkPlayer_(name);
+  const r = rec || {}, today = today_();
+  if (r.date && r.date !== today) return { late: true, already: false, daily: imaDaily_() };   // a page left open past midnight
+  const lock = LockService.getScriptLock(); lock.waitLock(10000); let first = false;
+  try {
+    const d = imaDaily_(getSettings());
+    if (!d.who[name]) { first = true; d.who[name] = { secs: Math.max(1, Math.min(3600, Math.round(Number(r.secs) || 0))), hints: Math.max(0, Math.min(20, Math.round(Number(r.hints) || 0))), id: /^pp-\d{4}$/.test(String(r.id)) ? String(r.id) : '' };
+      saveSetting('ImaDaily', JSON.stringify(d)); }
+  } finally { lock.releaseLock(); }
+  const out = { already: !first, daily: imaDaily_() };
+  if (first) {
+    try { const dd = dailyRoom_(getSettings(), name, today); dd.iwDaily = 1; saveSetting('Daily_' + name, JSON.stringify(dd)); } catch (e) { console.error('imaword daily: ' + e.message); }
+    out.feats = safeRecordFeats_(name, 'imaword', { words: 1, daily: 1 });
+  }
+  return out;
+}
+// ✏️ ImaWord Inventor Lab (iw-r3): the family's inventions (2 pictures clapped into a new thing + a name + what it does), newest 60 kept in
+// Settings ImaLab. ⭐ one vote per player: voting again MOVES it (the same one again = take it back); nobody votes for their own.
+function imaLabList_(st) { const L = jsonSetting_(st || getSettings(), 'ImaLab', []); return Array.isArray(L) ? L : []; }
+function imaLabClean_(inv) {
+  const az = (x, n) => String(x || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, n), i = inv || {};
+  const w = az(i.word, 14), what = String(i.what || '').replace(/[^A-Za-z0-9 ,.!?'-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40), a = String(i.a || '').slice(0, 8), b = String(i.b || '').slice(0, 8);
+  if (w.length < 3 || !a || !b || /[<>`$\\{}]/.test(a + b)) throw new Error('An invention needs 2 pictures and a name with 3+ letters.');
+  return { word: w, what: what, a: a, b: b, aw: az(i.aw, 12), bw: az(i.bw, 12) };
+}
+function saveImaLab(name, inv) {
+  checkPlayer_(name); const c = imaLabClean_(inv);
+  const lock = LockService.getScriptLock(); lock.waitLock(10000); let wall;
+  try { wall = imaLabList_(getSettings()); const t = Date.now();
+    wall.unshift(Object.assign({ id: 'iv-' + t.toString(36) + Math.floor(Math.random() * 1296).toString(36), by: name, t: t, votes: [] }, c)); wall = wall.slice(0, 60);
+    saveSetting('ImaLab', JSON.stringify(wall)); } finally { lock.releaseLock(); }
+  return { ok: true, wall: wall, feats: safeRecordFeats_(name, 'imaword', { inventions: 1 }) };
+}
+function voteImaLab(name, id) {
+  checkPlayer_(name);
+  const lock = LockService.getScriptLock(); lock.waitLock(10000); let wall;
+  try { wall = imaLabList_(getSettings()); const x = wall.find(v => v.id === id);
+    if (!x) throw new Error('That invention is gone.');
+    if (x.by === name) throw new Error('You can\'t vote for your own invention.');
+    const had = (x.votes || []).indexOf(name) >= 0;
+    wall.forEach(v => { v.votes = (v.votes || []).filter(n => n !== name); });
+    if (!had) x.votes.push(name);
+    saveSetting('ImaLab', JSON.stringify(wall)); } finally { lock.releaseLock(); }
+  return { ok: true, wall: wall };
+}
+
 // 📖 SpiritBestiary (pd-3b, PyraDive plan §8): ONE Settings row per player — "Bestiary_<Name>" = {<creature key>: [times called, first day, game]}.
 // Any game can add creatures (SpiritBestiary.add → saveBestiary a moment later); the book merges this row with the device's copy.
 function saveBestiary(name, add, game) {
@@ -3434,7 +3485,7 @@ function saveSkillTree(name, game, json) {
   saveSetting(key, JSON.stringify(d));
   return { ok: true, ch: d.ch };
 }
-// (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2) END OF Code.gs
+// (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2+iw-r3) END OF Code.gs
 
 ;
 /* ===== GameData.gs ===== */
@@ -3620,6 +3671,12 @@ const MODES_ = [
   { game: 'pose-party', id: 'mirror', icon: '🪞', name: 'Mirror Twins', pitch: 'Copy your twin like a mirror!', route: 'poseparty', tried: { feat: [['pose-party', 'mirrorBest']] } },
   { game: 'pose-party', id: 'letters', icon: '🔤', name: 'Body Letters', pitch: 'Spell your name with your body!', route: 'poseparty', tried: { feat: [['pose-party', 'lettersMade']] } },
   { game: 'pose-party', id: 'yoga', icon: '🧘', name: 'Yoga & Stretch', pitch: 'Slow stretches — hold them still', route: 'poseparty', tried: null },
+  { game: 'imaword', id: 'plus', icon: '☀️', name: 'ImaWord Picture Plus', pitch: '☀️ + 🌸 = SUNFLOWER — clap 2 into 1!', route: 'imaword', added: '2026-11-29', tried: { board: 'imaword' } },   // 🖼️ iw-r3
+  { game: 'imaword', id: 'four', icon: '🖼️', name: 'ImaWord 4 Pics 1 Word', pitch: 'One word fits all 4 pictures', route: 'imaword', added: '2026-11-29', tried: { board: 'imaword', themeStart: '🖼️ 4 Pics' } },   // 🖼️ iw-r3
+  { game: 'imaword', id: 'sound', icon: '🔊', name: 'ImaWord Sound Alike', pitch: '🥧 + 🐀 sounds like PIRATE!', route: 'imaword', added: '2026-11-29', tried: { board: 'imaword', themeStart: '🔊 Sound Alike' } },   // 🖼️ iw-r3
+  { game: 'imaword', id: 'chain', icon: '🔗', name: 'ImaWord Word Chain', pitch: 'The 2nd picture starts the next word', route: 'imaword', added: '2026-11-29', tried: { board: 'imaword', themeStart: '🔗 Word Chain', feat: [['imaword', 'chain']] } },   // 🖼️ iw-r3
+  { game: 'imaword', id: 'lab', icon: '✏️', name: 'ImaWord Inventor Lab', pitch: 'Invent a word — the family votes ⭐', route: 'imaword', added: '2026-11-29', tried: { feat: [['imaword', 'inventions']] } },   // 🖼️ iw-r3
+  { game: 'imaword', id: 'daily', icon: '🌟', name: 'Daily ImaWord', pitch: 'One word a day for the whole family', route: 'imaword', added: '2026-11-29', tried: { feat: [['imaword', 'daily']] } },   // 🖼️ iw-r3
 ];
 
 /* ============ 📏 MODE_GROUPS_ (from Code.gs) ============ */
@@ -3643,7 +3700,8 @@ const MODE_GROUPS_ = {
   'blasoff': [{k: 'match', icon: '⚽', en: 'Matches', th: 'แข่งฟุตบอล', modes: ['fours', 'sevens', 'elevens', 'party']}, {k: 'small', icon: '🏙️', en: 'Futsal + Street', th: 'ฟุตซอล · สตรีท', modes: ['futsal', 'street']}, {k: 'skill', icon: '🕺', en: 'Tricks + skills', th: 'ลีลา · ทักษะ', modes: ['battle', 'skills', 'shootout']}, {k: 'cup', icon: '🏆', en: 'Cups + story', th: 'ถ้วย · เนื้อเรื่อง', modes: ['cup', 'league', 'family', 'tale']}],   // ⚽ bo-1 · 🌍 bo-2a · 🏙️ bo-2b · 🏆 r4c
   'brawl-buddies': [{k: 'battle', icon: '🥊', en: 'Battle', th: 'ต่อสู้', modes: ['battle']}, {k: 'adv', icon: '🗺️', en: 'Brawenture', th: 'ผจญภัย', modes: ['brawenture']}],
   'georead': [{k: 'sounds', icon: '🔊', en: 'Sounds', th: 'เสียง', modes: ['phonics', 'rhyme', 'say']}, {k: 'words', icon: '🧱', en: 'Words', th: 'คำ', modes: ['build', 'sight', 'case', 'trace']}, {k: 'reading', icon: '📖', en: 'Reading', th: 'อ่าน', modes: ['story', 'types']}, {k: 'journey', icon: '🗺️', en: 'Journey', th: 'ผจญภัย', modes: ['journey']}],
-  'pose-party': [{k: 'pose', icon: '🎯', en: 'Pose', th: 'ท่าโพส', modes: ['classic', 'speed', 'copy']}, {k: 'move', icon: '💃', en: 'Move', th: 'ขยับตัว', modes: ['dance', 'statue', 'freeze']}, {k: 'together', icon: '🧑‍🤝‍🧑', en: 'Together', th: 'เล่นด้วยกัน', modes: ['group', 'mirror', 'letters']}, {k: 'calm', icon: '🧘', en: 'Calm', th: 'ยืดเหยียด', modes: ['yoga']}]
+  'pose-party': [{k: 'pose', icon: '🎯', en: 'Pose', th: 'ท่าโพส', modes: ['classic', 'speed', 'copy']}, {k: 'move', icon: '💃', en: 'Move', th: 'ขยับตัว', modes: ['dance', 'statue', 'freeze']}, {k: 'together', icon: '🧑‍🤝‍🧑', en: 'Together', th: 'เล่นด้วยกัน', modes: ['group', 'mirror', 'letters']}, {k: 'calm', icon: '🧘', en: 'Calm', th: 'ยืดเหยียด', modes: ['yoga']}],
+  'imaword': [{k: 'classic', icon: '🧩', en: 'Classic', th: 'คลาสสิก', modes: ['plus', 'four']}, {k: 'play', icon: '🔤', en: 'Word play', th: 'เล่นคำ', modes: ['sound', 'chain']}, {k: 'make', icon: '✏️', en: 'Make', th: 'ประดิษฐ์', modes: ['lab']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'รายวัน', modes: ['daily']}],   // 🖼️ iw-r3
 };
 
 /* ============ 📏 BUILT_IN_GAMES (from Code.gs) ============ */
@@ -3991,6 +4049,9 @@ const FEAT_DEFS = {
     streak: { name: 'No-hint streak', icon: '🔥', kind: 'max', tiers: [3, 8, 15] },
     hints: { name: 'Hints used', icon: '💡', kind: 'sum', hidden: true },
     games: { name: 'Runs', icon: '🖼️', kind: 'sum', hidden: true },
+    chain: { name: 'Chain Champ', icon: '🔗', kind: 'max', unit: 'words', tiers: [3, 5, 7] },   // 🖼️ iw-r3 🔗 longest Word Chain
+    daily: { name: 'Daily Words', icon: '🌟', kind: 'sum', tiers: [3, 10, 30] },   // 🖼️ iw-r3 🌟 Daily ImaWord days
+    inventions: { name: 'Inventions', icon: '✏️', kind: 'sum', tiers: [1, 10, 30] },   // 🖼️ iw-r3 ✏️ Inventor Lab
   },
   'spellspin': {   // 🌀 ss-r0 — what the page sends with saveLevelResult
     words: { name: 'Words Spelled', icon: '📖', kind: 'sum', tiers: [50, 300, 1500] },
@@ -4743,6 +4804,8 @@ const TITLE_DEFS = [
   { id: 'cw_whisperer', name: 'Lock Whisperer', icon: '🩺', hint: 'Crack 10 🔐 Crackaword vaults in a row', rule: f => featVal_(f, 'crackaword', 'bestStreak') >= 10 },   // cw-r0
   { id: 'cw_oneshot', name: 'One-Shot Wonder', icon: '🎯', hint: 'Crack a 🔐 Crackaword vault in 1 or 2 tries', rule: f => { const v = featVal_(f, 'crackaword', 'fewest'); return v > 0 && v <= 2; } },   // cw-r0
   { id: 'imaword_star', name: 'Picture Puzzler', icon: '🖼️', hint: 'Make 100 words in 🖼️ ImaWord', rule: f => featVal_(f, 'imaword', 'words') >= 100 },   // iw-r1
+  { id: 'imaword_chain', name: 'Chain Champ', icon: '🔗', hint: 'Make a 5-word 🔗 Word Chain in 🖼️ ImaWord', rule: f => featVal_(f, 'imaword', 'chain') >= 5 },   // iw-r3
+  { id: 'imaword_inventor', name: 'Word Inventor', icon: '✏️', hint: 'Invent 10 things in ✏️ ImaWord Inventor Lab', rule: f => featVal_(f, 'imaword', 'inventions') >= 10 },   // iw-r3
   { id: 'spellspin_wizard', name: 'Word Wizard', icon: '🧙', hint: 'Spell 300 words in 🌀 SpellSpin', rule: f => featVal_(f, 'spellspin', 'words') >= 300 },   // ss-r0
   { id: 'spellspin_bonus', name: 'Bonus Hunter', icon: '✨', hint: 'Find 100 bonus words in 🌀 SpellSpin', rule: f => featVal_(f, 'spellspin', 'bonus') >= 100 },   // ss-r0
   { id: 'spellspin_ace', name: 'Anagram Ace', icon: '🔤', hint: 'Spell a 7-letter word in 🌀 SpellSpin', rule: f => featVal_(f, 'spellspin', 'longest') >= 7 },   // ss-r0
@@ -5266,9 +5329,10 @@ const DAILY_GOALS = [
   { id: 'alignext', icon: '🔴', how: 'Win an Alignext game (Drop or Omnifile) today', r: d => d.rows.some(r => (r.game === 'alignext' || r.game === 'omnifile') && r.stars > 0) },
   { id: 'poseparty', icon: '📷', how: 'Pass a Pose Party level today', r: d => d.rows.some(r => r.game === 'pose-party' && r.stars > 0) },
   { id: 'avarealm', icon: '🏰', how: 'Win an AvataRealm battle today', r: d => d.rows.some(r => r.game === 'avatarealm' && r.stars > 0) },   // 🏰⚔️ ar-r1c-b
+  { id: 'iwdaily', icon: '🌟', how: 'Make today\'s 🌟 Daily ImaWord word', r: d => !!d.room.iwDaily },   // 🖼️ iw-r3
 ];
 
-// (s1+ar-r1c+ar-r1c-b+pk-7b+ar-r2-6b+24ink-x3+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0) END OF GameData.gs
+// (s1+ar-r1c+ar-r1c-b+pk-7b+ar-r2-6b+24ink-x3+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+iw-r3) END OF GameData.gs
 ;
 /* ===== PosePartyCode.gs ===== */
 // PosePartyCode.gs — 📷 Pose Party server (plan 11j S2). Separate file so it doesn't clash with other chats in Code.gs.
@@ -7233,6 +7297,9 @@ return {"include": typeof include === 'function' ? include : undefined,
 "saveBatstick": typeof saveBatstick === 'function' ? saveBatstick : undefined,
 "saveWordJournal": typeof saveWordJournal === 'function' ? saveWordJournal : undefined,
 "saveImaWord": typeof saveImaWord === 'function' ? saveImaWord : undefined,
+"saveImaDaily": typeof saveImaDaily === 'function' ? saveImaDaily : undefined,
+"saveImaLab": typeof saveImaLab === 'function' ? saveImaLab : undefined,
+"voteImaLab": typeof voteImaLab === 'function' ? voteImaLab : undefined,
 "saveBestiary": typeof saveBestiary === 'function' ? saveBestiary : undefined,
 "getBestiary": typeof getBestiary === 'function' ? getBestiary : undefined,
 "saveBestiaryPins": typeof saveBestiaryPins === 'function' ? saveBestiaryPins : undefined,
