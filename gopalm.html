@@ -25,6 +25,8 @@
      (area scoring, ko, no suicide, two passes end); Capture Go = the kid starter; 🐦‍⬛ Cawdini = the bot (6 levels); 👥 take turns on one device.
      🎬 cover (GF.cover) → 🧾 ONE setup page (🎮 way → 🗺️ board → 🎚️ level → 👥 who + colour → ⚙️ options → ▶ Start) → 🎮 play (UI.gameBar, board canvas,
      🌸 decision ring ✅ Place · ✋ Pass · 🪄 Hint · ↩️ Undo, no scroll at 7 sizes, 🌱 guided Basic, 🎬 a stone lands on its act's CONTACT) → 🏁 GF.result.
+     gp-r1: ⚫ Classic Go is the default way · 🤖 every level beats the one below (🪜 ladders, AMAF, ⏱️ capped) · ⏩ Continue (GF.saves, a file per way) ·
+     🎬 🎩 magic.palm / 🪙 magic.vanish / 🐰 magic.hat (MotionMagic) with GOpalm's own acts as the fallback.
      Sections: ① CONFIG · ② LEVELS + MAPS + MODES · ③ ENGINE (DOM-free, node-tested: rules + scoring + 🤖 bot) · ④ SETUP · ⑤ PLAY · ⑥ BEATS · ⑦ END + SAVE · ⑧ BOOT. -->
 <script src="inc/Themes.js"></script>
 <style>
@@ -73,6 +75,9 @@
   .opts{display:flex;flex-wrap:wrap;gap:8px;}
   .b3-start{position:sticky;bottom:0;z-index:5;display:flex;justify-content:center;padding:10px 0 calc(env(safe-area-inset-bottom, 0px) + 14px);margin-top:12px;pointer-events:none;}
   .b3-start .sp-btn{min-width:min(420px,92%);min-height:56px;font-size:1.12rem;pointer-events:auto;box-shadow:0 8px 22px rgba(0,0,0,.28);}
+  .b3-start{flex-direction:column;align-items:center;gap:8px;}   /* ⏩ gp-r1: Continue sits above ▶ Start */
+  .b3-start #btn-cont{min-height:46px;font-size:1rem;}
+  #result-card:has(.gpl-badge) .gf-r-top{padding-right:50px;}   /* gp-r1: the title + line under it stay clear of the 🏷️ badge corner (⚫ Classic's longer line had widened them under it) */
   /* ---------- play screen: fixed to the window, never scrolls (📏 rule) ---------- */
   #scr-play{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);overflow:hidden;}
   .stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:none;}
@@ -208,7 +213,7 @@
   <div id="players-sec"><div class="section-head">👥 4. Who you play</div><div class="opts" id="players-box"></div><div class="opts" id="color-box" style="margin-top:8px"></div></div>
   <div class="section-head">⚙️ 5. Options</div>
   <div class="opts" id="opt-list"></div>
-  <div class="b3-start"><button class="btn sp-btn sp-primary" id="btn-start" data-sound="pop" onclick="startSetup()">▶ Start</button></div>
+  <div class="b3-start"><button class="btn sp-btn sp-secondary hidden" id="btn-cont" data-sound="pop" onclick="continueSaved(PICK.mode)">⏩ Continue</button><button class="btn sp-btn sp-primary" id="btn-start" data-sound="pop" onclick="startSetup()">▶ Start</button></div>
 </section>
 
 <section class="hidden" id="scr-play">
@@ -227,7 +232,7 @@
 const GAME_ID = 'gopalm';            // GameID (Games tab · LEVEL_GAMES · boards · UI.KINDS · GameCovers block · 🎭 block)
 const GAME_NAME = 'GOpalm';
 const GAME_ICON = '⚫⚪';
-const GAME_VERSION = '0.1';           // shown on the cover footer — bump with each round of your game
+const GAME_VERSION = '0.2';           // shown on the cover footer — bump with each round of your game
 const GAME_GOAL = 'Surround stones to win land!';   // one line kids read (cover story + setup)
 const GAME_STEPS = ['plan', 'rules', 'understand', 'adapt'];   // 🌟 b6b: the Steps of Creation this game trains (pitch §1)
 const MOOD_FAMILY = 'board';          // 🎵 calm thinking (pitch §5) until the 🎵 lane gives GOpalm its own music-box recipe
@@ -252,7 +257,7 @@ let G = null, rafId = 0, lockHandle = null;
 /* ================= ② LEVELS + MAPS + MODES ================= */
 // 6 levels: the 🤖 Cawdini bot grows (0 sleepy · 1 sees danger · 2+ thinks ahead with playouts); helps fade (pitch §2). n = the level's own board.
 const LEVELS = [
-  {name: 'Basic', emoji: '🌱', n: 5, bot: 0, botNoCapture: true, goal: 1, hints: 99, undo: true, oneTap: true, guided: true, blurb: 'Cawdini is sleepy — all help on'},
+  {name: 'Basic', emoji: '🌱', n: 5, bot: 0, botNoCapture: true, kidKomi: true, goal: 1, hints: 99, undo: true, oneTap: true, guided: true, blurb: 'Cawdini is sleepy — all help on'},
   {name: 'Junior', emoji: '🐣', n: 7, bot: 1, goal: 3, hints: 3, undo: true, blurb: 'Cawdini sees danger · 3 hints'},
   {name: 'Intermediate', emoji: '🔦', n: 9, bot: 2, goal: 5, hints: 1, blurb: 'Cawdini thinks ahead · 1 hint'},
   {name: 'Hard', emoji: '⚡', n: 9, bot: 3, goal: 5, hints: 0, blurb: 'A stronger Cawdini · no help'},
@@ -277,8 +282,8 @@ function levelFor(i, sizeKey){
 }
 const MODE_GROUPS = [{k: 'classic', icon: '🏛️', en: 'Classic Go', th: 'โกะแบบดั้งเดิม', c: '#2A2233'}];
 const MODES = [
-  {k: 'capture', g: 'classic', icon: '🎯', name: 'Capture Go', type: 'The kid starter', sub: 'First to palm the goal number of stones wins'},
-  {k: 'classic', g: 'classic', icon: '⚫', name: 'Classic Go', type: 'Real rules', sub: 'Surround land — stones + land win (komi 7.5)'}
+  {k: 'classic', g: 'classic', icon: '⚫', name: 'Classic Go', type: 'Real rules', sub: 'Surround land — stones + land win (komi 7.5)'},
+  {k: 'capture', g: 'classic', icon: '🎯', name: 'Capture Go', type: 'The kid starter', sub: 'First to palm the goal number of stones wins'}
 ];
 window.MODE_TYPE = {capture: 'The kid starter', classic: 'Real rules'};
 const PART_OF = mode => null;   // 🌱 born split: a big new mode (🧩 Magic Tricks book) is born as GOpalm_<part> (Test Harness/parts/README.md)
@@ -294,12 +299,12 @@ const RIVAL = {name: 'Cawdini', icon: '🐦‍⬛'};   // the cheeky crow magici
 /* ================= ③ ENGINE — DOM-free (node tests load it: // ENGINE START … END) ================= */
 // ENGINE START
 const ENG = (function(){
-  /* ⚫⚪ GOpalm rules engine (gp-r0) — DOM-free, seeded, fixed 120 Hz clock (the clock only times the 🎬 beats; the game itself is turn-based).
+  /* ⚫⚪ GOpalm rules engine (gp-r0, gp-r1: 🪜 ladder reading · AMAF bot ladder · ⏩ pack / unpack) — DOM-free, seeded, fixed 120 Hz clock (the clock only times the 🎬 beats; the game itself is turn-based).
      Real Go: place · capture (a group with no breathing holes = liberties is taken) · no suicide · ko (simple, one-stone recapture) · two passes end ·
      ⭐ area scoring (stones + land, komi to white). Capture Go: the first to take `goal` stones wins. Board 1 = black (goes first), 2 = white. */
-  const DT = 1 / 120, THINK = 0.55, FLY = 0.2;
+  const DT = 1 / 120, THINK = 0.55, FLY = 0.32;   // gp-r1: FLY 0.2 → 0.32 so 🎩 magic.palm shows its hidden close before the flick
   const rng = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  const NB = {}, MK = {};
+  const NB = {}, MK = {}, PE = {}, FA = {};
   function nbs(n){ if(NB[n]) return NB[n]; const a = []; for(let i = 0; i < n * n; i++){ const x = i % n, y = (i / n) | 0, l = []; if(x > 0) l.push(i - 1); if(x < n - 1) l.push(i + 1); if(y > 0) l.push(i - n); if(y < n - 1) l.push(i + n); a.push(l); } return NB[n] = a; }
   function marks(n){ return MK[n] || (MK[n] = {s: new Int32Array(n * n), l: new Int32Array(n * n), st: 0}); }
   // one group: its stones + how many breathing holes (liberties) + one of them
@@ -336,29 +341,67 @@ const ENG = (function(){
     const black = stones[1] + land[1], white = stones[2] + land[2] + komi;
     return {land, stones, own, black, white, winner: black > white ? 1 : 2, margin: Math.abs(black - white)};
   }
-  // 🎲 quick random game to the end (Monte-Carlo playout) → the winner
-  function playout(B, n, c, ko, R, mode, caps, goal, komi){
-    let pass = 0, moves = 0; const max = n * n * 2, empt = []; caps = caps.slice();
+  // the group at i: its stones + ALL its breathing holes (a list) — for 🪜 ladder reading
+  function body(B, n, i){
+    const N = nbs(n), m = marks(n), c = B[i], st = ++m.st, stack = [i], stones = [], libs = []; m.s[i] = st;
+    while(stack.length){ const p = stack.pop(); stones.push(p);
+      for(const q of N[p]){ const v = B[q]; if(v === 0){ if(m.l[q] !== st){ m.l[q] = st; libs.push(q); } } else if(v === c && m.s[q] !== st){ m.s[q] = st; stack.push(q); } } }
+    return {stones, libs};
+  }
+  // 🪜 ladder reading (gp-r1): the group at i has ONE breathing hole. Every way out is tried (run into the hole · take a neighbour that is in atari itself);
+  // after a way out with 2 holes the chaser tries both. true = caught for sure · false = it gets away (or it is too deep to be sure: `budget` boards).
+  function caught(B, n, i, budget){ return chase(B, n, i, {left: budget || 260}); }
+  function chase(B, n, i, st){
+    if(--st.left < 0) return false;
+    const d = B[i], a = 3 - d, g = body(B, n, i); if(g.libs.length !== 1) return g.libs.length === 0;
+    const N = nbs(n), outs = [g.libs[0]], seen = new Uint8Array(n * n);
+    for(const p of g.stones) for(const q of N[p]) if(B[q] === a && !seen[q]){ const e = body(B, n, q); e.stones.forEach(x => { seen[x] = 1; }); if(e.libs.length === 1 && outs.indexOf(e.libs[0]) < 0) outs.push(e.libs[0]); }
+    for(const p of outs){ const T = B.slice(); if(!place(T, n, p, d, -1)) continue; const h = body(T, n, i);
+      if(h.libs.length >= 3) return false;   // free!
+      if(h.libs.length <= 1) continue;   // still one hole: this way out fails
+      let held = false;
+      for(const q of h.libs){ const U = T.slice(); if(!place(U, n, q, a, -1)) continue; if(body(U, n, i).libs.length === 1 && chase(U, n, i, st)){ held = true; break; } }
+      if(!held) return false; }
+    return true;
+  }
+  // a group with TWO holes: can the other side put it in atari and catch it (a working ladder or net)?
+  function laddered(B, n, i, budget){ const a = 3 - B[i], st = {left: budget || 260};
+    for(const q of body(B, n, i).libs){ const U = B.slice(); if(!place(U, n, q, a, -1)) continue; if(body(U, n, i).libs.length === 1 && chase(U, n, i, st)) return true; }
+    return false; }
+  // 🎲 quick game to the end (Monte-Carlo playout) → the winner. smart (🔥 4+): answer the last move first — take a stone it left in atari, or run a group it put in atari.
+  function playout(B, n, c, ko, R, mode, caps, goal, komi, last, smart, first){   // first (AMAF): who played each point first in this game
+    let pass = 0, moves = 0, len = 0; const mercy = Math.ceil(n * n / 3) + 4, max = n * n * 2, N = nbs(n), empt = PE[n] || (PE[n] = new Int32Array(n * n)); caps = caps.slice();
+    for(let i = 0; i < n * n; i++) if(!B[i]) empt[len++] = i;   // the empty points, kept up to date (no rescan each move)
+    const took = (r, at) => { for(let k = 0; k < len; k++) if(empt[k] === at){ empt[k] = empt[--len]; break; } for(const q of r.cap) empt[len++] = q; };
     while(pass < 2 && moves < max){
-      empt.length = 0; for(let i = 0; i < n * n; i++) if(!B[i]) empt.push(i);
       let done = false;
-      for(let k = empt.length; k > 0; k--){ const j = (R() * k) | 0, i = empt[j]; empt[j] = empt[k - 1];
+      if(smart && last >= 0){ let mv = -1;
+        for(let k = -1; k < N[last].length && mv < 0; k++){ const q = k < 0 ? last : N[last][k], v = B[q]; if(!v) continue; const g = grp(B, n, q); if(g.libs !== 1 || g.lib === ko) continue;
+          if(v !== c) mv = g.lib; else { const T = B.slice(), r = place(T, n, g.lib, c, ko); if(r && r.libs >= 2) mv = g.lib; } }
+        if(mv >= 0){ const r = place(B, n, mv, c, ko); if(r){ ko = r.ko; caps[c] += r.cap.length; done = true; last = mv; took(r, mv); if(first && !first[mv]) first[mv] = c; } } }
+      if(!done) for(let k = len; k > 0; k--){ const j = (R() * k) | 0, i = empt[j]; empt[j] = empt[k - 1]; empt[k - 1] = i;   // a shuffle that keeps the list whole
         if(isEye(B, n, i, c)) continue; const r = place(B, n, i, c, ko); if(!r) continue;
-        ko = r.ko; caps[c] += r.cap.length; done = true; break; }
+        ko = r.ko; caps[c] += r.cap.length; done = true; last = i; if(first && !first[i]) first[i] = c; empt[k - 1] = empt[--len]; for(const q of r.cap) empt[len++] = q; break; }
       if(mode === 'capture' && caps[c] >= goal) return c;
-      pass = done ? 0 : pass + 1; c = 3 - c; moves++; if(!done) ko = -1;
+      if(mode !== 'capture' && moves > n && (moves & 7) === 0){ const d = caps[1] - caps[2]; if(d > mercy) return 1; if(-d > mercy) return 2; }   // 🏳️ mercy: one side has taken far more
+      pass = done ? 0 : pass + 1; c = 3 - c; moves++; if(!done){ ko = -1; last = -1; }
     }
     if(mode === 'capture' && caps[1] !== caps[2]) return caps[1] > caps[2] ? 1 : 2;
     return score(B, n, komi).winner;
   }
-  // 🧠 how good a move looks (no search): take stones · save mine · threaten · stay safe · stay near the play
-  function judge(M, B, i, c){
-    const n = M.n, T = B.slice(), r = place(T, n, i, c, M.ko); if(!r) return null; const N = nbs(n), o = 3 - c; let s = 0;
-    s += r.cap.length * (M.mode === 'capture' ? 30 : 12);
-    for(const q of N[i]) if(B[q] === c){ const g = grp(B, n, q); if(g.libs === 1 && r.libs >= 2) s += 9 + g.stones.length * 2; }   // a save
-    for(const q of N[i]) if(T[q] === o){ const g = grp(T, n, q); if(g.libs === 1) s += M.mode === 'capture' ? 8 : 4; }   // atari on them
+  // 🧠 how good a move looks (no search): take stones · save mine · threaten · stay safe · stay near the play.
+  // deep (🔦 2+) reads ladders: a save that runs into a ladder is no save · an atari that catches for sure is worth a lot · never walk into a ladder yourself.
+  function judge(M, B, i, c, deep){
+    const n = M.n, T = B.slice(), r = place(T, n, i, c, M.ko); if(!r) return null; const N = nbs(n), o = 3 - c, cm = M.mode === 'capture'; let s = 0;
+    s += r.cap.length * (cm ? 30 : 12);
+    const lad = deep && r.libs === 2 ? laddered(T, n, i) : false, seen = new Uint8Array(n * n);
+    for(const q of N[i]) if(B[q] === c && !seen[q]){ const g = grp(B, n, q); g.stones.forEach(x => { seen[x] = 1; });
+      if(g.libs === 1 && (r.libs >= 2 || r.cap.length)) s += lad ? -3 : 9 + g.stones.length * 2; }   // a save (but not into a ladder)
+    for(const q of N[i]) if(T[q] === o && !seen[q]){ const g = grp(T, n, q); g.stones.forEach(x => { seen[x] = 1; });
+      if(g.libs === 1) s += !deep ? (cm ? 8 : 4) : caught(T, n, q) ? (cm ? 16 : 7) + g.stones.length * 3 : (cm ? 3 : 0.5); }   // atari on them (deep: only a sure catch counts big)
     if(r.libs === 1 && !r.cap.length) s -= 14 + r.size * 2;   // walks into atari
-    if(r.libs === 2 && M.mode === 'capture') s -= 2;
+    else if(lad && !r.cap.length) s -= 8 + r.size * 2;   // walks into a ladder
+    if(r.libs === 2 && cm) s -= 2;
     if(isEye(B, n, i, c)) s -= 20;
     const x = i % n, y = (i / n) | 0, edge = Math.min(x, y, n - 1 - x, n - 1 - y);
     if(M.moves < n && n >= 7) s += edge === 2 || (n >= 13 && edge === 3) ? 3 : edge === 0 ? -4 : 0;
@@ -375,28 +418,45 @@ const ENG = (function(){
       out.push(i); }
     return out;
   }
-  // 🤖 a move for colour c at strength lvl (0 sleepy · 1 sees danger · 2+ thinks with playouts) → index, or -1 = pass
-  const PLAYOUTS = [0, 0, 48, 120, 240, 300];
+  // 🤖 a move for colour c at strength lvl → index, or -1 = pass. 0 sleepy (random) · 1 sees atari · 2 reads ladders + a quick look ahead (playouts, few
+  // candidates) · 3 more playouts + more candidates · 4 smart playouts + AMAF (every playout also teaches the bot about each point it played later) ·
+  // 5 the same + keeps thinking about the best third (successive halving) + a bigger budget. Budgets scale with the board; CAP_MS stops a slow phone.
+  // gp-r1 ladder (gopalm-engine.js, 9×9 Classic, both colours): every level beats the one below.
+  const PLAYOUTS = [0, 0, 100, 300, 420, 760], CANDS = [0, 0, 6, 10, 14, 16], PRIOR = 5; let CAP_MS = 750;
+  const clock = () => (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
   function choose(M, c, lvl){
-    const n = M.n, R = M.R, cand = [];
-    for(const i of open(M, c)){ const j = judge(M, M.B, i, c); if(j) cand.push({i, s: j.s + R() * (lvl <= 1 ? 6 : 1.5), cap: j.r.cap.length}); }
+    const n = M.n, R = M.R, cand = [], deep = lvl >= 2; lvl = Math.max(0, Math.min(5, lvl | 0));
+    for(const i of open(M, c)){ const j = judge(M, M.B, i, c, deep); if(j) cand.push({i, s: j.s + R() * (lvl <= 1 ? 6 : 1.5), cap: j.r.cap.length}); }
     if(!cand.length) return -1;
-    if(lvl <= 0){ const calm = M.L && M.L.botNoCapture ? cand.filter(x => !x.cap) : cand, pool = (calm.length ? calm : cand).filter(x => x.s > -10); const p = pool.length ? pool : cand; return p[(R() * p.length) | 0].i; }
+    if(lvl <= 0){ const sleepy = M.L && M.L.botNoCapture, calm = sleepy ? cand.filter(x => !x.cap) : cand;
+      if(sleepy && !calm.length) return -1;   // 🌱 sleepy Cawdini never takes your stones — he passes instead (gp-r1: Basic always winnable)
+      const pool = calm.filter(x => x.s > -10), p = pool.length ? pool : calm; return p[(R() * p.length) | 0].i; }
     cand.sort((a, b) => b.s - a.s);
+    if(M.mode !== 'capture' && cand[0].s < -6 && M.moves > n) return -1;   // gp-r1: nothing good left (only own eyes / self-atari) → pass, never fill your own eyes
     if(lvl === 1 || cand[0].s >= 25) return cand[0].i;
     // the opponent just passed and I'm ahead → pass too (the game ends)
     if(M.passes && M.mode !== 'capture'){ const sc = score(M.B, n, M.komi); if(sc.winner === c) return -1; }
-    const K = Math.min(cand.length, lvl >= 4 ? 14 : 10), top = cand.slice(0, K), P = Math.max(4, Math.round(PLAYOUTS[Math.min(5, lvl)] * 81 / (n * n) / K));
-    let best = null;
-    for(const x of top){ let w = 0; for(let k = 0; k < P; k++){ const T = M.B.slice(), r = place(T, n, x.i, c, M.ko), caps = M.caps.slice(); caps[c] += r.cap.length;
-        if(playout(T, n, 3 - c, r.ko, R, M.mode, caps, M.goal, M.komi) === c) w++; }
-      const v = w / P + x.s * 0.004; if(!best || v > best.v) best = {i: x.i, v}; }
+    const smart = lvl >= 4, amaf = lvl >= 4, K = Math.min(cand.length, CANDS[lvl]), total = Math.round(PLAYOUTS[lvl] * 81 / (n * n)), s0 = cand[0].s;
+    let top = cand.slice(0, K).map(x => ({i: x.i, q: 1 / (1 + Math.exp(-(x.s - s0 + 4) / 5)), w: 0, p: 0, aw: 0, ap: 0}));
+    const all = top.slice(), first = amaf ? (FA[n] || (FA[n] = new Int8Array(n * n))) : null;
+    const t0 = clock(), late = () => clock() - t0 > CAP_MS;   // ⏱️ a slow phone stops thinking at CAP_MS (a desk is ≈ 4× under it, so tests stay the same game)
+    const run = (x, P) => { for(let k = 0; k < P; k++){ if((k & 3) === 0 && late()) return;
+        const T = M.B.slice(), r = place(T, n, x.i, c, M.ko), caps = M.caps.slice(); caps[c] += r.cap.length; if(first){ first.fill(0); first[x.i] = c; }
+        const win = playout(T, n, 3 - c, r.ko, R, M.mode, caps, M.goal, M.komi, x.i, smart, first) === c; if(win) x.w++; x.p++;
+        if(first) for(const y of all) if(first[y.i] === c){ y.ap++; if(win) y.aw++; } } };
+    const val = x => { const m = (x.w + PRIOR * x.q) / (x.p + PRIOR); if(!amaf || !x.ap) return m;   // the judge's look counts as PRIOR games already played
+      const a = (x.aw + 1) / (x.ap + 2), b = x.ap / (x.ap + x.p + x.p * x.ap / 300); return (1 - b) * m + b * a; };   // RAVE blend: AMAF first, real games later
+    if(lvl >= 5 && top.length > 3){   // ✂️ successive halving: a first look at all, then the rest of the budget on the best third
+      const P1 = Math.max(3, Math.round(total * 0.4 / top.length)); top.forEach(x => run(x, P1)); top.sort((a, b) => val(b) - val(a));
+      top = top.slice(0, Math.max(2, Math.ceil(top.length / 3))); const P2 = Math.max(3, Math.round(total * 0.6 / top.length)); top.forEach(x => run(x, P2));
+    } else { const P = Math.max(4, Math.round(total / top.length)); top.forEach(x => run(x, P)); }
+    let best = null; for(const x of top){ const v = val(x); if(!best || v > best.v) best = {i: x.i, v}; }
     return best.i;
   }
   // ---------------- a match ----------------
   function newMatch(cfg){
     const L = cfg.L, n = cfg.n || L.n, mode = cfg.mode || 'classic', me = cfg.me || 1, vs = cfg.vs || 'bot';
-    const M = {n, B: new Int8Array(n * n), turn: 1, me, vs, mode, L, goal: L.goal || 1, komi: mode === 'capture' ? 0 : (cfg.komi != null ? cfg.komi : 7.5),
+    const M = {n, B: new Int8Array(n * n), turn: 1, me, vs, mode, L, goal: L.goal || 1, komi: mode === 'capture' ? 0 : cfg.komi != null ? cfg.komi : L.kidKomi && vs === 'bot' && me === 1 ? 0.5 : 7.5,   // 🌱 Basic: a black kid vs Cawdini = a teaching game (komi 0.5, gp-r1)
       caps: [0, 0, 0], ko: -1, passes: 0, over: false, cleared: false, winner: 0, why: '', t: 0, ev: [], hist: [], moves: 0, pending: null, botAt: -1,
       R: rng((cfg.seed >>> 0) || 1), last: -1, bigCap: 0, maxMoves: n * n * 3, undos: 0, hints: 0, score: null};
     return M;
@@ -440,13 +500,28 @@ const ENG = (function(){
     if(botTurn(M)){ if(M.botAt < 0) M.botAt = M.t + THINK; else if(M.t >= M.botAt){ const i = choose(M, M.turn, M.L.bot || 0); if(i < 0) doPass(M); else queue(M, i); } }
   }
   function takeEvents(M){ const e = M.ev; M.ev = []; return e; }
+  // ⏩ Continue (gp-r1): the board as a small plain object (19×19 + 8 undo steps ≈ 3.5 KB) and back. unpack refuses a save for another board size.
+  const enc = B => Array.from(B).join(''), dec = (t, n) => { const B = new Int8Array(n * n); for(let i = 0; i < n * n; i++) B[i] = t.charCodeAt(i) - 48; return B; };
+  const okB = (t, n) => typeof t === 'string' && t.length === n * n && /^[012]+$/.test(t);
+  function pack(M){ return {v: 1, n: M.n, mode: M.mode, me: M.me, vs: M.vs, komi: M.komi, B: enc(M.B), turn: M.turn, caps: M.caps.slice(), ko: M.ko, passes: M.passes, moves: M.moves,
+    last: M.last, bigCap: M.bigCap, undos: M.undos, hints: M.hints, t: Math.round(M.t * 10) / 10,
+    hist: M.hist.slice(-8).map(h => ({B: enc(h.B), turn: h.turn, caps: h.caps.slice(), ko: h.ko, passes: h.passes, moves: h.moves, last: h.last}))}; }
+  function unpack(M, d){
+    const n = M.n; if(!d || d.v !== 1 || d.n !== n || d.mode !== M.mode || !okB(d.B, n)) return false;
+    const num = (v, a, b) => typeof v === 'number' && v >= a && v <= b ? v : null, caps = Array.isArray(d.caps) && d.caps.length === 3 ? d.caps.map(x => num(x, 0, n * n * 3) || 0) : [0, 0, 0];
+    Object.assign(M, {B: dec(d.B, n), turn: d.turn === 2 ? 2 : 1, caps, ko: num(d.ko, -1, n * n - 1) == null ? -1 : d.ko, passes: d.passes === 1 ? 1 : 0, moves: num(d.moves, 0, M.maxMoves) || 0,
+      last: num(d.last, -1, n * n - 1) == null ? -1 : d.last, bigCap: num(d.bigCap, 0, n * n) || 0, undos: num(d.undos, 0, 999) || 0, hints: num(d.hints, 0, 999) || 0,
+      hist: (Array.isArray(d.hist) ? d.hist : []).filter(h => h && okB(h.B, n)).map(h => ({B: dec(h.B, n), turn: h.turn === 2 ? 2 : 1, caps: (h.caps || [0, 0, 0]).slice(0, 3), ko: typeof h.ko === 'number' ? h.ko : -1, passes: h.passes ? 1 : 0, moves: h.moves || 0, last: typeof h.last === 'number' ? h.last : -1})),
+      pending: null, wantPass: false, over: false, botAt: -1, resumed: true});
+    if(M.last >= 0 && !M.B[M.last]) M.last = -1; return true;
+  }
   // 🧪 the careful auto-player (tests + ST_AUTO): plays the player's side
   function autoPlay(M, lvl){ if(M.over || M.pending || M.wantPass || botTurn(M)) return; if(M.vs !== 'bot' && M.turn !== M.me) return autoSide(M, lvl);
     const i = choose(M, M.turn, lvl == null ? 2 : lvl); if(i < 0) pass(M); else queue(M, i); }
   function autoSide(M, lvl){ const i = choose(M, M.turn, lvl == null ? 1 : lvl); if(i < 0) pass(M); else queue(M, i); }
   function hint(M){ return choose(Object.assign({}, M, {R: rng(M.moves * 977 + 13), passes: 0}), M.turn, 2); }
   function simulate(cfg, maxSec){ const M = newMatch(cfg); while(!M.over && M.t < (maxSec || 3000)){ autoPlay(M, cfg.auto); for(let i = 0; i < 6; i++) tick(M, DT); takeEvents(M); } return M; }
-  return {DT, THINK, FLY, rng, nbs, grp, place, legal, isEye, score, choose, judge, newMatch, canPlace, queue, pass, undo, tick, takeEvents, autoPlay, hint, simulate, whoOf, botTurn};
+  return {DT, THINK, FLY, rng, nbs, grp, body, caught, laddered, place, legal, isEye, score, choose, judge, newMatch, pack, unpack, setCap: ms => { CAP_MS = ms; }, canPlace, queue, pass, undo, tick, takeEvents, autoPlay, hint, simulate, whoOf, botTurn};
 })();
 // ENGINE END
 
@@ -456,7 +531,7 @@ UI.navBar($('back-btn'), {onclick: false});
 const pickKey = k => 'sp_' + GAME_ID + '_' + k + ':' + (S.player || '');
 const ls = {get: k => { try{ return localStorage.getItem(pickKey(k)); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(pickKey(k), String(v)); }catch(e){} }};
 const gfPick = (el, on) => { if(window.GF && GF.pick) GF.pick(el, on); };
-const PICK = {mode: 'capture', size: 'std', lvl: 0, opp: 'bot', col: 1, holes: true, twoTap: true};
+const PICK = {mode: 'classic', size: 'std', lvl: 0, opp: 'bot', col: 1, holes: true, twoTap: true};
 function myAvatar(name){ const a = S.avatars[name || S.player]; return a ? fixAv(a) : defaultAvatar(name || S.player || GAME_ID); }
 function showScreen(name){
   ['player', 'menu', 'play'].forEach(s => $('scr-' + s).classList.toggle('hidden', s !== name));
@@ -475,12 +550,12 @@ function renderPlayers(){
 function choosePlayer(name){
   UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true}));
   const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
-  PICK.mode = MODES.some(m => m.k === ls.get('mode')) ? ls.get('mode') : 'capture'; PICK.size = MAP_SIZES.some(m => m.k === ls.get('size')) ? ls.get('size') : 'std';
+  PICK.mode = MODES.some(m => m.k === ls.get('mode')) ? ls.get('mode') : 'classic';   // ⚫ Classic Go first (Aowu 02:28) PICK.size = MAP_SIZES.some(m => m.k === ls.get('size')) ? ls.get('size') : 'std';
   PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0;
   PICK.opp = ls.get('opp') && (ls.get('opp') === 'bot' || S.players.some(x => x.Name === ls.get('opp') && x.Name !== name)) ? ls.get('opp') : 'bot';
   PICK.col = ls.get('col') === '2' ? 2 : 1; PICK.holes = ls.get('holes') !== '0'; PICK.twoTap = ls.get('twoTap') !== '0';
   if(MODE_LINK && MODES.some(m => m.k === MODE_LINK)) PICK.mode = MODE_LINK;
-  $('who-name').textContent = name; renderSetup(); showScreen('menu');
+  $('who-name').textContent = name; SAVED = {}; renderSetup(); showScreen('menu'); readSaves();
   if(MODE_LINK) startSetup(); else openCover();
   if(UI.guideOnce) UI.guideOnce(GAME_ID, [{icon: GAME_ICON, title: GAME_NAME, text: GAME_GOAL}], {btn: '.gf-cover:not(.gf-hide) .gf-help'});
 }
@@ -492,7 +567,7 @@ function openCover(){
   if(!Cover){ Cover = GF.cover(document.body, {game: GAME_ID, title: GAME_NAME, icon: GAME_ICON, version: GAME_VERSION, story: GAME_GOAL, me: S.player, players: S.players, avatarOf: myAvatar,
       logoSrc: window.GP_LOGO_SRC || null, logo: (window.GP_LOGO_CFG || {}).cover, seats: {min: 1, max: 1}, steps: GAME_STEPS, acts: [GAME_ID + '.place', GAME_ID + '.palm', GAME_ID + '.cheer'], backTo: WEBAPP_URL + '?page=gameroom' + sessionQuery(), backKind: 'rooms',
       onPlay: () => { Cover.hide(); showScreen('menu'); } }); Cover.who = S.player; }
-  Cover.show();
+  Cover.show(); coverSaves();
 }
 function chip(box, id, text, on, fn){ const b = document.createElement('button'); b.className = 'sp-btn sp-secondary chip'; if(id) b.dataset.k = id; b.setAttribute('data-sound', 'pop'); b.textContent = text; b.onclick = fn; box.appendChild(b); gfPick(b, on); return b; }
 function renderSetup(){
@@ -530,6 +605,7 @@ function markPicks(){
   const L = levelFor(PICK.lvl, PICK.size), M = MODES.find(m => m.k === PICK.mode), hc = L.noHelp;
   const h = $('opt-holes'); if(h) h.textContent = '🫧 Breathing holes: ' + (PICK.holes && !hc ? 'On' : 'Off') + (hc ? ' (💀)' : '');
   const t = $('opt-tap'); if(t) t.textContent = '👆 Tap twice to place: ' + (L.oneTap ? 'Off in 🌱 Basic' : PICK.twoTap ? 'On' : 'Off');
+  contButton();
   $('btn-start').textContent = '▶ Start · ' + M.icon + ' ' + M.name + ' · ' + L.emoji + ' ' + L.name + ' · ' + L.n + '×' + L.n + (PICK.opp === 'bot' ? '' : ' · 👥 ' + PICK.opp);
 }
 function startSetup(){ if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; }
@@ -575,10 +651,11 @@ function tapPoint(i){
   const oneTap = G.L.oneTap || !PICK.twoTap;
   if(oneTap || G.ghost === i) placeAt(i); else { G.ghost = i; UISound.play('tick'); }
 }
-function placeAt(i){ if(!myTurn() || !ENG.queue(G.M, i)) return; G.ghost = -1; G.hintI = -1; G.keyed = true; }
+function placeAt(i){ if(!myTurn() || !ENG.queue(G.M, i)) return; G.ghost = -1; G.hintI = -1; G.hintWait = null; G.keyed = true; }
 function doPass(){ if(!myTurn()) return; G.ghost = -1; ENG.pass(G.M); }
 function doHint(){ if(!myTurn()) return; if(G.hintsLeft <= 0){ UISound.play('error'); say(G.L.noHelp ? '💀 No hints in Hardcore' : 'No hints left 🪄', 'small'); return; }
-  const i = ENG.hint(G.M); if(i < 0){ say('🪄 Nothing good left — try ✋ Pass', 'small'); return; } G.hintI = i; G.hintsLeft--; G.M.hints++; UISound.play('success'); hud(); }
+  const i = ENG.hint(G.M); if(i < 0){ say('🪄 Nothing good left — try ✋ Pass', 'small'); return; } G.hintsLeft--; G.M.hints++; UISound.play('success'); hud();
+  if(MAGIC && actName('hint') === MAGIC_ACTS.hint && scStart(G.me, 'hint')){ G.hintWait = i; G.hintI = -1; } else G.hintI = i; }   // 🐰 the glow shows on the hat's POP
 function doUndo(){ if(!G || !G.L.undo || G.L.noHelp){ UISound.play('error'); say('↩️ Undo is for 🌱 Basic and 🐣 Junior', 'small'); return; }
   if(ENG.undo(G.M)){ G.ghost = -1; G.me.act = G.op.act = null; UISound.play('pop'); } else UISound.play('error'); }
 addEventListener('keydown', e => { if(!G || G.M.over) return; const k = e.code, n = G.M.n; let c = G.cur < 0 ? Math.floor(n * n / 2) : G.cur;
@@ -596,58 +673,85 @@ if(window.matchMedia && matchMedia('(pointer: coarse)').matches) document.body.c
 if(window.ResizeObserver) new ResizeObserver(() => { if(G) layout(); }).observe($('stage')); addEventListener('resize', () => { if(G) layout(); });
 
 /* ================= ⑥ BEATS — every avatar ACTION = 3–5 beats; the stone lands on CONTACT (the engine applies the move in that same tick) ================= */
-// place = 🎩 palm trick stand-in (palm up → close → FLICK = the stone snaps on its point → flourish → settle) · palm = a capture's victim? no:
-// the CAPTURER's place contact is the capture; the victim plays oops from contact · pass = tip the hat · cheer = the winner. (🎬 Motion's real
-// palm trick / vanish-reappear swap in by name when they are LIVE — 📨 gp-0.) Acts = AvatarActs 🎭 BLOCK `gopalm`.
+// 🎬 gp-r1: the 🎬 Motion chat's MAGIC SET (mo-39, MotionMagic.html — Motion rules §120–121) replaces the stand-ins when it is there:
+//   place = 🎩 magic.palm (palm up → close, hidden → FLICK = the stone snaps on its point = the move, in the SAME engine tick → glove flourish → settle)
+//   palm  = 🪙 magic.vanish (the capturer, right after the place contact: the taken stones gasp on the board → SNAP, poof → pop into the palm → pocket)
+//   hint  = 🐰 magic.hat (🪄 Hint: hat out → magic finger → POP = the glow shows)
+//   oops (the victim, on the capture tick) · pass (tip the hat) · cheer (the winner) stay GOpalm's own 🎭 BLOCK `gopalm` acts, and so do place / palm when the
+//   magic file is missing (offline cache, old site). While a magic act plays the KIT draws its stone (in the hand, flying, the captured ones) — the board hides its copies.
+//   ⏱️ every act runs on its OWN clock that starts at 0 (A.act.base = the engine time it began): MotionMagic adds run.t0 to Acting's run.contactT, which is
+//   already absolute, so its stone only lines up when t0 = 0 (📨 note to the 🎬 Motion chat, gp-r1).
 const SCB_HAS = typeof Acting !== 'undefined' && typeof Acting.play === 'function';
 const SCB_ACTS = {place: GAME_ID + '.place', palm: GAME_ID + '.palm', oops: GAME_ID + '.oops', pass: GAME_ID + '.pass', cheer: GAME_ID + '.cheer'};
+const MAGIC_ACTS = {place: 'magic.palm', palm: 'magic.vanish', hint: 'magic.hat'};
+let MAGIC = false;   // true once Motion.need('magic') says the set is here
+try { if(window.Motion && Motion.need) Motion.need('magic', ok => { MAGIC = !!ok && !!(Motion.magicDraw && Motion.MAGIC); window.GP_MAGIC = MAGIC; }); } catch(e){}
+const actName = kind => MAGIC && MAGIC_ACTS[kind] && Acting.act(MAGIC_ACTS[kind]) ? MAGIC_ACTS[kind] : SCB_ACTS[kind];
 window.SCB_LOG = [];
 function scStart(A, kind, atT, from){
-  if(!SCB_HAS || !A || !Acting.act(SCB_ACTS[kind])) return false;
-  const prev = A.act && A.act.run.last, t = G.M.t;
-  const run = Acting.play(A.who, SCB_ACTS[kind], {t0: t, contactAt: atT, from: from || prev || undefined,
-    onContact: r => { window.SCB_LOG.push({who: A.key, kind, t: G.M.t, at: r.contactT}); if(window.SCB_LOG.length > 300) window.SCB_LOG.shift(); }});
-  A.act = {kind, run}; run.at(t); return true;
+  const name = actName(kind); if(!SCB_HAS || !A || !name || !Acting.act(name)) return false;
+  const prev = A.act && A.act.run.last, base = G.M.t;
+  const run = Acting.play(A.who, name, {t0: 0, contactAt: atT == null ? undefined : Math.max(0, atT - base), from: from || prev || undefined,
+    onContact: r => { window.SCB_LOG.push({who: A.key, kind, act: name, t: G.M.t, at: base + r.contactT}); if(window.SCB_LOG.length > 300) window.SCB_LOG.shift();
+      if(kind === 'hint' && G.hintWait != null){ G.hintI = G.hintWait; G.hintWait = null; } }});
+  A.act = {kind, run, base, name, magic: name.indexOf('magic.') === 0}; run.at(0); return true;
 }
-function scNow(A, kind){ const t = G.M.t, keep = A.act && A.act.kind === kind && A.act.run.last; scStart(A, kind, t, keep || undefined); if(A.act) A.act.run.at(Math.max(t, A.act.run.contactT || t) + 1e-6); }
+const actT = A => G.M.t - A.act.base;   // the act's own clock
+function scNow(A, kind){ const keep = A.act && A.act.kind === kind && A.act.run.last; scStart(A, kind, G.M.t, keep || undefined); if(A.act) A.act.run.at(Math.max(actT(A), A.act.run.contactT || 0) + 1e-6); }
+const busy = A => A.act && A.act.run && A.act.run.contactT != null && A.act.base + A.act.run.contactT > G.M.t + 1e-9;   // a contact still to come
 function palmTick(){   // queued acts start only once the actor's own stone has landed (never cut a contact still to come)
-  const busy = A => A.act && A.act.run && A.act.run.contactT != null && A.act.run.contactT > G.M.t + 1e-9;
-  const q = G.palmQ; if(q && G.M.t >= q.start && !busy(q.A)){ G.palmQ = null; scStart(q.A, 'palm', q.at > G.M.t ? q.at : G.M.t + 0.2); }
+  const q = G.palmQ; if(q && G.M.t >= q.start && !busy(q.A)){ G.palmQ = null;
+    if(q.magic){ if(scStart(q.A, 'palm')) Object.assign(q.A.act, {pts: q.pts, vc: q.vc}); else G.capFx(q); }   // 🪙 starts in the place contact's own tick: no frame without the stones
+    else scStart(q.A, 'palm', q.at > G.M.t ? q.at : G.M.t + 0.2); }
   const c = G.cheerQ; if(c && G.M.t >= c.start && !busy(c.A)){ G.cheerQ = null; scStart(c.A, 'cheer', G.M.t + 0.12); } }
-function scTick(A){ if(!A || !A.act) return; const f = A.act.run.at(G.M.t + 1e-7); if(f.done) A.act = null; }
+function scTick(A){ if(!A || !A.act) return; const f = A.act.run.at(actT(A) + 1e-7); if(f.done && !(A.act.kind === 'hint' && G.hintI >= 0)) A.act = null; }   // 🐰 the hat stays out while its glow shows
 const actorOf = who => who === 'me' ? G.me : G.op;
 function scEvent(e){
-  if(e.type === 'aim'){ const A = actorOf(e.who); scStart(A, 'place', e.at); G.fly = {i: e.i, c: e.c, t0: G.M.t, at: e.at, from: handOf(A)}; }
-  if(e.type === 'capture'){ scNow(actorOf(e.victim), 'oops'); G.palmQ = {A: actorOf(e.who), start: G.M.t + 0.3, at: Math.ceil((G.M.t + 0.8) / ENG.DT) * ENG.DT}; }   // 🪙 the stones reach the capturer's palm 0.8 s later
+  if(e.type === 'aim'){ const A = actorOf(e.who); scStart(A, 'place', e.at); if(A.act) Object.assign(A.act, {i: e.i, c: e.c}); G.fly = {i: e.i, c: e.c, t0: G.M.t, at: e.at, from: handOf(A), magic: !!(A.act && A.act.magic && A.act.kind === 'place')}; }
+  if(e.type === 'capture'){ scNow(actorOf(e.victim), 'oops'); const A = actorOf(e.who);
+    if(MAGIC && actName('palm') === MAGIC_ACTS.palm){ G.palmQ = {A, start: G.M.t, magic: true, pts: e.list.map(p => [PX(p), PY(p)]), vc: 3 - e.c, list: e.list, c: e.c}; e.magic = true; }
+    else G.palmQ = {A, start: G.M.t + 0.3, at: Math.ceil((G.M.t + 0.8) / ENG.DT) * ENG.DT}; }   // 🪙 the stones reach the capturer's palm 0.8 s later
   if(e.type === 'pass') scNow(actorOf(e.who), 'pass');
   if(e.type === 'end' && G.M.winner) G.cheerQ = {A: G.M.winner === G.M.me ? G.me : G.op, start: G.M.t + 0.3};   // after the last stone's contact + follow-through
 }
+// ✋ the kit paints GOpalm's own stone sprite (so a palmed stone looks exactly like the board's — and R2's face stones slot in here)
+const stonePaint = c => (gg, x, y, r, st) => { const R0 = V.cell * 0.47, sp = stoneSprite(c, R0), d = sp.width / V.dpr * (r / R0); gg.save(); gg.translate(x, y); gg.scale((st && st.sx) || 1, (st && st.sy) || 1); gg.drawImage(sp, -d / 2, -d / 2, d, d); gg.restore(); };
+function magicOpts(A, k){ const a = A.act, r = V.cell * 0.47 / k;
+  if(a.kind === 'place') return {to: [PX(a.i), PY(a.i)], paint: stonePaint(a.c), r};
+  if(a.kind === 'palm') return {from: a.pts || [], targetPaint: stonePaint(a.vc || 2), paint: stonePaint(a.vc || 2), r};
+  return {}; }   // 🐰 hat: the kit's stand-in bunny until 🐰 Hopdini is drawn (R2)
+// the board hides its own copy of a stone the kit is drawing: the snap squash right after the palm's contact
+function kitStone(){ for(const A of [G.me, G.op]){ const a = A && A.act; if(a && a.magic && a.kind === 'place' && a.i != null && actT(A) < a.run.contactT + 0.17) return a.i; } return -1; }
 function handOf(A){ const P = A === G.me ? V.me : V.op; return {x: P.x + 26 * P.k, y: P.y - 62 * P.k}; }
 function drawActor(A, P, turn){
   const k = P.k, x = P.x, feet = P.y;
   if(turn){ const rg = g.createRadialGradient(x, feet - 2, 0, x, feet - 2, 52 * k); rg.addColorStop(0, 'rgba(255,214,90,.55)'); rg.addColorStop(1, 'rgba(255,214,90,0)'); g.fillStyle = rg; g.beginPath(); g.ellipse(x, feet - 2, 52 * k, 14 * k, 0, 0, 7); g.fill(); }
   g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x, feet - 1, 30 * k, 7 * k, 0, 0, 7); g.fill();
   const F = A.act && A.act.run.last;
-  try { if(F && !F.done) Acting.draw(g, A.who, x, feet, k, F, {t: G.M.t, keep: true}); else drawAvatar(g, A.who, x, feet, k, {t: G.M.t}); }
+  try { if(A.act && A.act.magic && MAGIC) Motion.magicDraw(g, A.who, x, feet, k, A.act.run, actT(A), magicOpts(A, k));   // 🎬 the kit draws the avatar + its stone(s) + FX
+    else if(F && !F.done) Acting.draw(g, A.who, x, feet, k, F, {t: G.M.t, keep: true}); else drawAvatar(g, A.who, x, feet, k, {t: G.M.t}); }
   catch(e){ try{ drawAvatar(g, A.who, x, feet, k, {t: G.M.t}); }catch(e2){} }
   if(A.rival && typeof emo === 'function') emo(g, RIVAL.icon, x + 30 * k, feet - 118 * k, Math.round(Math.max(14, 30 * k)));
 }
 
 /* ================= the game loop ================= */
-function startGame(lvl){
-  if(!partReady(PICK.mode)) return partNeed(PICK.mode, () => startGame(lvl));
+function startGame(lvl, from){
+  if(!partReady(PICK.mode)) return partNeed(PICK.mode, () => startGame(lvl, from));
   cancelAnimationFrame(rafId); hideResult(); if(Cover) Cover.hide();
   const L = levelFor(lvl, PICK.size), mode = PICK.mode, vs = PICK.opp === 'bot' ? 'bot' : 'two';
   const M = ENG.newMatch({L, mode, me: PICK.col, vs, seed: (Date.now() >>> 0) ^ 0x60a1});
+  if(from && !ENG.unpack(M, from.M)) from = null;   // ⏩ a saved board (refused when it does not fit this board)
   const opName = vs === 'bot' ? RIVAL.name : PICK.opp;
   G = {lvl, M, L, mode, acc: 0, last: performance.now(), pz: {}, paused: false, fx: [], puffs: [], palms: [], fly: null, keyed: false, ended: false,
-    ghost: -1, cur: -1, hintI: -1, hintsLeft: L.noHelp ? 0 : L.hints, holes: PICK.holes && !L.noHelp, opName, atari: [],
+    ghost: -1, cur: -1, hintI: -1, hintsLeft: L.noHelp ? 0 : from && typeof from.hintsLeft === 'number' ? stClamp(from.hintsLeft, 0, L.hints) : L.hints, resumed: !!from, holes: PICK.holes && !L.noHelp, opName, atari: [],
     me: {key: 'me', who: {name: S.player, av: myAvatar()}, act: null}, op: {key: vs === 'bot' ? 'bot' : 'p2', who: {name: opName, av: vs === 'bot' ? defaultAvatar('Cawdini') : myAvatar(opName)}, act: null, rival: vs === 'bot'}};
+  G.capFx = q => { const to = handOf(q.A); q.list.forEach((p, k) => { G.puffs.push({x: PX(p), y: PY(p), t: 0, d: k * 0.04}); G.palms.push({c: 3 - q.c, x0: PX(p), y0: PY(p), to, t: -0.25 - k * 0.04}); }); };   // the stand-in puffs
   BAR.level(L.emoji + ' ' + L.name + ' · ' + L.n + '×' + L.n, L.hardcore ? 'hc' : ''); BAR.score(0); hud();
   ['btn-hint', 'btn-undo'].forEach(id => $(id).classList.toggle('pz-off', id === 'btn-hint' ? !G.hintsLeft : !(L.undo && !L.noHelp)));
   showScreen('play'); BAR.fit(); layout();
-  G.mood = startMood(); calloutSetup();
-  UI.banner && UI.banner(mode === 'capture' ? '🎯 Palm ' + L.goal + ' stone' + (L.goal > 1 ? 's' : '') + ' first to win!' + (L.guided ? ' Tap the glowing point 👆' : '') : '⚫ Surround land — the most stones + land wins!', {icon: GAME_ICON});
+  G.mood = startMood(); calloutSetup(); if(from) refreshAtari(); saveWatch();
+  if(from) UI.banner && UI.banner('⏩ Welcome back — move ' + (M.moves + 1) + (M.turn === M.me || vs !== 'bot' ? ' · your turn' : ' · ' + RIVAL.name + ' is next'), {icon: GAME_ICON});
+  else UI.banner && UI.banner(mode === 'capture' ? '🎯 Palm ' + L.goal + ' stone' + (L.goal > 1 ? 's' : '') + ' first to win!' + (L.guided ? ' Tap the glowing point 👆' : '') : '⚫ Surround land — the most stones + land wins!', {icon: GAME_ICON});
   G.last = performance.now(); rafId = requestAnimationFrame(loop);
 }
 function loop(now){
@@ -670,14 +774,15 @@ function onEvent(e){
   scEvent(e);
   if(e.type === 'move'){ G.fly = null; UISound.play('pop'); sparkle(PX(e.i), PY(e.i), e.c === 1 ? '#FFE9A8' : '#FFFFFF', 7); refreshAtari(); }
   if(e.type === 'capture'){
-    const to = handOf(actorOf(e.who)); e.list.forEach((p, k) => { G.puffs.push({x: PX(p), y: PY(p), t: 0, d: k * 0.04}); G.palms.push({c: 3 - e.c, x0: PX(p), y0: PY(p), to, t: -0.25 - k * 0.04}); });
+    if(!e.magic) G.capFx({A: actorOf(e.who), list: e.list, c: e.c});   // 🪙 magic.vanish draws its own gasp → poof → palm
     UISound.play('success'); if(G.mood && G.mood.lift) G.mood.lift();
     if(e.who === 'me') say(e.n >= 4 ? '🎩 Big palm — ' + e.n + ' stones!' : '🎩 Palmed ' + e.n + '!', e.n >= 4 ? 'big' : 'good'); else say(sideName(e.c) + ' palmed ' + e.n + ' 😮', 'small');
   }
   if(e.type === 'atari' && G.holes){ if(e.who === 'me' || G.M.vs !== 'bot') say('😰 Atari! 1 breathing hole left', 'good'); }
   if(e.type === 'pass'){ UISound.play('tick'); say('✋ ' + sideName(e.c) + ' passes' + (G.M.passes === 1 && !G.M.over ? ' — pass too to end the game' : ''), 'small'); }
   if(e.type === 'undo'){ G.fly = null; refreshAtari(); }
-  if(e.type === 'end'){ UISound.play(G.M.cleared || G.M.vs !== 'bot' ? 'success' : 'error'); }
+  if(e.type === 'end'){ UISound.play(G.M.cleared || G.M.vs !== 'bot' ? 'success' : 'error'); dropSave(G.mode); }
+  if(e.type === 'move' || e.type === 'pass' || e.type === 'undo') keepBoard();
 }
 function refreshAtari(){ const M = G.M, n = M.n, seen = new Uint8Array(n * n); G.atari = [];
   for(let i = 0; i < n * n; i++) if(M.B[i] && !seen[i]){ const gr = ENG.grp(M.B, n, i); gr.stones.forEach(s => { seen[s] = 1; }); if(gr.libs === 1) G.atari.push({lib: gr.lib, c: gr.c, stones: gr.stones}); } }
@@ -719,13 +824,13 @@ function drawBoard(t){
     if(G.L.guided && M.moves < 4 && typeof emo === 'function') emo(g, '👆', x + c * 0.25, y + c * 0.55 + Math.abs(Math.sin(t * 4)) * c * 0.2, Math.round(Math.max(18, c * 0.6))); }
   if(M.ko >= 0 && !M.over && typeof emo === 'function') emo(g, '🔒', PX(M.ko), PY(M.ko), Math.round(Math.max(12, c * 0.42)));
   // stones (+ 😰 atari: the last breathing hole blinks red)
-  for(let i = 0; i < n * n; i++) if(M.B[i]) stone(M.B[i], PX(i), PY(i), r);
+  const kit = kitStone(); for(let i = 0; i < n * n; i++) if(M.B[i] && i !== kit) stone(M.B[i], PX(i), PY(i), r);
   if(M.last >= 0 && M.B[M.last]){ g.strokeStyle = M.B[M.last] === 1 ? 'rgba(255,255,255,.8)' : 'rgba(0,0,0,.7)'; g.lineWidth = Math.max(1.5, c * 0.06); g.beginPath(); g.arc(PX(M.last), PY(M.last), r * 0.42, 0, 7); g.stroke(); }
   if(G.holes && !M.over) G.atari.forEach(a => { const on = Math.sin(t * 8) > -0.2; if(!on) return; g.fillStyle = 'rgba(229,72,77,.9)'; g.beginPath(); g.arc(PX(a.lib), PY(a.lib), Math.max(3, c * 0.14), 0, 7); g.fill(); });
   // ghost stone (tap again to place)
   if(G.ghost >= 0 && myTurn() && !M.B[G.ghost]){ stone(M.turn, PX(G.ghost), PY(G.ghost), r, 0.45 + 0.15 * Math.sin(t * 6)); }
   // the stone in the air: from the hand, a small arc, snaps on the point at CONTACT
-  if(G.fly && M.pending){ const f = G.fly, k = stClamp((M.t - f.t0) / Math.max(0.01, f.at - f.t0), 0, 1), e = k * k, x = f.from.x + (PX(f.i) - f.from.x) * e, y = f.from.y + (PY(f.i) - f.from.y) * e - Math.sin(k * Math.PI) * c * 1.2; stone(f.c, x, y, r * (0.55 + 0.45 * k)); }
+  if(G.fly && M.pending && !G.fly.magic){ const f = G.fly, k = stClamp((M.t - f.t0) / Math.max(0.01, f.at - f.t0), 0, 1), e = k * k, x = f.from.x + (PX(f.i) - f.from.x) * e, y = f.from.y + (PY(f.i) - f.from.y) * e - Math.sin(k * Math.PI) * c * 1.2; stone(f.c, x, y, r * (0.55 + 0.45 * k)); }
   // 💨 capture puffs + 🎩 palmed stones flying to the capturer's hand
   G.puffs = G.puffs.filter(p => (p.t += 1 / 60) < 0.6 + p.d); G.puffs.forEach(p => { const k = stClamp((p.t - p.d) / 0.6, 0, 1); if(k <= 0) return; g.fillStyle = 'rgba(220,215,235,' + (0.55 * (1 - k)) + ')'; for(let j = 0; j < 4; j++){ const a = j * 1.57 + k; g.beginPath(); g.arc(p.x + Math.cos(a) * c * 0.25 * k, p.y + Math.sin(a) * c * 0.25 * k - k * c * 0.3, r * (0.45 + 0.5 * k), 0, 7); g.fill(); } });
   G.palms = G.palms.filter(p => (p.t += 1 / 60) < 0.55); G.palms.forEach(p => { if(p.t < 0) return; const k = p.t / 0.55, e = k * k; stone(p.c, p.x0 + (p.to.x - p.x0) * e, p.y0 + (p.to.y - p.y0) * e - Math.sin(k * Math.PI) * c, r * (1 - 0.6 * k), 1 - k * 0.3); });
@@ -753,9 +858,11 @@ function calloutSetup(){ try{ if(!(UI.callout && UI.callout.setup)) return; cons
 function leavePlay(){
   if(!G || G.M.over){ backToMenu(); return; }
   setPaused(true, 'leave');
-  UI.confirm({icon: '◀', title: 'Leave this game?', body: 'The board is not kept yet (⏩ Continue comes in a later round).', okText: 'Leave', cancelText: 'Keep playing'}).then(ok => { if(!G) return; setPaused(false, 'leave'); if(ok){ finishGame(true); backToMenu(); } });
+  const kept = G.M.moves > 0;
+  UI.confirm({icon: '◀', title: 'Leave this game?', body: kept ? '⏩ Your board is kept — tap Continue next time (on any device).' : 'Nothing is placed yet — nothing to keep.', okText: 'Leave', cancelText: 'Keep playing'})
+    .then(ok => { if(!G) return; setPaused(false, 'leave'); if(ok){ if(kept) keepBoard(true); backToMenu(); } });
 }
-function backToMenu(){ stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} cancelAnimationFrame(rafId); G = null; hideResult(); renderSetup(); showScreen('menu'); }
+function backToMenu(){ stopMood(); saveStop(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} cancelAnimationFrame(rafId); G = null; hideResult(); renderSetup(); showScreen('menu'); }
 function pauseGame(){ setPaused(true, 'lock'); }
 function finishGame(quiet){
   if(!G || G.done) return; G.done = true; const thisGame = G, M = G.M, L = G.L, me = M.me, o = 3 - me, cleared = M.over && M.cleared, bot = M.vs === 'bot';
@@ -781,6 +888,35 @@ function finishGame(quiet){
       nextText: G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next level ▶'});
     if(window.gpResultBadge) gpResultBadge();   // 🏷️ gp-r0b: the GOpalm badge in the card corner
   }, 200);
+}
+/* ⏩ CONTINUE (gp-r1) — GF.saves, ONE file per way to play (Classic = file 1 · Capture = file 2 · file 3 waits for the next mode). The board is kept on THIS device
+   after every move (instant, offline) and sent to the server when you leave the game (any device can continue). A finished game drops its file. */
+const SAVE_SLOT = {classic: 1, capture: 2};
+let SV = null, SAVED = {};   // SAVED[mode] = the meta of the kept board (null = none)
+function saves(){ if(!window.GF || !GF.saves || !S.player) return null; if(!SV || SV.who !== S.player){ SV = GF.saves({game: GAME_ID, me: S.player, slots: 3, avatarOf: myAvatar}); SV.who = S.player; } return SV; }
+function boardState(){ if(!G || G.M.over || !G.M.moves) return null; const M = G.M, L = G.L, md = MODES.find(m => m.k === G.mode) || MODES[0];
+  return {data: {M: ENG.pack(M), lvl: G.lvl, size: L.size, opp: PICK.opp === 'bot' || M.vs === 'bot' ? 'bot' : G.opName, col: M.me, hintsLeft: G.hintsLeft},
+    meta: {title: md.icon + ' ' + md.name + ' · ' + M.n + '×' + M.n, level: L.emoji + ' ' + L.name, chapter: 'Move ' + (M.moves + 1) + (M.vs === 'bot' ? '' : ' · 👥 ' + G.opName), playSec: Math.round(M.t), av: myAvatar(), mode: G.mode, moves: M.moves, n: M.n}}; }
+function keepBoard(server){ const sv = saves(), st = boardState(); if(!sv || !st || !SAVE_SLOT[G.mode]) return; SAVED[G.mode] = st.meta;
+  sv.save(SAVE_SLOT[G.mode], st.data, st.meta, server || G.M.moves % 10 === 0 ? {server: true} : null).catch(() => {}); }   // server copy every 10 moves + on leaving
+function saveWatch(){ const sv = saves(); if(sv && SAVE_SLOT[G.mode]) sv.current(SAVE_SLOT[G.mode], boardState, 60000); }   // + the device copy when the page closes
+function saveStop(){ if(SV) SV.stop(); }
+function dropSave(mode){ const sv = saves(); SAVED[mode] = null; saveStop(); if(sv && SAVE_SLOT[mode]) sv.remove(SAVE_SLOT[mode]); }
+function readSaves(){ const sv = saves(), who = S.player; if(!sv) return;
+  sv.list().then(list => { if(S.player !== who) return; Object.keys(SAVE_SLOT).forEach(m => { const f = list.find(x => x.slot === SAVE_SLOT[m]); SAVED[m] = f && !f.empty && f.meta && f.meta.mode === m ? f.meta : null; });
+    contButton(); coverSaves(); }).catch(() => {}); }
+function newestSave(){ return SAVED[PICK.mode] ? PICK.mode : Object.keys(SAVED).find(m => SAVED[m]) || null; }   // the picked way to play first
+function contButton(){ const b = $('btn-cont'); if(!b) return; const f = SAVED[PICK.mode]; b.classList.toggle('hidden', !f);
+  if(f) b.textContent = '⏩ Continue · ' + (f.title || '') + ' · ' + (f.chapter || ''); }
+function coverSaves(){ if(!Cover || !Cover.saves) return; const m = newestSave(); Cover.saves(m ? {has: true, onContinue: () => { Cover.hide(); continueSaved(m); }} : null); }
+function continueSaved(mode){ const sv = saves(); if(!sv || !SAVE_SLOT[mode]) return; UI.loading(GAME_ID);
+  sv.load(SAVE_SLOT[mode]).then(f => { UI.loaded(); const d = f && f.data;
+    if(!d || !d.M || d.M.mode !== mode || !LEVELS[d.lvl]){ SAVED[mode] = null; contButton(); coverSaves(); UISound.play('error'); UI.toast('⏩ That saved board could not be opened — start a new one'); showScreen('menu'); return; }
+    PICK.mode = mode; PICK.lvl = d.lvl; PICK.size = MAP_SIZES.some(m => m.k === d.size) ? d.size : 'std'; PICK.col = d.col === 2 ? 2 : 1;
+    PICK.opp = d.opp !== 'bot' && S.players.some(p => p.Name === d.opp && p.Name !== S.player) ? d.opp : 'bot';
+    if(PICK.opp === 'bot' && d.M.vs !== 'bot') d.M.vs = 'bot';   // the friend is gone → Cawdini takes their seat
+    if(levelFor(PICK.lvl, PICK.size).n !== d.M.n){ PICK.size = String(d.M.n); }
+    renderSetup(); startGame(PICK.lvl, d); }).catch(() => { UI.loaded(); UI.toast('⏩ Could not open the saved board — check the internet', 'err'); });
 }
 const PENDING_KEY = 'sp_' + GAME_ID + '_pending';
 function readPending(){ try{ return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); }catch(e){ return []; } }
@@ -1107,4 +1243,4 @@ window.GP_LOGO_CFG = GP_LOGO_CFG;
 <!-- 🌱 born split (b6a): when this game's first part is born (🧩 Magic Tricks book), its loader's include line (GOpalmParts) goes right here, after the main script -->
 </body>
 </html>
-<!-- (gp-r0+gp-r0b) END OF GOpalm.html -->
+<!-- (gp-r0+gp-r0b+gp-r1) END OF GOpalm.html -->
