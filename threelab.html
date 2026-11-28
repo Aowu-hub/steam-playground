@@ -1007,22 +1007,27 @@ function setPoly(step){ if(step === POLY.f && LOOK.poly === step) return; const 
   swap.forEach((n, g) => g.dispose()); MEADOW.set(step, !!LOOK.L.grass);
   LOOK.buildMs = Math.round(performance.now() - t0); MT.skip = 2; saveLook(); drawLookPanel(); toast('🧱 Detail ×' + step + ' · rebuilt in ' + LOOK.buildMs + ' ms', 1800); }
 
-/* ---------- ⏱️ cost check: each layer off → on, frames timed with a 1-pixel read (waits for the GPU), median of 9 ---------- */
+/* ---------- ⏱️ cost check (3d-t1a3): frames timed in BATCHES of 8 (one GPU sync at the end — Safari rounds timers to 1 ms, a batch gets ≈ 0.1 ms)
+   and each layer measured ON / OFF in alternating pairs × 3, median of the pair differences (a busy GPU at the start no longer inflates every layer) ---------- */
 const _px = new Uint8Array(4);
-function timedFrames(n){ const gl = renderer.getContext(), c = camNow(), t = []; for(let i = 0; i < n; i++){ const a = performance.now(); renderer.render(scene, c); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, _px); t.push(performance.now() - a); }
-  t.sort((x, y) => x - y); return {ms: t[n >> 1], calls: renderer.info.render.calls, tris: renderer.info.render.triangles}; }
-function costCheck(){ if(LOOK.busy) return; LOOK.busy = true; renderer.setAnimationLoop(null); const on = LAYERS.filter(l => LOOK.L[l[0]]).map(l => l[0]), rows = [];
-  $('lk-cost').textContent = '⏱️ …'; let i = -1, base = null;
-  const step = () => { if(i === -1){ timedFrames(3); base = timedFrames(9); i = 0; return requestAnimationFrame(step); }
-    if(i < on.length){ const k = on[i]; LOOK.L[k] = 0; applyLook(); timedFrames(2); const r = timedFrames(9); LOOK.L[k] = 1; applyLook(); rows.push({k, d: base.ms - r.ms, calls: base.calls - r.calls, tris: base.tris - r.tris}); i++; $('lk-cost').textContent = '⏱️ ' + i + '/' + on.length; return requestAnimationFrame(step); }
-    LOOK.cost = {base, rows: rows.sort((a, b) => b.d - a.d), poly: LOOK.poly, pr: PERF.pr, cam: camNow() === CAM.iso ? 'iso' : 'behind', at: new Date().toLocaleTimeString()};
+function timedBatch(n){ const gl = renderer.getContext(), c = camNow(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, _px); const a = performance.now();
+  for(let i = 0; i < n; i++) renderer.render(scene, c); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, _px); return {ms: (performance.now() - a) / n, calls: renderer.info.render.calls, tris: renderer.info.render.triangles}; }
+const med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
+function costCheck(){ if(LOOK.busy) return; LOOK.busy = true; renderer.setAnimationLoop(null); const on = LAYERS.filter(l => LOOK.L[l[0]]).map(l => l[0]), rows = [], bases = [];
+  $('lk-cost').textContent = '⏱️ …'; let i = -1;
+  const set = (k, v) => { LOOK.L[k] = v; applyLook(); timedBatch(2); };
+  const step = () => { if(i === -1){ timedBatch(6); i = 0; return requestAnimationFrame(step); }
+    if(i < on.length){ const k = on[i], d = []; let off = null;
+      for(let r = 0; r < 3; r++){ const a = timedBatch(8); set(k, 0); off = timedBatch(8); set(k, 1); const a2 = timedBatch(8); bases.push(a.ms, a2.ms); d.push((a.ms + a2.ms) / 2 - off.ms); }
+      const base = timedBatch(1); rows.push({k, d: med(d), calls: base.calls - off.calls, tris: base.tris - off.tris}); i++; $('lk-cost').textContent = '⏱️ ' + i + '/' + on.length; return requestAnimationFrame(step); }
+    const b = timedBatch(8); LOOK.cost = {base: {ms: med(bases.concat([b.ms])), calls: b.calls, tris: b.tris}, rows: rows.sort((a, b2) => b2.d - a.d), poly: LOOK.poly, pr: PERF.pr, cam: camNow() === CAM.iso ? 'iso' : camNow() === CAM.per && STAGE.on ? 'stage' : 'behind', at: new Date().toLocaleTimeString()};
     LOOK.busy = false; last = performance.now(); MT.skip = 2; renderer.setAnimationLoop(frame); drawLookPanel(); costCard(); };
   requestAnimationFrame(step); }
 function costCard(){ const c = LOOK.cost; if(!c) return; const nm = k => { const l = LAYERS.find(x => x[0] === k); return l ? l[1] + ' ' + l[2] : k; };
   const tot = c.rows.reduce((s, r) => s + Math.max(0, r.d), 0);
   $('lk-out').innerHTML = '<b>⏱️ Frame ' + c.base.ms.toFixed(1) + ' ms</b> · ' + c.base.calls + ' calls · ' + Math.round(c.base.tris / 1000) + 'k △ · 🧱×' + c.poly + ' · 🔍×' + c.pr + ' · ' + c.cam + '<br>' +
     c.rows.map(r => '<span class="lk-r">' + nm(r.k) + ' <i>' + (r.d >= 0 ? '+' : '') + r.d.toFixed(1) + ' ms</i>' + (r.calls ? ' · ' + r.calls + 'c' : '') + '</span>').join('') +
-    '<br><small>all layers ≈ +' + tot.toFixed(1) + ' ms · budget 16.7 ms = 60 fps · goes in 📊 → 📤 Send</small>'; $('lk-out').classList.remove('hidden'); }
+    '<br><small>layers add up to ≈ ' + tot.toFixed(1) + ' ms of the ' + c.base.ms.toFixed(1) + ' ms frame · budget 16.7 ms = 60 fps · ±0.3 ms is noise · goes in 📊 → 📤 Send</small>'; $('lk-out').classList.remove('hidden'); }
 LOOK.rows = () => { const on = LAYERS.filter(l => LOOK.L[l[0]]).map(l => l[1]).join('') || '—', r = [['🎨 Look', (PRESETS[LOOK.preset] ? PRESETS[LOOK.preset].name : '🎛️ custom') + ' · 🧱×' + LOOK.poly + ' · ' + on]];
   if(LOOK.cost) r.push(['⏱️ Layer cost', LOOK.cost.base.ms.toFixed(1) + ' ms frame (🧱×' + LOOK.cost.poly + ' 🔍×' + LOOK.cost.pr + ' ' + LOOK.cost.cam + ') · ' + LOOK.cost.rows.map(x => { const l = LAYERS.find(y => y[0] === x.k); return (l ? l[1] : x.k) + (x.d >= 0 ? '+' : '') + x.d.toFixed(1); }).join(' ')]);
   if(window.LAB_VRM && LAB_VRM.info) r.push(['🧑 VRM', LAB_VRM.info]); return r; };
@@ -1245,4 +1250,4 @@ window.LAB3D = {LOOK, POLY, U, setPoly, applyLook, costCheck, VR, MEADOW, T, sce
 </script>
 </body>
 </html>
-<!-- (3d-t1a2) END OF ThreeLab.html -->
+<!-- (3d-t1a3) END OF ThreeLab.html -->
