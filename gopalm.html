@@ -73,6 +73,8 @@
   .lvl.hardcore .nm,.lvl.hardcore .big,.lvl.hardcore .goal{color:#FFE9E9 !important;} .lvl.hardcore .sub,.lvl.hardcore .num{color:#FFB3BC !important;}
   .map .mult{font-size:0.72rem;font-weight:800;background:var(--panel);border-radius:10px;padding:2px 8px;}
   .opts{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip.look{display:inline-flex;align-items:center;gap:6px;} .chip.look img{width:26px;height:26px;flex:none;pointer-events:none;-webkit-user-drag:none;}   /* 🎨 gp-r2 stone looks */
+  .opts .chip.gf-picked{padding-right:42px;} .opts .chip > .gf-tick{top:50%;bottom:auto;right:7px;margin-top:-14px;}   /* gp-r2: the ✓ sat on the chip's last word ("Cawdini (rob…") */
   .b3-start{position:sticky;bottom:0;z-index:5;display:flex;justify-content:center;padding:10px 0 calc(env(safe-area-inset-bottom, 0px) + 14px);margin-top:12px;pointer-events:none;}
   .b3-start .sp-btn{min-width:min(420px,92%);min-height:56px;font-size:1.12rem;pointer-events:auto;box-shadow:0 8px 22px rgba(0,0,0,.28);}
   .b3-start{flex-direction:column;align-items:center;gap:8px;}   /* ⏩ gp-r1: Continue sits above ▶ Start */
@@ -130,6 +132,9 @@
 <script src="inc/AvatarActs.js"></script>
 <script src="inc/AvatarWeapons.js"></script>
 <script src="inc/AvatarKitRealm.js"></script>
+<script src="inc/FamFaces.js"></script>   <!-- 🧑‍🤝‍🧑 gp-r2: who is on the face stones (hidden faces → a 🤖 buddy) -->
+<script src="inc/PieceSkins.js"></script>   <!-- ♟️ gp-r2: the shared board-piece look (DISCS) -->
+<script src="inc/GOpalmArt.js"></script>   <!-- 🎨 gp-r2: the 4 stone looks + 🐰 Hopdini + 🐦‍⬛ Cawdini (GOpalmArt.html) -->
 <style>/* 🏷️ GP LOGO CSS START */
   /* 🏷️ GP LOGO (gp-r0b): the code-drawn GOpalm wordmark — sizes live in GP_LOGO_CFG (one place) */
   .title .gpl-word{display:none;}
@@ -213,6 +218,8 @@
   <div id="players-sec"><div class="section-head">👥 4. Who you play</div><div class="opts" id="players-box"></div><div class="opts" id="color-box" style="margin-top:8px"></div></div>
   <div class="section-head">⚙️ 5. Options</div>
   <div class="opts" id="opt-list"></div>
+  <div class="opts" id="look-box" style="margin-top:8px"></div>
+  <div class="opts hidden" id="disc-box" style="margin-top:6px"></div>
   <div class="b3-start"><button class="btn sp-btn sp-secondary hidden" id="btn-cont" data-sound="pop" onclick="continueSaved(PICK.mode)">⏩ Continue</button><button class="btn sp-btn sp-primary" id="btn-start" data-sound="pop" onclick="startSetup()">▶ Start</button></div>
 </section>
 
@@ -232,7 +239,7 @@
 const GAME_ID = 'gopalm';            // GameID (Games tab · LEVEL_GAMES · boards · UI.KINDS · GameCovers block · 🎭 block)
 const GAME_NAME = 'GOpalm';
 const GAME_ICON = '⚫⚪';
-const GAME_VERSION = '0.2';           // shown on the cover footer — bump with each round of your game
+const GAME_VERSION = '0.3';           // shown on the cover footer — bump with each round of your game
 const GAME_GOAL = 'Surround stones to win land!';   // one line kids read (cover story + setup)
 const GAME_STEPS = ['plan', 'rules', 'understand', 'adapt'];   // 🌟 b6b: the Steps of Creation this game trains (pitch §1)
 const MOOD_FAMILY = 'board';          // 🎵 calm thinking (pitch §5) until the 🎵 lane gives GOpalm its own music-box recipe
@@ -531,7 +538,25 @@ UI.navBar($('back-btn'), {onclick: false});
 const pickKey = k => 'sp_' + GAME_ID + '_' + k + ':' + (S.player || '');
 const ls = {get: k => { try{ return localStorage.getItem(pickKey(k)); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(pickKey(k), String(v)); }catch(e){} }};
 const gfPick = (el, on) => { if(window.GF && GF.pick) GF.pick(el, on); };
-const PICK = {mode: 'classic', size: 'std', lvl: 0, opp: 'bot', col: 1, holes: true, twoTap: true};
+const PICK = {mode: 'classic', size: 'std', lvl: 0, opp: 'bot', col: 1, holes: true, twoTap: true, look: 'face'};
+// 🎨 gp-r2: the stone look follows the PLAYER (plan §3b): this device (instant) + Settings GoLook_<Name> = {look, at} on the server — the newest wins
+const LOOK_KEY = name => 'sp_gopalm_look:' + (name || '');
+function lookRec(name){ let a = null, b = null; try{ a = JSON.parse(localStorage.getItem(LOOK_KEY(name)) || 'null'); }catch(e){} try{ b = JSON.parse((S.settings || {})['GoLook_' + name] || 'null'); }catch(e){}
+  const ok = r => r && typeof r.look === 'string' && window.GpArt && GpArt.LOOKS.some(l => l.k === r.look); a = ok(a) ? a : null; b = ok(b) ? b : null;
+  return !a ? b : !b ? a : (Number(b.at) || 0) > (Number(a.at) || 0) ? b : a; }
+function lookFor(name){ const r = lookRec(name); return r ? r.look : (window.GpArt ? GpArt.DEF : 'classic'); }
+function setLook(name, look){ const rec = {look, at: Date.now()}; try{ localStorage.setItem(LOOK_KEY(name), JSON.stringify(rec)); }catch(e){}
+  if(S.settings) S.settings['GoLook_' + name] = JSON.stringify(rec);
+  try{ if(window.google && google.script && google.script.run) google.script.run.withFailureHandler(() => {}).saveGoLook(name, look, rec.at); }catch(e){} }
+const discFor = name => window.PieceSkins && PieceSkins.getDisc ? PieceSkins.getDisc(name) : 'classic';
+// who is printed on a side's stones: the player's own avatar via 🧑‍🤝‍🧑 FamFaces (a hidden face → a 🤖 buddy) · the robot = 🐦‍⬛ Cawdini's crow head
+function faceOf(name){ try{ if(window.FamFaces && FamFaces.pick){ const w = FamFaces.pick(1, {me: name, players: [], avatarOf: myAvatar})[0]; if(w) return {name: w.name, av: w.av, buddy: !!w.buddy}; } }catch(e){}
+  return {name, av: myAvatar(name)}; }
+function sidesFor(M, vs, opName){ const me = M.me, o = 3 - me, out = {};
+  out[me] = {look: PICK.look, disc: discFor(S.player), who: faceOf(S.player)};
+  out[o] = vs === 'bot' ? {look: PICK.look, disc: discFor(S.player), who: {name: RIVAL.name, crow: true}} : {look: lookFor(opName), disc: discFor(opName), who: faceOf(opName)};
+  return out; }
+
 function myAvatar(name){ const a = S.avatars[name || S.player]; return a ? fixAv(a) : defaultAvatar(name || S.player || GAME_ID); }
 function showScreen(name){
   ['player', 'menu', 'play'].forEach(s => $('scr-' + s).classList.toggle('hidden', s !== name));
@@ -550,10 +575,11 @@ function renderPlayers(){
 function choosePlayer(name){
   UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true}));
   const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
-  PICK.mode = MODES.some(m => m.k === ls.get('mode')) ? ls.get('mode') : 'classic';   // ⚫ Classic Go first (Aowu 02:28) PICK.size = MAP_SIZES.some(m => m.k === ls.get('size')) ? ls.get('size') : 'std';
+  PICK.mode = MODES.some(m => m.k === ls.get('mode')) ? ls.get('mode') : 'classic';   // ⚫ Classic Go first (Aowu 02:28)
+  PICK.size = MAP_SIZES.some(m => m.k === ls.get('size')) ? ls.get('size') : 'std';   // 🐞 gp-r2: this line used to sit inside the comment above
   PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0;
   PICK.opp = ls.get('opp') && (ls.get('opp') === 'bot' || S.players.some(x => x.Name === ls.get('opp') && x.Name !== name)) ? ls.get('opp') : 'bot';
-  PICK.col = ls.get('col') === '2' ? 2 : 1; PICK.holes = ls.get('holes') !== '0'; PICK.twoTap = ls.get('twoTap') !== '0';
+  PICK.col = ls.get('col') === '2' ? 2 : 1; PICK.look = lookFor(name); PICK.holes = ls.get('holes') !== '0'; PICK.twoTap = ls.get('twoTap') !== '0';
   if(MODE_LINK && MODES.some(m => m.k === MODE_LINK)) PICK.mode = MODE_LINK;
   $('who-name').textContent = name; SAVED = {}; renderSetup(); showScreen('menu'); readSaves();
   if(MODE_LINK) startSetup(); else openCover();
@@ -595,6 +621,14 @@ function renderSetup(){
   const ob = $('opt-list'); ob.innerHTML = '';
   chip(ob, '', '', false, () => { PICK.holes = !PICK.holes; ls.set('holes', PICK.holes ? 1 : 0); markPicks(); }).id = 'opt-holes';
   chip(ob, '', '', false, () => { PICK.twoTap = !PICK.twoTap; ls.set('twoTap', PICK.twoTap ? 1 : 0); markPicks(); }).id = 'opt-tap';
+  // 🎨 gp-r2: 🙂 face · 🪙 coin · ♟️ skin · ⚫ classic — every chip shows YOUR black stone in that look
+  const lk = $('look-box'); lk.innerHTML = '';
+  if(window.GpArt) GpArt.LOOKS.forEach(l => { const b = chip(lk, l.k, '', l.k === PICK.look, () => { PICK.look = l.k; setLook(S.player, l.k); if(l.k === 'skin' && discFor(S.player) === 'classic' && window.PieceSkins) PieceSkins.setDisc(S.player, GpArt.DISC_DEF); markPicks(); });
+    b.classList.add('look'); const src = GpArt.chip(l.k, PICK.col, faceOf(S.player), discFor(S.player) === 'classic' ? GpArt.DISC_DEF : discFor(S.player), 30);
+    b.innerHTML = (src ? '<img alt="" src="' + src + '">' : '') + '<span>' + l.icon + ' ' + l.name + '</span>'; b.title = l.sub; });
+  const db = $('disc-box'); db.innerHTML = '';
+  if(window.PieceSkins && PieceSkins.DISCS) Object.keys(PieceSkins.DISCS).forEach(k => { const D = PieceSkins.DISCS[k];
+    chip(db, k, D.disc + ' ' + D.name, k === discFor(S.player), () => { PieceSkins.setDisc(S.player, k); renderSetup(); }).classList.add('disc'); });
   markPicks();
 }
 function markPicks(){
@@ -602,6 +636,7 @@ function markPicks(){
   document.querySelectorAll('#level-list .lvl').forEach(b => gfPick(b, Number(b.dataset.i) === PICK.lvl));
   document.querySelectorAll('#players-box .chip').forEach(b => gfPick(b, b.dataset.k === PICK.opp));
   document.querySelectorAll('#color-box .chip').forEach(b => gfPick(b, Number(b.dataset.k) === PICK.col));
+  document.querySelectorAll('#look-box .chip').forEach(b => gfPick(b, b.dataset.k === PICK.look)); markDiscs();
   const L = levelFor(PICK.lvl, PICK.size), M = MODES.find(m => m.k === PICK.mode), hc = L.noHelp;
   const h = $('opt-holes'); if(h) h.textContent = '🫧 Breathing holes: ' + (PICK.holes && !hc ? 'On' : 'Off') + (hc ? ' (💀)' : '');
   const t = $('opt-tap'); if(t) t.textContent = '👆 Tap twice to place: ' + (L.oneTap ? 'Off in 🌱 Basic' : PICK.twoTap ? 'On' : 'Off');
@@ -643,7 +678,8 @@ function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.va
 const myTurn = () => G && !G.M.over && !G.M.pending && !G.M.wantPass && !G.paused && (G.M.vs === 'bot' ? G.M.turn === G.M.me : true);
 const sideName = c => c === G.M.me ? S.player : G.M.vs === 'bot' ? RIVAL.name : G.opName;
 // input: tap a point (ghost → tap again = place; 🌱 Basic one tap) · keys ← → ↑ ↓ + Enter / Space · P pass · H hint · U undo · the 🌸 ring
-cv.addEventListener('pointerdown', e => { if(!G || G.M.over) return; e.preventDefault(); const i = pointAt(e.clientX, e.clientY); if(i < 0) return; tapPoint(i); });
+cv.addEventListener('pointerdown', e => { if(G && G.M.over && G.count && !G.count.fin){ e.preventDefault(); G.count.skip = true; return; }   // 🏝️ a tap skips the count
+  if(!G || G.M.over) return; e.preventDefault(); const i = pointAt(e.clientX, e.clientY); if(i < 0) return; tapPoint(i); });
 function tapPoint(i){
   if(!myTurn()){ if(G.M.pending || ENG.botTurn(G.M)) say(RIVAL.icon + ' ' + RIVAL.name + ' is thinking…', 'small'); return; }
   G.cur = i;
@@ -715,11 +751,11 @@ function scEvent(e){
   if(e.type === 'end' && G.M.winner) G.cheerQ = {A: G.M.winner === G.M.me ? G.me : G.op, start: G.M.t + 0.3};   // after the last stone's contact + follow-through
 }
 // ✋ the kit paints GOpalm's own stone sprite (so a palmed stone looks exactly like the board's — and R2's face stones slot in here)
-const stonePaint = c => (gg, x, y, r, st) => { const R0 = V.cell * 0.47, sp = stoneSprite(c, R0), d = sp.width / V.dpr * (r / R0); gg.save(); gg.translate(x, y); gg.scale((st && st.sx) || 1, (st && st.sy) || 1); gg.drawImage(sp, -d / 2, -d / 2, d, d); gg.restore(); };
+const stonePaint = c => (gg, x, y, r, st) => { const R0 = V.cell * 0.47, sp = stoneSprite(c, R0, !!(st && st.face > 0.5)), d = sp.width / V.dpr * (r / R0); gg.save(); gg.translate(x, y); gg.scale((st && st.sx) || 1, (st && st.sy) || 1); gg.drawImage(sp, -d / 2, -d / 2, d, d); gg.restore(); };
 function magicOpts(A, k){ const a = A.act, r = V.cell * 0.47 / k;
   if(a.kind === 'place') return {to: [PX(a.i), PY(a.i)], paint: stonePaint(a.c), r};
   if(a.kind === 'palm') return {from: a.pts || [], targetPaint: stonePaint(a.vc || 2), paint: stonePaint(a.vc || 2), r};
-  return {}; }   // 🐰 hat: the kit's stand-in bunny until 🐰 Hopdini is drawn (R2)
+  return window.GpArt ? {guest: GpArt.bunny} : {}; }   // 🐰 hat: 🐰 Hopdini pops out (GOpalmArt, gp-r2)
 // the board hides its own copy of a stone the kit is drawing: the snap squash right after the palm's contact
 function kitStone(){ for(const A of [G.me, G.op]){ const a = A && A.act; if(a && a.magic && a.kind === 'place' && a.i != null && actT(A) < a.run.contactT + 0.17) return a.i; } return -1; }
 function handOf(A){ const P = A === G.me ? V.me : V.op; return {x: P.x + 26 * P.k, y: P.y - 62 * P.k}; }
@@ -731,8 +767,60 @@ function drawActor(A, P, turn){
   try { if(A.act && A.act.magic && MAGIC) Motion.magicDraw(g, A.who, x, feet, k, A.act.run, actT(A), magicOpts(A, k));   // 🎬 the kit draws the avatar + its stone(s) + FX
     else if(F && !F.done) Acting.draw(g, A.who, x, feet, k, F, {t: G.M.t, keep: true}); else drawAvatar(g, A.who, x, feet, k, {t: G.M.t}); }
   catch(e){ try{ drawAvatar(g, A.who, x, feet, k, {t: G.M.t}); }catch(e2){} }
-  if(A.rival && typeof emo === 'function') emo(g, RIVAL.icon, x + 30 * k, feet - 118 * k, Math.round(Math.max(14, 30 * k)));
+  if(A.rival) drawCrow(x, feet, k);
 }
+
+/* ================= 🎨 gp-r2 — 🫧 breathing holes · 🏝️ land count · 🐦‍⬛ Cawdini ================= */
+function markDiscs(){ const db = $('disc-box'); if(!db) return; db.classList.toggle('hidden', PICK.look !== 'skin' || !window.PieceSkins);
+  const d = discFor(S.player); db.querySelectorAll('.chip').forEach(b => gfPick(b, b.dataset.k === d)); }
+// 🫧 every group with 2 or 3 breathing holes shows them as little bubbles in its colour (amber at 2); 1 left = the red blinking hole + the stones sweat
+function refreshHoles(){ if(!G) return; const M = G.M, n = M.n, seen = new Uint8Array(n * n); G.holeDots = []; G.sweat = {};
+  for(let i = 0; i < n * n; i++) if(M.B[i] && !seen[i]){ const b = ENG.body(M.B, n, i); b.stones.forEach(s => { seen[s] = 1; });
+    if(b.libs.length === 1) b.stones.forEach(s => { G.sweat[s] = 1; });
+    else if(b.libs.length <= 3) b.libs.forEach(p => G.holeDots.push({p, c: M.B[i], k: b.libs.length})); } }
+function drawHoles(t){ const c = V.cell, list = G.holeDots || []; if(!list.length) return; const both = {};
+  list.forEach(d => { both[d.p] = (both[d.p] || 0) | d.c; });
+  list.forEach(d => { const off = both[d.p] === 3 ? (d.c === 1 ? -1 : 1) * c * 0.1 : 0, x = PX(d.p) + off, y = PY(d.p) + off * 0.6 - Math.sin(t * 2.6 + d.p) * c * 0.03, rr = Math.max(2.6, c * (d.k === 2 ? 0.13 : 0.11));
+    g.globalAlpha = d.k === 2 ? 0.92 : 0.7; g.fillStyle = d.c === 1 ? 'rgba(30,24,44,.55)' : 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill();
+    g.lineWidth = Math.max(1.2, c * 0.03); g.strokeStyle = d.k === 2 ? '#FFB020' : d.c === 1 ? 'rgba(20,16,30,.8)' : 'rgba(120,110,90,.8)'; g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(x - rr * 0.35, y - rr * 0.35, rr * 0.28, 0, 7); g.fill(); });
+  g.globalAlpha = 1; }
+// 🏝️ Classic end: every stone + land point of black lights up one by one (the number pops), then white's (+ komi) — a counting moment, then the result card
+function startCount(){ const M = G.M; if(M.mode !== 'classic' || !M.score) return false;
+  const own = M.score.own, N = M.n * M.n, of = s => { const L = []; for(let i = 0; i < N; i++) if(own[i] === s) L.push(i); return L; };   // row by row, like reading a book
+  const A = of(1), B = of(2), per = L => Math.min(0.07, 1.05 / Math.max(1, L.length)), t0 = M.t + 0.35, tB = t0 + A.length * per(A) + 0.3, tK = tB + B.length * per(B) + 0.15;
+  G.count = {sides: {1: {list: A, t0, dt: per(A), n: 0}, 2: {list: B, t0: tB, dt: per(B), n: 0}}, komiAt: M.komi ? tK : null, end: tK + (M.komi ? 0.6 : 0.2) + 0.5, fin: false, snd: 0};
+  say('🏝️ Counting stones + land…', 'small'); return true; }
+function countTick(){ const C = G && G.count; if(!C || C.fin) return; const M = G.M;
+  if(C.skip) M.t = Math.max(M.t, C.end);
+  [1, 2].forEach(s => { const S2 = C.sides[s], k = Math.max(0, Math.min(S2.list.length, Math.floor((M.t - S2.t0) / S2.dt) + 1));
+    if(k > S2.n){ S2.n = k; const now = performance.now(); if(now - C.snd > 70 && !C.skip){ C.snd = now; UISound.play('tick'); } } });
+  if(M.t >= C.end){ C.fin = true; UISound.play(M.cleared || M.vs !== 'bot' ? 'success' : 'tick'); setTimeout(() => finishGame(), 450); } }
+function drawCount(t){ const C = G.count, M = G.M, c = V.cell, r = c * 0.47;
+  [1, 2].forEach(s => { const S2 = C.sides[s];
+    for(let j = 0; j < S2.n; j++){ const i = S2.list[j], x = PX(i), y = PY(i), last = j === S2.n - 1 && !C.fin;
+      if(!M.B[i]){ g.fillStyle = s === 1 ? 'rgba(25,20,38,.62)' : 'rgba(255,255,255,.82)'; g.beginPath(); g.arc(x, y, r * 0.42, 0, 7); g.fill(); }
+      g.strokeStyle = s === 1 ? '#FFD45A' : '#7A5CE0'; g.lineWidth = Math.max(1.5, c * 0.05); g.globalAlpha = last ? 1 : 0.55; g.beginPath(); g.arc(x, y, r * (M.B[i] ? 1.02 : 0.5), 0, 7); g.stroke(); g.globalAlpha = 1;
+      if(last){ const fs = Math.round(stClamp(c * 0.5, 12, 26)); g.font = '800 ' + fs + 'px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        const ty = y - c * 0.62, tw = g.measureText(String(j + 1)).width + fs * 0.7; g.fillStyle = s === 1 ? '#1E1830' : '#FFFFFF'; g.beginPath(); g.roundRect(x - tw / 2, ty - fs * 0.62, tw, fs * 1.24, fs * 0.5); g.fill();
+        g.lineWidth = 2; g.strokeStyle = s === 1 ? '#FFD45A' : '#7A5CE0'; g.stroke(); g.fillStyle = s === 1 ? '#FFE9A8' : '#3A2A66'; g.fillText(String(j + 1), x, ty + 1); } } });
+  // the tally on the board's top edge: ⚫ 23   ⚪ 17 + 7.5 = 24.5 (stone sprites as icons — no emoji text in the frame loop)
+  const fs = Math.round(stClamp(V.bs * 0.055, 13, 24)), b = C.sides[1].n, w = C.sides[2].n, kOn = C.komiAt != null && M.t >= C.komiAt, wTxt = kOn ? w + ' + ' + M.komi + ' = ' + (w + M.komi) : String(w);
+  g.font = '800 ' + fs + 'px Fredoka, sans-serif'; g.textBaseline = 'middle'; const tb = String(b), gap = fs * 1.4, wb = g.measureText(tb).width, ww = g.measureText(wTxt).width, W = fs * 1.2 + wb + gap + fs * 1.2 + ww + fs * 1.2;
+  const x0 = V.ox + V.bs / 2 - W / 2, y0 = V.oy + fs * 0.9, win = C.fin || M.t >= C.end - 0.5 ? M.score.winner : 0;
+  g.fillStyle = 'rgba(30,24,48,.86)'; g.beginPath(); g.roundRect(x0, y0 - fs * 0.8, W, fs * 1.6, fs * 0.8); g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,212,90,.7)'; g.stroke();
+  let x = x0 + fs * 0.75; [[1, tb, wb], [2, wTxt, ww]].forEach(([s, txt, tw]) => { stone(s, x, y0, fs * 0.42); x += fs * 0.6; g.textAlign = 'left'; g.fillStyle = win === s ? '#FFD45A' : '#FFF4DC'; g.fillText(txt, x, y0 + 1); x += tw + gap; });
+  if(win){ const wx = win === 1 ? x0 + fs * 0.75 : x0 + fs * 0.75 + fs * 0.6 + wb + gap; g.globalAlpha = 0.5 + 0.5 * Math.sin(t * 8); g.strokeStyle = '#FFD45A'; g.lineWidth = 2.5; g.beginPath(); g.arc(wx, y0, fs * 0.6, 0, 7); g.stroke(); g.globalAlpha = 1; }
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; }
+// 🐦‍⬛ Cawdini stands next to the robot player: idle (bob · blink) · think (head tilt + …) · caw when he palms yours · sulk when you palm his · cheer / sad at the end
+function crowMood(m){ if(!G || !G.crow) return; G.crow = {mood: m, t0: performance.now() / 1000}; }
+function crowEvent(e){ if(!G || G.M.vs !== 'bot') return;
+  if(e.type === 'capture') crowMood(e.who === 'bot' ? 'caw' : 'sulk');
+  if(e.type === 'end') crowMood(G.M.winner === G.M.me ? 'sad' : 'cheer'); }
+function drawCrow(x, feet, k){ if(!window.GpArt || !G.crow) return; const now = performance.now() / 1000, C = G.crow, u = now - C.t0, D = GpArt.MOODS[C.mood];
+  let mood = C.mood; if(D && D.d && u > D.d && mood !== 'sad' && mood !== 'cheer'){ mood = 'idle'; G.crow = {mood, t0: now}; }
+  if(mood === 'idle' && !G.M.over && ENG.botTurn(G.M) && !G.M.pending) mood = 'think';
+  const s = 46 * k, cx = Math.max(s * 0.42 + 6, x - 30 * k); GpArt.crow(g, cx, feet - 1, s, GpArt.crowPose(mood, u, now)); }
 
 /* ================= the game loop ================= */
 function startGame(lvl, from){
@@ -745,6 +833,7 @@ function startGame(lvl, from){
   G = {lvl, M, L, mode, acc: 0, last: performance.now(), pz: {}, paused: false, fx: [], puffs: [], palms: [], fly: null, keyed: false, ended: false,
     ghost: -1, cur: -1, hintI: -1, hintsLeft: L.noHelp ? 0 : from && typeof from.hintsLeft === 'number' ? stClamp(from.hintsLeft, 0, L.hints) : L.hints, resumed: !!from, holes: PICK.holes && !L.noHelp, opName, atari: [],
     me: {key: 'me', who: {name: S.player, av: myAvatar()}, act: null}, op: {key: vs === 'bot' ? 'bot' : 'p2', who: {name: opName, av: vs === 'bot' ? defaultAvatar('Cawdini') : myAvatar(opName)}, act: null, rival: vs === 'bot'}};
+  G.side = sidesFor(M, vs, opName); G.crow = {mood: 'idle', t0: 0}; G.count = null;
   G.capFx = q => { const to = handOf(q.A); q.list.forEach((p, k) => { G.puffs.push({x: PX(p), y: PY(p), t: 0, d: k * 0.04}); G.palms.push({c: 3 - q.c, x0: PX(p), y0: PY(p), to, t: -0.25 - k * 0.04}); }); };   // the stand-in puffs
   BAR.level(L.emoji + ' ' + L.name + ' · ' + L.n + '×' + L.n, L.hardcore ? 'hc' : ''); BAR.score(0); hud();
   ['btn-hint', 'btn-undo'].forEach(id => $(id).classList.toggle('pz-off', id === 'btn-hint' ? !G.hintsLeft : !(L.undo && !L.noHelp)));
@@ -755,7 +844,7 @@ function startGame(lvl, from){
   G.last = performance.now(); rafId = requestAnimationFrame(loop);
 }
 function loop(now){
-  if(!G) return; const dt = Math.min(0.05, (now - G.last) / 1000); G.last = now;
+  if(!G) return; const dt = Math.max(0, Math.min(0.05, (now - G.last) / 1000)); G.last = now;   // ⏱️ gp-r2: never negative (a stale frame time after a long block)
   if(!G.paused && !G.M.over){
     if(window.ST_AUTO) ENG.autoPlay(G.M);
     if(G.L.guided && myTurn() && G.hintI < 0 && G.M.vs === 'bot') G.hintI = ENG.hint(G.M);   // 🌱 Basic: the glow shows a good point every turn
@@ -766,12 +855,12 @@ function loop(now){
     }
     hud(); moodTick();
   }
-  if(G.M.over && !G.ended){ G.ended = true; ENG.takeEvents(G.M).forEach(onEvent); setTimeout(() => finishGame(), 1300); }
-  if(G.M.over){ G.M.t += dt; scTick(G.me); scTick(G.op); palmTick(); }
+  if(G.M.over && !G.ended){ G.ended = true; ENG.takeEvents(G.M).forEach(onEvent); if(!startCount()) setTimeout(() => finishGame(), 1300); }
+  if(G.M.over){ G.M.t += dt; scTick(G.me); scTick(G.op); palmTick(); countTick(); }
   drawBoard(now / 1000); rafId = requestAnimationFrame(loop);
 }
 function onEvent(e){
-  scEvent(e);
+  scEvent(e); crowEvent(e);
   if(e.type === 'move'){ G.fly = null; UISound.play('pop'); sparkle(PX(e.i), PY(e.i), e.c === 1 ? '#FFE9A8' : '#FFFFFF', 7); refreshAtari(); }
   if(e.type === 'capture'){
     if(!e.magic) G.capFx({A: actorOf(e.who), list: e.list, c: e.c});   // 🪙 magic.vanish draws its own gasp → poof → palm
@@ -784,7 +873,7 @@ function onEvent(e){
   if(e.type === 'end'){ UISound.play(G.M.cleared || G.M.vs !== 'bot' ? 'success' : 'error'); dropSave(G.mode); }
   if(e.type === 'move' || e.type === 'pass' || e.type === 'undo') keepBoard();
 }
-function refreshAtari(){ const M = G.M, n = M.n, seen = new Uint8Array(n * n); G.atari = [];
+function refreshAtari(){ const M = G.M, n = M.n, seen = new Uint8Array(n * n); G.atari = []; refreshHoles();
   for(let i = 0; i < n * n; i++) if(M.B[i] && !seen[i]){ const gr = ENG.grp(M.B, n, i); gr.stones.forEach(s => { seen[s] = 1; }); if(gr.libs === 1) G.atari.push({lib: gr.lib, c: gr.c, stones: gr.stones}); } }
 function say(text, rank){ try{ if(UI.callout) UI.callout(text, {who: 'me', rank: rank || 'small'}); }catch(e){} }
 function hud(){ const M = G.M, o = 3 - M.me; BAR.score(pointsOf(M));
@@ -795,7 +884,8 @@ function pointsOf(M){ const mult = (G.L.sizeMult || 1) * (G.L.mult || 1); let la
 function sparkle(x, y, col, n){ for(let i = 0; i < n; i++){ const a = Math.random() * Math.PI * 2, s = 30 + Math.random() * 50; G.fx.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, col}); } }
 // 🪨 stones: drawn once per size into small sprites (361 stones stay fast — 🐢 rule)
 let stoneCache = {};
-function stoneSprite(c, r){ const key = c + ':' + Math.round(r * 4); if(stoneCache[key]) return stoneCache[key];
+function stoneSprite(c, r, gasp){ if(window.GpArt && G && G.side) return GpArt.sprite(G.side[c], c, r, V.dpr, gasp);   // 🎨 gp-r2: the side's stone look
+  const key = c + ':' + Math.round(r * 4); if(stoneCache[key]) return stoneCache[key];
   const d = Math.ceil(r * 2 + 6) * V.dpr, cvs = document.createElement('canvas'); cvs.width = cvs.height = d; const q = cvs.getContext('2d'); q.scale(V.dpr, V.dpr); const m = d / V.dpr / 2;
   q.fillStyle = 'rgba(0,0,0,.35)'; q.beginPath(); q.arc(m + r * 0.08, m + r * 0.12, r, 0, 7); q.fill();
   const gr = q.createRadialGradient(m - r * 0.35, m - r * 0.4, r * 0.05, m, m, r);
@@ -803,7 +893,7 @@ function stoneSprite(c, r){ const key = c + ':' + Math.round(r * 4); if(stoneCac
   q.fillStyle = gr; q.beginPath(); q.arc(m, m, r, 0, 7); q.fill(); q.strokeStyle = c === 1 ? 'rgba(0,0,0,.6)' : 'rgba(120,110,90,.55)'; q.lineWidth = Math.max(1, r * 0.06); q.stroke();
   q.fillStyle = c === 1 ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.9)'; q.beginPath(); q.ellipse(m - r * 0.32, m - r * 0.38, r * 0.3, r * 0.17, -0.6, 0, 7); q.fill();
   return stoneCache[key] = cvs; }
-function stone(c, x, y, r, a){ const s = stoneSprite(c, r), d = s.width / V.dpr; if(a != null) g.globalAlpha = a; g.drawImage(s, x - d / 2, y - d / 2, d, d); g.globalAlpha = 1; }
+function stone(c, x, y, r, a, gasp){ const s = stoneSprite(c, r, gasp), d = s.width / V.dpr; if(a != null) g.globalAlpha = a; g.drawImage(s, x - d / 2, y - d / 2, d, d); g.globalAlpha = 1; }
 const HOSHI = {5: [[2, 2]], 7: [[2, 2], [4, 2], [2, 4], [4, 4], [3, 3]], 9: [[2, 2], [6, 2], [2, 6], [6, 6], [4, 4]], 13: [[3, 3], [9, 3], [3, 9], [9, 9], [6, 6]], 19: [[3, 3], [9, 3], [15, 3], [3, 9], [9, 9], [15, 9], [3, 15], [9, 15], [15, 15]]};
 function drawBoard(t){
   if(!G) return; const M = G.M, n = M.n, c = V.cell, r = c * 0.47; g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
@@ -815,7 +905,7 @@ function drawBoard(t){
   gr = g.createLinearGradient(V.ox, V.oy, V.ox + V.bs, V.oy + V.bs); gr.addColorStop(0, '#E2B373'); gr.addColorStop(1, '#C98A4B'); g.fillStyle = gr; g.fillRect(V.ox - pad, V.oy - pad, V.bs + pad * 2, V.bs + pad * 2);
   g.strokeStyle = 'rgba(120,70,20,.12)'; g.lineWidth = 1; for(let k = 0; k < 14; k++){ const y = V.oy - pad + (k + 0.5) * (V.bs + pad * 2) / 14; g.beginPath(); g.moveTo(V.ox - pad, y); g.bezierCurveTo(V.ox + V.bs * 0.3, y + 4, V.ox + V.bs * 0.7, y - 4, V.ox + V.bs + pad, y); g.stroke(); }
   // 🏝️ land glow at the end (who owns which empty point)
-  if(M.over && M.score && M.mode === 'classic') for(let i = 0; i < n * n; i++){ const o = M.score.own[i]; if(!o || M.B[i]) continue; g.fillStyle = o === 1 ? 'rgba(20,20,30,.38)' : 'rgba(255,255,255,.55)'; g.fillRect(PX(i) - c * 0.3, PY(i) - c * 0.3, c * 0.6, c * 0.6); }
+  if(M.over && M.score && M.mode === 'classic') for(let i = 0; i < n * n; i++){ const o = M.score.own[i]; if(!o || M.B[i]) continue; g.fillStyle = o === 1 ? 'rgba(20,20,30,' + (G.count ? 0.16 : 0.38) + ')' : 'rgba(255,255,255,' + (G.count ? 0.24 : 0.55) + ')'; g.fillRect(PX(i) - c * 0.3, PY(i) - c * 0.3, c * 0.6, c * 0.6); }
   g.strokeStyle = '#4A2E12'; g.lineWidth = Math.max(1, c * 0.035);
   for(let k = 0; k < n; k++){ const a = V.ox + (k + 0.5) * c, b0 = V.oy + c * 0.5, b1 = V.oy + V.bs - c * 0.5; g.beginPath(); g.moveTo(a, b0); g.lineTo(a, b1); g.stroke(); const y = V.oy + (k + 0.5) * c; g.beginPath(); g.moveTo(V.ox + c * 0.5, y); g.lineTo(V.ox + V.bs - c * 0.5, y); g.stroke(); }
   g.fillStyle = '#4A2E12'; (HOSHI[n] || []).forEach(([x, y]) => { g.beginPath(); g.arc(V.ox + (x + 0.5) * c, V.oy + (y + 0.5) * c, Math.max(2, c * 0.08), 0, 7); g.fill(); });
@@ -824,8 +914,10 @@ function drawBoard(t){
     if(G.L.guided && M.moves < 4 && typeof emo === 'function') emo(g, '👆', x + c * 0.25, y + c * 0.55 + Math.abs(Math.sin(t * 4)) * c * 0.2, Math.round(Math.max(18, c * 0.6))); }
   if(M.ko >= 0 && !M.over && typeof emo === 'function') emo(g, '🔒', PX(M.ko), PY(M.ko), Math.round(Math.max(12, c * 0.42)));
   // stones (+ 😰 atari: the last breathing hole blinks red)
-  const kit = kitStone(); for(let i = 0; i < n * n; i++) if(M.B[i] && i !== kit) stone(M.B[i], PX(i), PY(i), r);
+  const kit = kitStone(), sw = G.holes && !M.over ? G.sweat : null;
+  for(let i = 0; i < n * n; i++) if(M.B[i] && i !== kit){ const gs = sw && sw[i]; stone(M.B[i], PX(i) + (gs ? Math.sin(t * 19 + i) * c * 0.025 : 0), PY(i), r, null, gs); }   // 😰 gp-r2: an atari group sweats + trembles
   if(M.last >= 0 && M.B[M.last]){ g.strokeStyle = M.B[M.last] === 1 ? 'rgba(255,255,255,.8)' : 'rgba(0,0,0,.7)'; g.lineWidth = Math.max(1.5, c * 0.06); g.beginPath(); g.arc(PX(M.last), PY(M.last), r * 0.42, 0, 7); g.stroke(); }
+  if(G.holes && !M.over) drawHoles(t);   // 🫧 gp-r2: breathing holes of every group with 2–3 left
   if(G.holes && !M.over) G.atari.forEach(a => { const on = Math.sin(t * 8) > -0.2; if(!on) return; g.fillStyle = 'rgba(229,72,77,.9)'; g.beginPath(); g.arc(PX(a.lib), PY(a.lib), Math.max(3, c * 0.14), 0, 7); g.fill(); });
   // ghost stone (tap again to place)
   if(G.ghost >= 0 && myTurn() && !M.B[G.ghost]){ stone(M.turn, PX(G.ghost), PY(G.ghost), r, 0.45 + 0.15 * Math.sin(t * 6)); }
@@ -834,6 +926,7 @@ function drawBoard(t){
   // 💨 capture puffs + 🎩 palmed stones flying to the capturer's hand
   G.puffs = G.puffs.filter(p => (p.t += 1 / 60) < 0.6 + p.d); G.puffs.forEach(p => { const k = stClamp((p.t - p.d) / 0.6, 0, 1); if(k <= 0) return; g.fillStyle = 'rgba(220,215,235,' + (0.55 * (1 - k)) + ')'; for(let j = 0; j < 4; j++){ const a = j * 1.57 + k; g.beginPath(); g.arc(p.x + Math.cos(a) * c * 0.25 * k, p.y + Math.sin(a) * c * 0.25 * k - k * c * 0.3, r * (0.45 + 0.5 * k), 0, 7); g.fill(); } });
   G.palms = G.palms.filter(p => (p.t += 1 / 60) < 0.55); G.palms.forEach(p => { if(p.t < 0) return; const k = p.t / 0.55, e = k * k; stone(p.c, p.x0 + (p.to.x - p.x0) * e, p.y0 + (p.to.y - p.y0) * e - Math.sin(k * Math.PI) * c, r * (1 - 0.6 * k), 1 - k * 0.3); });
+  if(G.count) drawCount(t);   // 🏝️ gp-r2: counting stones + land one by one
   // the players
   drawActor(G.op, V.op, !M.over && M.turn !== M.me); drawActor(G.me, V.me, !M.over && M.turn === M.me);
   // names + palmed count (plain text — no emoji fillText in the frame loop, 🐢 rule; the colour = a small stone sprite)
@@ -1243,4 +1336,4 @@ window.GP_LOGO_CFG = GP_LOGO_CFG;
 <!-- 🌱 born split (b6a): when this game's first part is born (🧩 Magic Tricks book), its loader's include line (GOpalmParts) goes right here, after the main script -->
 </body>
 </html>
-<!-- (gp-r0+gp-r0b+gp-r1) END OF GOpalm.html -->
+<!-- (gp-r0+gp-r0b+gp-r1+gp-r2) END OF GOpalm.html -->
