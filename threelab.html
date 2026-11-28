@@ -928,15 +928,15 @@ try { if(window.google && google.script && google.script.run && CURRENT_PLAYER) 
 
 /* ================= 📊 meter: fps · worst frame · draw calls · triangles · sharpness · load · size → 📋 copy · 📤 send ================= */
 const MT = {n: 0, t0: 0, worst: 0, fps: 0, calls: 0, tris: 0, open: false, start: 0, heatAsked: false};
-function sizes(){ const r = performance.getEntriesByType('resource'), nav = performance.getEntriesByType('navigation')[0] || {}; let three = 0, threeDec = 0, site = 0, total = (nav.transferSize || 0), dec = (nav.decodedBodySize || 0), threeN = 0;
-  r.forEach(e => { total += e.transferSize || 0; dec += e.decodedBodySize || 0; if(/three@0\.187/.test(e.name)){ three += e.transferSize || 0; threeDec += e.decodedBodySize || 0; threeN++; } if(/ThreeLab\./.test(e.name)) site += e.transferSize || e.decodedBodySize || 0; });
-  return {three, threeDec, threeN, site, total, dec}; }
-const kb = b => b ? (b / 1024 < 1000 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(2) + ' MB') : '—';
+function sizes(){ const r = performance.getEntriesByType('resource'), nav = performance.getEntriesByType('navigation')[0] || {}; let three = 0, threeDec = 0, site = 0, siteN = 0, total = (nav.transferSize || 0), dec = (nav.decodedBodySize || 0), threeN = 0;
+  r.forEach(e => { total += e.transferSize || 0; dec += e.decodedBodySize || 0; if(/three@0\.187/.test(e.name)){ three += e.transferSize || 0; threeDec += e.decodedBodySize || 0; threeN++; } if(/ThreeLab\./.test(e.name)){ site += e.transferSize || e.decodedBodySize || 0; siteN++; } });
+  return {three, threeDec, threeN, site, siteN, total, dec}; }
+const kb = (b, n) => b ? (b / 1024 < 1000 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(2) + ' MB') : n ? 'cached' : '—';
 function devName(){ const u = navigator.userAgent, m = u.match(/(iPhone|iPad)[^;]*;[^)]*OS (\d+[_\d]*)/), a = u.match(/Android [\d.]+; ([^;)]+)/); return m ? m[1] + ' iOS ' + m[2].replace(/_/g, '.') : a ? 'Android ' + a[1] : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : 'device'; }
 function avg(a){ return a.length ? Math.round(a.reduce((s, x) => s + x, 0) / a.length) : 0; }
 function report(){ const S = sizes(), el = (performance.now() - MT.start) / 1000, f30 = PERF.fps.slice(0, 30), f5 = PERF.fps.slice(-60);
   return {rows: [['📱 Device', devName() + ' · ' + innerWidth + '×' + innerHeight + ' @' + (window.devicePixelRatio || 1) + ' · sharp ×' + PERF.pr], ['⏱️ Load', 'page → first 3D frame ' + (PERF.firstMs / 1000).toFixed(1) + ' s (three.js ' + (PERF.threeMs / 1000).toFixed(1) + ' s · build ' + Math.round(PERF.buildMs) + ' ms)'],
-    ['📦 Size', 'three.js ' + kb(S.three) + ' sent (' + kb(S.threeDec) + ' unzipped) · page code ' + kb(S.site) + ' · all ' + kb(S.total)], ['🎞️ FPS', 'now ' + MT.fps + ' · first 30 s ' + avg(f30) + ' · last min ' + avg(f5) + ' · lowest ' + (PERF.fps.length ? Math.min(...PERF.fps) : 0) + ' · worst frame ' + Math.round(PERF.worst) + ' ms'],
+    ['📦 Size', 'three.js ' + (S.three ? kb(S.three) + ' sent (' + kb(S.threeDec) + ' unzipped)' : S.threeN ? 'cached on this device' : '—') + ' · page code ' + kb(S.site, S.siteN) + ' · all ' + kb(S.total)], ['🎞️ FPS', 'now ' + MT.fps + ' · first 30 s ' + avg(f30) + ' · last min ' + avg(f5) + ' · lowest ' + (PERF.fps.length ? Math.min(...PERF.fps) : 0) + ' · worst frame ' + Math.round(PERF.worst) + ' ms'],
     ['🧱 Draw', MT.calls + ' draw calls · ' + Math.round(MT.tris / 1000) + 'k triangles · ' + (STAGE.on ? '🐉 stage' : CAM.mode === 'iso' ? '🎥 iso' : '🎥 behind')], ['🔥 5-min test', el >= 300 ? 'done' + (PERF.heat ? ' · phone felt ' + PERF.heat : '') : Math.floor(el / 60) + ':' + String(Math.floor(el % 60)).padStart(2, '0') + ' of 5:00']], el}; }
 function reportText(){ const r = report(); return ('🧊 3DKit T0 report\n' + r.rows.map(x => x[0] + ' ' + x[1]).join('\n')).slice(0, 990); }
 function perfCard(){ const r = report(), el = $('perf'); el.innerHTML = '<h3>📊 3D look test — speed</h3><table>' + r.rows.map(x => '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td></tr>').join('') + '</table>' +
@@ -949,8 +949,8 @@ function perfCard(){ const r = report(), el = $('perf'); el.innerHTML = '<h3>�
 $('meter').onclick = () => MT.open ? ($('perf').classList.add('hidden'), MT.open = false) : perfCard();
 function heatAsk(){ MT.heatAsked = true; const el = $('perf'); el.innerHTML = '<h3>🔥 5 minutes! How warm is the phone?</h3><div class="row"><button class="chip" data-h="🙂 cool">🙂 Cool</button><button class="chip" data-h="😐 warm">😐 Warm</button><button class="chip" data-h="🥵 hot">🥵 Hot</button></div>';
   el.classList.remove('hidden'); MT.open = true; el.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { PERF.heat = b.dataset.h; perfCard(); }); }
-function meter(now, dt){ MT.n++; if(now - MT.start > 2000) PERF.worst = Math.max(PERF.worst, dt * 1000); MT.worst = Math.max(MT.worst, dt * 1000);
-  if(now - MT.t0 >= 1000){ MT.fps = Math.round(MT.n * 1000 / (now - MT.t0)); PERF.fps.push(MT.fps); if(PERF.fps.length > 400) PERF.fps.shift(); $('meter').textContent = innerWidth < 760 || innerHeight < 500 ? '📊 ' + MT.fps + ' fps · ' + MT.calls : '📊 ' + MT.fps + ' fps · ' + Math.round(MT.worst) + ' ms · ' + MT.calls + ' calls · ×' + PERF.pr;
+function meter(now, dt){ MT.n++; if(now - MT.start > 2000 && !(MT.skip > 0)) PERF.worst = Math.max(PERF.worst, dt * 1000); MT.worst = Math.max(MT.worst, dt * 1000);
+  if(now - MT.t0 >= 1000){ MT.fps = Math.round(MT.n * 1000 / (now - MT.t0)); if(MT.skip > 0) MT.skip--; else PERF.fps.push(MT.fps); if(PERF.fps.length > 400) PERF.fps.shift(); $('meter').textContent = innerWidth < 760 || innerHeight < 500 ? '📊 ' + MT.fps + ' fps · ' + MT.calls : '📊 ' + MT.fps + ' fps · ' + Math.round(MT.worst) + ' ms · ' + MT.calls + ' calls · ×' + PERF.pr;
     MT.n = 0; MT.t0 = now; MT.worst = 0; if(MT.open && $('perf').querySelector('table')) perfCard(); if(!MT.heatAsked && (now - MT.start) / 1000 >= 300) heatAsk(); } }
 
 /* ================= ▶ run · ⏸️ pause when hidden · 🧊 context lost card · 🧹 dispose on exit ================= */
@@ -965,7 +965,7 @@ function frame(){ const now = performance.now(); let dt = Math.min(0.05, (now - 
   meter(now, dt); }
 drawQuests(); layout(); camUpdate(1, 0);
 renderer.setAnimationLoop(frame);
-document.addEventListener('visibilitychange', () => { if(document.hidden) renderer.setAnimationLoop(null); else { last = performance.now(); renderer.setAnimationLoop(frame); } });
+document.addEventListener('visibilitychange', () => { if(document.hidden) renderer.setAnimationLoop(null); else { last = performance.now(); MT.n = 0; MT.t0 = last; MT.worst = 0; MT.skip = 2; renderer.setAnimationLoop(frame); } });   /* the paused second never counts as a slow one */
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); renderer.setAnimationLoop(null); card('🧊', 'The 3D picture took a nap', 'The phone needed its graphics memory back. Tap to wake the islet up.', '🔁 Wake it up'); });
 cv.addEventListener('webglcontextrestored', () => { $('card').classList.add('hidden'); last = performance.now(); renderer.setAnimationLoop(frame); });
 addEventListener('pagehide', () => { try { renderer.setAnimationLoop(null); scene.traverse(o => { if(o.geometry) o.geometry.dispose(); if(o.material){ (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if(m.map) m.map.dispose(); m.dispose(); }); } }); RAMP.dispose(); renderer.dispose(); renderer.forceContextLoss(); } catch(e){} });
@@ -975,4 +975,4 @@ window.LAB3D = {T, scene, renderer, H, NAGA, CAM, STAGE, DONE, PERF, MT, encStar
 </script>
 </body>
 </html>
-<!-- (3d-t0b) END OF ThreeLab.html -->
+<!-- (3d-t0c) END OF ThreeLab.html -->
