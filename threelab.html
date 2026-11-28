@@ -100,6 +100,16 @@
   #lk-out .lk-r{display:inline-block;margin:1px 8px 1px 0;white-space:nowrap;} #lk-out i{font-style:normal;color:#7B5FE0;font-weight:800;}
   @media (max-height:460px){ .lk{min-height:30px;font-size:11.5px;padding:2px 6px;} #lookp{top:calc(env(safe-area-inset-top) + 48px);gap:3px;padding:5px 6px;} #lk-out{font-size:11px;padding:3px 6px;} }
   @media (max-width:520px){ .lk span{display:none;} }
+  /* 🤖 3d-t1b autopilot result card (inside #perf: one sheet, never scrolls; rows coloured by fps band) */
+  #perf table.ap{font:700 12px/1.25 ui-monospace,Menlo,monospace;text-align:right;} #perf table.ap th{font-weight:800;color:var(--ink-soft);padding:2px 3px;border-bottom:2px solid #EEF1F6;}
+  #perf table.ap td{padding:2px 3px;white-space:nowrap;} #perf table.ap td:first-child,#perf table.ap th:first-child{text-align:left;color:var(--ink);}
+  #perf table.ap tr.g td:nth-child(2){color:#1E9E5A;} #perf table.ap tr.y td:nth-child(2){color:#C98A00;} #perf table.ap tr.r td:nth-child(2){color:#D8433A;}
+  #perf .ap-c,#perf .ap-k{margin:0;font-size:.8rem;line-height:1.3;} #perf .ap-k{color:var(--ink-soft);font-size:.74rem;} #perf .ap-h{align-items:center;} #perf .ap-h span{font-weight:800;font-size:.82rem;margin-right:2px;}
+  #perf .row .chip{min-height:36px;padding:5px 10px;}
+  #ap-shot{position:absolute;inset:0;background:#fff;border-radius:22px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;}
+  #ap-shot img{flex:1 1 auto;min-height:0;max-width:100%;object-fit:contain;border-radius:12px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;} #ap-shot p{margin:0;font-weight:800;font-size:.85rem;}
+  @media (max-width:420px){ #perf table.ap .hp{display:none;} #perf table.ap{font-size:11px;} }
+  @media (max-height:460px){ #perf{padding:8px 12px;gap:4px;} #perf h3{font-size:1rem;} #perf table.ap{font-size:11px;} #perf table.ap td,#perf table.ap th{padding:1px 3px;} #perf .row .chip{min-height:32px;padding:3px 9px;} #perf .ap-k{display:none;} }
   body.lookp #stick, body.lookp #btns, body.lookp #emotes, body.lookp #quests, body.lookp #goal{visibility:hidden !important;}
   .hidden{display:none !important;}
   body.talking #stick, body.talking #btns, body.talking #emotes, body.talking #goal, body.stage #stick, body.stage #btns, body.stage #quests, body.stage #goal, body.stage #emotes{visibility:hidden !important;}
@@ -181,17 +191,21 @@ const T = polyT(T0), polyRegen = T.polyRegen;
 /* 🎨 3d-t1 look-lab state (read BEFORE the world is built, so a saved 🧱 step builds once at that step) — panel + layers live in i_look.js */
 const LAYERS = [['smooth', '🫧', 'Smooth'], ['warm', '🌗', 'Warm/cool'], ['paint', '🎨', 'Painted'], ['facets', '🧩', 'Facets'], ['ao', '🌑', 'Soft AO'], ['fog', '🌫️', 'Fog'], ['sky', '🌅', 'Sky'],
   ['motes', '✨', 'Motes'], ['grass', '🌾', 'Meadow'], ['sway', '🍃', 'Sway'], ['outline', '✏️', 'Outline'], ['rim', '💡', 'Rim'], ['glow', '🌟', 'Glow']];
+/* 3d-t1b (Aowu D10, 2026-11-29 02:32): 🌟 High = default (all but 🧩 facets · 🧱 ×3 · 🔍 ×2) · 🌿 Med = battery saver (High without 🌾 meadow · ✨ motes · 🌟 glow) · 🪶 Low = old phones (×1 · core layers · 🔍 ×1); pr 0 = the device's own start sharpness */
 const PRESETS = {
-  t0:   {name: '🧊 T0',   poly: 1, L: {facets: 1, outline: 1}},
-  low:  {name: '🪶 Low',  poly: 1, L: {smooth: 1, warm: 1, paint: 1, ao: 1, fog: 1, sway: 1, outline: 1}},
-  med:  {name: '🌿 Med',  poly: 3, L: {smooth: 1, warm: 1, paint: 1, ao: 1, fog: 1, sky: 1, motes: 1, grass: 1, sway: 1, outline: 1, rim: 1}},
-  high: {name: '🌟 High', poly: 3, L: {smooth: 1, warm: 1, paint: 1, ao: 1, fog: 1, sky: 1, motes: 1, grass: 1, sway: 1, outline: 1, rim: 1, glow: 1}}};
-const LOOK = {L: {}, preset: 'med', poly: 1, cost: null, busy: false};
-(function restore(){ let st = null; try { st = JSON.parse(sessionStorage.getItem('threelab.look') || 'null'); } catch(e){}
-  const q = new URLSearchParams(location.search), pq = q.get('look'), pp = +q.get('poly');
-  const pre = PRESETS[pq] ? pq : st && st.preset ? st.preset : 'med';
-  LOOK.preset = pre; LOOK.L = Object.assign({}, st && !PRESETS[pq] && st.L ? st.L : PRESETS[pre === 'custom' ? 'med' : pre].L);
-  LOOK.poly = [1, 2, 3, 4, 6, 8, 10, 16].includes(pp) ? pp : st && st.poly ? st.poly : PRESETS[pre === 'custom' ? 'med' : pre].poly; })();
+  t0:   {name: '🧊 T0',   poly: 1, pr: 0, L: {facets: 1, outline: 1}},
+  low:  {name: '🪶 Low',  poly: 1, pr: 1, L: {smooth: 1, warm: 1, paint: 1, ao: 1, fog: 1, outline: 1}},
+  med:  {name: '🌿 Med',  poly: 3, pr: 2, L: {smooth: 1, warm: 1, paint: 1, ao: 1, fog: 1, sky: 1, sway: 1, outline: 1, rim: 1}},
+  high: {name: '🌟 High', poly: 3, pr: 2, L: {smooth: 1, warm: 1, paint: 1, ao: 1, fog: 1, sky: 1, motes: 1, grass: 1, sway: 1, outline: 1, rim: 1, glow: 1}}};
+const DEF_PRE = 'high', QS = new URLSearchParams(location.search), AUTO_Q = QS.get('auto') || '';   /* ?auto=0 = never auto-pick · ?auto=watch = skip the device check, only the fps watch (tests) */
+const LOOK = {L: {}, preset: DEF_PRE, poly: 3, pr: 2, cost: null, busy: false, auto: null, chosen: false};
+(function restore(){ let st = null, au = null; try { st = JSON.parse(sessionStorage.getItem('threelab.look') || 'null'); } catch(e){} try { au = JSON.parse(localStorage.getItem('threelab.auto') || 'null'); } catch(e){}
+  const pq = QS.get('look'), pp = +QS.get('poly');
+  LOOK.chosen = !!(PRESETS[pq] || st); if(!LOOK.chosen && au && au.pick === 'low' && AUTO_Q !== '0') LOOK.auto = au;   /* 🪶 an earlier visit found this device weak */
+  const pre = PRESETS[pq] ? pq : st && st.preset ? st.preset : LOOK.auto ? 'low' : DEF_PRE, P = PRESETS[pre === 'custom' ? DEF_PRE : pre];
+  LOOK.preset = pre; LOOK.L = Object.assign({}, st && !PRESETS[pq] && st.L ? st.L : P.L);
+  LOOK.poly = [1, 2, 3, 4, 6, 8, 10, 16].includes(pp) ? pp : st && st.poly ? st.poly : P.poly;
+  LOOK.pr = st && !PRESETS[pq] && st.pr ? st.pr : P.pr; })();
 POLY.f = LOOK.poly;
 /* ================= helpers ================= */
 const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, sm = t => t * t * (3 - 2 * t);
@@ -210,7 +224,14 @@ function toast(s, ms){ const el = $('toast'); el.textContent = s; el.classList.a
 const cv = $('gl'); let renderer;
 try { renderer = new T.WebGLRenderer({canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance'}); } catch(e){ fail('gl', e); return; }
 renderer.setClearColor(0x000000, 0);
-const SHARP = isPhone ? [1, 1.5, 2] : [1, 1.5, 2]; let sharp = isPhone ? 1.5 : 2;
+/* 🪶 3d-t1b: weak device → the Low look, picked BEFORE the world is built (software 3D · old phone GPUs · ≤ 2 GB / ≤ 2 cores); the live fps watch in k_auto catches the rest */
+const GPU = (() => { try { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return String((x && gl.getParameter(x.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || ''); } catch(e){ return ''; } })();
+function weakWhy(){ if(/SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(GPU)) return 'software 3D'; if(/Mali-(4\d\d|T[67]\d\d)|Adreno \(TM\) [34]\d\d|PowerVR SGX/i.test(GPU)) return 'old GPU';
+  const mem = navigator.deviceMemory, cores = navigator.hardwareConcurrency; if(mem && mem <= 2) return mem + ' GB memory'; if(cores && cores <= 2) return cores + ' CPU cores'; return ''; }
+function autoLow(why){ LOOK.auto = {pick: 'low', why, at: new Date().toISOString().slice(0, 16)}; try { localStorage.setItem('threelab.auto', JSON.stringify(LOOK.auto)); } catch(e){}
+  LOOK.preset = 'low'; LOOK.L = Object.assign({}, PRESETS.low.L); LOOK.pr = PRESETS.low.pr; }
+if(!LOOK.chosen && !LOOK.auto && AUTO_Q !== '0' && AUTO_Q !== 'watch'){ const w = weakWhy(); if(w){ autoLow(w); LOOK.poly = POLY.f = 1; } }
+const SHARP = [1, 1.5, 2], devSharp = () => isPhone ? 1.5 : 2; let sharp = LOOK.pr || devSharp();
 function pixelRatio(){ const d = window.devicePixelRatio || 1, W = innerWidth, H = innerHeight; let p = Math.min(d, sharp); if(W * H * p * p > 3.2e6) p = Math.max(1, Math.sqrt(3.2e6 / (W * H))); return Math.round(p * 100) / 100; }   /* av-int1 lesson: cap big canvases at ≈ 3 MP */
 const scene = new T.Scene();
 scene.add(new T.HemisphereLight(0xEAF6FF, 0xB8A07C, 1.25));
@@ -928,7 +949,7 @@ function camUpdate(dt, time){ const asp = innerWidth / innerHeight, k = 1 - Math
 /* ================= 🎨 3d-t1 LOOK LAB — stylized mid-poly appeal layers (Aowu 2026-11-29: T0 = "fast but the appeal is gone", plan §6c)
    13 layers, each ONE switch: 🫧 smooth · 🌗 warm/cool ramp · 🎨 painted · 🧩 facets · 🌑 baked AO · 🌫️ fog · 🌅 sky · ✨ motes · 🌾 meadow · 🍃 sway · ✏️ outline · 💡 rim · 🌟 glow
    + 🧱 polygon steps ×1 / ×3 / ×10 (rebuilt in place) · 🔍 sharpness ×1 / ×1.5 / ×2 · presets 🧊 T0 / 🪶 Low / 🌿 Med / 🌟 High (first guesses) · ⏱️ cost check (GPU-synced ms per layer) ================= */
-function saveLook(){ try { sessionStorage.setItem('threelab.look', JSON.stringify({preset: LOOK.preset, L: LOOK.L, poly: LOOK.poly})); } catch(e){} }
+function saveLook(){ try { sessionStorage.setItem('threelab.look', JSON.stringify({preset: LOOK.preset, L: LOOK.L, poly: LOOK.poly, pr: sharp})); } catch(e){} }
 
 /* ---------- 🌅 sky: one full-screen triangle drawn first (gradient · sun haze · drifting cloud sea under the islet) ---------- */
 const SKY = (() => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
@@ -1013,7 +1034,7 @@ const _px = new Uint8Array(4);
 function timedBatch(n){ const gl = renderer.getContext(), c = camNow(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, _px); const a = performance.now();
   for(let i = 0; i < n; i++) renderer.render(scene, c); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, _px); return {ms: (performance.now() - a) / n, calls: renderer.info.render.calls, tris: renderer.info.render.triangles}; }
 const med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
-function costCheck(){ if(LOOK.busy) return; LOOK.busy = true; renderer.setAnimationLoop(null); const on = LAYERS.filter(l => LOOK.L[l[0]]).map(l => l[0]), rows = [], bases = [];
+function costCheck(done){ if(LOOK.busy) return done && done();  LOOK.busy = true; renderer.setAnimationLoop(null); const on = LAYERS.filter(l => LOOK.L[l[0]]).map(l => l[0]), rows = [], bases = [];
   $('lk-cost').textContent = '⏱️ …'; let i = -1;
   const set = (k, v) => { LOOK.L[k] = v; applyLook(); timedBatch(2); };
   const step = () => { if(i === -1){ timedBatch(6); i = 0; return requestAnimationFrame(step); }
@@ -1021,14 +1042,15 @@ function costCheck(){ if(LOOK.busy) return; LOOK.busy = true; renderer.setAnimat
       for(let r = 0; r < 3; r++){ const a = timedBatch(8); set(k, 0); off = timedBatch(8); set(k, 1); const a2 = timedBatch(8); bases.push(a.ms, a2.ms); d.push((a.ms + a2.ms) / 2 - off.ms); }
       const base = timedBatch(1); rows.push({k, d: med(d), calls: base.calls - off.calls, tris: base.tris - off.tris}); i++; $('lk-cost').textContent = '⏱️ ' + i + '/' + on.length; return requestAnimationFrame(step); }
     const b = timedBatch(8); LOOK.cost = {base: {ms: med(bases.concat([b.ms])), calls: b.calls, tris: b.tris}, rows: rows.sort((a, b2) => b2.d - a.d), poly: LOOK.poly, pr: PERF.pr, cam: camNow() === CAM.iso ? 'iso' : camNow() === CAM.per && STAGE.on ? 'stage' : 'behind', at: new Date().toLocaleTimeString()};
-    LOOK.busy = false; last = performance.now(); MT.skip = 2; renderer.setAnimationLoop(frame); drawLookPanel(); costCard(); };
+    LOOK.busy = false; last = performance.now(); MT.skip = 2; renderer.setAnimationLoop(frame); drawLookPanel(); costCard(); if(done) done(LOOK.cost); };
   requestAnimationFrame(step); }
 function costCard(){ const c = LOOK.cost; if(!c) return; const nm = k => { const l = LAYERS.find(x => x[0] === k); return l ? l[1] + ' ' + l[2] : k; };
   const tot = c.rows.reduce((s, r) => s + Math.max(0, r.d), 0);
   $('lk-out').innerHTML = '<b>⏱️ Frame ' + c.base.ms.toFixed(1) + ' ms</b> · ' + c.base.calls + ' calls · ' + Math.round(c.base.tris / 1000) + 'k △ · 🧱×' + c.poly + ' · 🔍×' + c.pr + ' · ' + c.cam + '<br>' +
     c.rows.map(r => '<span class="lk-r">' + nm(r.k) + ' <i>' + (r.d >= 0 ? '+' : '') + r.d.toFixed(1) + ' ms</i>' + (r.calls ? ' · ' + r.calls + 'c' : '') + '</span>').join('') +
     '<br><small>layers add up to ≈ ' + tot.toFixed(1) + ' ms of the ' + c.base.ms.toFixed(1) + ' ms frame · budget 16.7 ms = 60 fps · ±0.3 ms is noise · goes in 📊 → 📤 Send</small>'; $('lk-out').classList.remove('hidden'); }
-LOOK.rows = () => { const on = LAYERS.filter(l => LOOK.L[l[0]]).map(l => l[1]).join('') || '—', r = [['🎨 Look', (PRESETS[LOOK.preset] ? PRESETS[LOOK.preset].name : '🎛️ custom') + ' · 🧱×' + LOOK.poly + ' · ' + on]];
+LOOK.rows = () => { const on = LAYERS.filter(l => LOOK.L[l[0]]).map(l => l[1]).join('') || '—', r = [['🎨 Look', (PRESETS[LOOK.preset] ? PRESETS[LOOK.preset].name : '🎛️ custom') + ' · 🧱×' + LOOK.poly + ' · 🔍×' + sharp + ' · ' + on + (LOOK.auto ? ' · 🪶 auto-picked: ' + LOOK.auto.why : '')]];
+  if(AUTO.res.length) r.push(['🤖 Autopilot', autoLine()]);
   if(LOOK.cost) r.push(['⏱️ Layer cost', LOOK.cost.base.ms.toFixed(1) + ' ms frame (🧱×' + LOOK.cost.poly + ' 🔍×' + LOOK.cost.pr + ' ' + LOOK.cost.cam + ') · ' + LOOK.cost.rows.map(x => { const l = LAYERS.find(y => y[0] === x.k); return (l ? l[1] : x.k) + (x.d >= 0 ? '+' : '') + x.d.toFixed(1); }).join(' ')]);
   if(window.LAB_VRM && LAB_VRM.info) r.push(['🧑 VRM', LAB_VRM.info]); return r; };
 
@@ -1040,19 +1062,23 @@ function drawLookPanel(){ const p = $('lookp'); if(!p) return;
   p.querySelectorAll('[data-ly]').forEach(b => b.classList.toggle('on', !!LOOK.L[b.dataset.ly])); }
 (function lookPanel(){ const p = $('lookp'), row = (h) => { const d = document.createElement('div'); d.className = 'lk-row'; d.innerHTML = h; p.appendChild(d); return d; };
   const chip = (attr, v, txt, ttl) => '<button class="lk" ' + attr + '="' + v + '" data-sound="tap"' + (ttl ? ' title="' + ttl + '"' : '') + '>' + txt + '</button>';
-  row('<span class="lk-st" id="lk-st">📊 …</span><button class="lk" id="lk-cost" data-sound="tap">⏱️ Cost</button><button class="lk" id="lk-x" data-sound="tap">✕</button>');
+  row('<span class="lk-st" id="lk-st">📊 …</span><button class="lk" id="lk-auto" data-sound="tap">🤖 ▶<span> Autopilot 5 min</span></button><button class="lk" id="lk-cost" data-sound="tap">⏱️ Cost</button><button class="lk" id="lk-x" data-sound="tap">✕</button>');
   row(Object.keys(PRESETS).map(k => chip('data-pre', k, PRESETS[k].name)).join('') + '<i class="lk-gap"></i>' + [1, 3, 10].map(s => chip('data-poly', s, '🧱×' + s)).join('') + '<i class="lk-gap"></i>' + [1, 1.5, 2].map(s => chip('data-pr', s, '🔍×' + s)).join(''));
   const ly = LAYERS.map(l => chip('data-ly', l[0], l[1] + '<span> ' + l[2] + '</span>', l[2]));
   row(ly.slice(0, 7).join('')); row(ly.slice(7).join(''));
   row('<button class="lk" id="lk-vrm" data-sound="tap">🧑<span> VRoid</span></button><button class="lk" id="lk-sk" data-sound="tap" title="combineSkeletons">🦴<span> 1 skeleton</span></button><button class="lk" id="lk-mo" data-sound="tap" title="combineMorphs">😶<span> 1 morph set</span></button><button class="lk" id="lk-file" data-sound="tap">📂<span> .vrm</span></button><span class="lk-st" id="lk-vst"></span>');
   const out = document.createElement('div'); out.id = 'lk-out'; out.className = 'hidden'; p.appendChild(out);
   p.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
-    if(b.dataset.pre){ const P = PRESETS[b.dataset.pre]; LOOK.preset = b.dataset.pre; LOOK.L = Object.assign({}, P.L); applyLook(); if(P.poly !== LOOK.poly) setTimeout(() => setPoly(P.poly), 30); toast(P.name + ' look', 1400); }
+    if(b.dataset.pre){ const P = PRESETS[b.dataset.pre]; LOOK.preset = b.dataset.pre; LOOK.L = Object.assign({}, P.L); LOOK.chosen = true;
+      if(b.dataset.pre !== 'low' && LOOK.auto){ LOOK.auto = null; try { localStorage.removeItem('threelab.auto'); } catch(e){} }   /* you chose → the 🪶 auto pick is forgotten */
+      sharp = P.pr || devSharp(); resize(); applyLook(); if(P.poly !== LOOK.poly) setTimeout(() => setPoly(P.poly), 30); toast(P.name + ' look · 🧱×' + P.poly + ' · 🔍×' + sharp, 1400); }
     else if(b.dataset.poly){ const s = +b.dataset.poly; toast('🧱 Building ×' + s + '…', 900); setTimeout(() => setPoly(s), 40); }
-    else if(b.dataset.pr){ sharp = +b.dataset.pr; resize(); drawLookPanel(); }
+    else if(b.dataset.pr){ sharp = +b.dataset.pr; sharpChanged(); }
     else if(b.dataset.ly){ const k = b.dataset.ly; LOOK.L[k] = LOOK.L[k] ? 0 : 1; LOOK.preset = 'custom'; applyLook(); }
-    else if(b.id === 'lk-cost') costCheck(); else if(b.id === 'lk-x') lookOpen(false); });
-  $('b-style').onclick = () => lookOpen(p.classList.contains('hidden')); })();
+    else if(b.id === 'lk-cost') costCheck(); else if(b.id === 'lk-auto') autoStart(); else if(b.id === 'lk-x') lookOpen(false); });
+  $('b-style').onclick = () => AUTO.on ? autoStop() : lookOpen(p.classList.contains('hidden')); })();
+/* a sharpness that is not the preset's own = a custom look */
+function sharpChanged(){ resize(); const P = PRESETS[LOOK.preset]; if(P && P.pr && P.pr !== sharp) LOOK.preset = 'custom'; LOOK.pr = sharp; saveLook(); drawLookPanel(); }
 function lookOpen(on){ $('lookp').classList.toggle('hidden', !on); document.body.classList.toggle('lookp', on); $('b-style').classList.toggle('on', on); if(on){ drawLookPanel(); lookStats(); } }
 function lookStats(){ const el = $('lk-st'); if(!el || $('lookp').classList.contains('hidden')) return;
   el.textContent = '📊 ' + MT.fps + ' fps · ' + (MT.drawMs || 0).toFixed(1) + ' ms · ' + MT.calls + ' calls · ' + Math.round(MT.tris / 1000) + 'k △ · 🧱×' + LOOK.poly + ' · 🔍×' + PERF.pr; }
@@ -1104,6 +1130,167 @@ function vrmUpdate(dt, time){ const v = VR.vrm; if(!v) return; VR.t += dt; const
   $('lk-sk').onclick = () => { VR.sk = !VR.sk; vrmBtns(); if(VR.on) vrmBuild(); };
   $('lk-mo').onclick = () => { VR.mo = !VR.mo; vrmBtns(); if(VR.on) vrmBuild(); };
   vrmBtns(); })();
+/* ================= 🤖 3d-t1b AUTOPILOT — ▶ one tap, 5 min hands-off (plan §6b + §6d, Aowu D7 / D10, 2026-11-29)
+   Every 🧱 step (×1 → ×3 → ×6 → ×10 → ×16) plays the SAME 60 s script, so the steps compare fairly:
+   🏝️ tour (0–45 %: stick walk on the ring + zoom · talk to Luang Ta Kaew · look at the bell · iso → behind · pet Pudding · 👋🎉🙏 · ⚔️ bushes · 🦘 ×3 · prang · Tara)
+   🐉 islet encounter (45–75 %: wake the stair · 🙏 bow back · stand → BONK · 🦘 jump the rocks · calm bow)
+   🐉 Naga tab (75–100 %: 🪨 slam + auto-jump · 🪷 greet · 🕊️ bow · 🐢 slow slam)
+   → 📊 one row per step (avg + 1 % low fps · worst frame · calls · △ · GPU ms · heap) → "the ceiling" (first step under 55 fps)
+   → ⏱️ layer cost at the preset's step → 🔥 how warm? → 📋 Copy · 📤 Send · 📸 Picture.
+   Also here: the live 🪶 fps watch (High on a slow device → Low). ================= */
+const AUTO = {on: false, stop: false, clock: 0, waiters: [], res: [], cur: null, jumpy: false, si: 0, steps: [], sec: 60, dl: Infinity, did: new Set(), hops: 0, hopIds: [], cost: null, t0: 0, stopped: false};
+const AP_STOP = {stop: 1}, AP_PHASE = {phase: 1};
+const ACTS_ALL = ['walk', 'zoom', 'tap', 'talk', 'bell', 'iso', 'behind', 'pet', 'emote', 'slash', 'jump', 'prang', 'tara', 'wake', 'bow', 'bonk', 'leap', 'calm', 'stage', 'slow'];
+const apTick = () => new Promise(r => AUTO.waiters.push(r));
+function apChk(){ if(AUTO.stop) throw AP_STOP; if(AUTO.clock > AUTO.dl) throw AP_PHASE; }
+async function apWait(s){ const end = AUTO.clock + s; while(AUTO.clock < end){ apChk(); await apTick(); } }
+async function apUntil(fn, s){ const end = AUTO.clock + s; while(AUTO.clock < end){ apChk(); if(fn()) return true; await apTick(); } return false; }
+const TT = id => TARGETS.find(t => t.id === id), did = k => AUTO.did.add(k);
+function setCam(m){ if(CAM.mode === m) return; $('b-cam').click(); did(m === 'iso' ? 'iso' : 'behind'); }
+const _af = new T.Vector3();
+function steer(tx, tz){ const c = camNow(); c.getWorldDirection(_af); _af.y = 0; _af.normalize(); let dx = tx - H.x, dz = tz - H.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+  IN.sx = dx * -_af.z + dz * _af.x; IN.sy = -(dx * _af.x + dz * _af.z); IN.m = 1; }   /* the inverse of heroUpdate's stick → world turn */
+function freeNear(x, z, r){ for(let k = 0; k < 16; k++){ const a = Math.atan2(H.z - z, H.x - x) + (k >> 1) * 0.45 * (k & 1 ? -1 : 1), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if(freeAt(px, pz, 0.3) && onLand(px, pz)) return [px, pz]; } return null; }
+/* 🧭 the autopilot's own feet: A* on a 0.2 m grid of the SAME freeAt the hero walks on (built once, ≈ 18k cells, binary heap), then steer along the path like a kid on the stick; stuck → plan again */
+let NAV = null;
+function navGrid(){ if(NAV) return NAV; const S = 0.2, O = Math.ceil(13.5 / S), N = O * 2 + 1, free = new Uint8Array(N * N);
+  for(let j = 0; j < N; j++) for(let i = 0; i < N; i++) free[j * N + i] = freeAt((i - O) * S, (j - O) * S, 0.26) ? 1 : 0; return NAV = {S, O, N, free}; }
+function navPath(x, z, stop){ const {S, O, N, free} = navGrid(), cell = (px, pz) => [Math.round(px / S) + O, Math.round(pz / S) + O], ok = (i, j) => i >= 0 && j >= 0 && i < N && j < N && free[j * N + i];
+  let [si, sj] = cell(H.x, H.z); if(!ok(si, sj)){ let b = null, bd = 9; for(let dj = -3; dj <= 3; dj++) for(let di = -3; di <= 3; di++) if(ok(si + di, sj + dj) && Math.hypot(di, dj) < bd){ bd = Math.hypot(di, dj); b = [si + di, sj + dj]; } if(!b) return null; [si, sj] = b; }
+  const g = new Float32Array(N * N).fill(1e9), from = new Int32Array(N * N).fill(-1), st = sj * N + si, hp = [], hf = [];
+  const push = (f, c) => { hp.push(c); hf.push(f); let i = hp.length - 1; while(i){ const p = (i - 1) >> 1; if(hf[p] <= hf[i]) break; [hp[p], hp[i]] = [hp[i], hp[p]]; [hf[p], hf[i]] = [hf[i], hf[p]]; i = p; } };
+  const pop = () => { const top = hp[0], lc = hp.pop(), lf = hf.pop(); if(hp.length){ hp[0] = lc; hf[0] = lf; let i = 0; for(;;){ const a = i * 2 + 1, b = a + 1; let m = i; if(a < hp.length && hf[a] < hf[m]) m = a; if(b < hp.length && hf[b] < hf[m]) m = b; if(m === i) break; [hp[m], hp[i]] = [hp[i], hp[m]]; [hf[m], hf[i]] = [hf[i], hf[m]]; i = m; } } return top; };
+  g[st] = 0; push(0, st); let goal = -1;
+  while(hp.length){ const c = pop(), ci = c % N, cj = (c / N) | 0;
+    if(Math.hypot((ci - O) * S - x, (cj - O) * S - z) <= stop){ goal = c; break; }
+    for(let dj = -1; dj <= 1; dj++) for(let di = -1; di <= 1; di++){ if(!di && !dj) continue; const ni = ci + di, nj = cj + dj; if(!ok(ni, nj) || (di && dj && (!ok(ci + di, cj) || !ok(ci, cj + dj)))) continue;
+      const k = nj * N + ni, ng = g[c] + (di && dj ? 1.414 : 1); if(ng < g[k]){ g[k] = ng; from[k] = c; push(ng + Math.hypot((ni - O) * S - x, (nj - O) * S - z) / S, k); } } }
+  if(goal < 0) return null; const pts = []; for(let k = goal; k !== st && k >= 0; k = from[k]) pts.push([(k % N - O) * S, (Math.floor(k / N) - O) * S]); return pts.reverse(); }
+async function apGo(x, z, stop, s){ const end = AUTO.clock + s; let path = navPath(x, z, stop), k = 0, lx = H.x, lz = H.z, lt = AUTO.clock; if(!path) return false;
+  try { while(AUTO.clock < end){ apChk(); if(Math.hypot(x - H.x, z - H.z) <= stop + 0.05) return true;
+      while(k < path.length - 1 && Math.hypot(path[k][0] - H.x, path[k][1] - H.z) < 0.45) k++;
+      const w = path[Math.min(k, path.length - 1)]; steer(w[0], w[1]);
+      if(AUTO.clock - lt > 1){ if(Math.hypot(H.x - lx, H.z - lz) < 0.25){ path = navPath(x, z, stop) || path; k = 0; } lx = H.x; lz = H.z; lt = AUTO.clock; }
+      await apTick(); } return false; } finally { IN.m = 0; } }
+/* visit = tap-walk like a kid (tap = true) or the feet above; still not there → hop next to it (counted on the card) */
+async function apVisit(id, tap){ const t = TT(id); if(!t) return; let [x, z] = t.p(); const stop = t.r * 0.7;   /* tap-walk stops at 0.7 r like the game; the feet go to r − 0.2 (still in reach — ✋ works inside r) */
+  if(tap){ H.go = {x, z, t, stop}; await apUntil(() => !H.go, 4); if(talking || Math.hypot(H.x - x, H.z - z) <= stop + 0.1) return; H.go = null; did('tapfail'); }
+  [x, z] = t.p(); if(await apGo(x, z, t.r - 0.2, 14)){ faceTo(x, z); if(!talking) interact(t); return; }
+  const p = freeNear(x, z, t.r - 0.3); if(p){ H.x = p[0]; H.z = p[1]; AUTO.hops++; AUTO.hopIds.push(id); } if(!talking) interact(t); }
+async function apTalk(){ while(talking){ await apWait(0.85); sayNext(); } }
+async function apRing(s, zoom){ const end = AUTO.clock + s; let lx = H.x, lz = H.z, lt = AUTO.clock, off = 0; did('walk');
+  try { while(AUTO.clock < end){ apChk(); const a = Math.atan2(H.z, H.x) + 0.55, r = Rpath(a) + off; steer(Math.cos(a) * r, Math.sin(a) * r);
+      if(zoom){ CAM.zoom = 1 + 0.38 * Math.sin((AUTO.clock - lt) * 1.3); did('zoom'); }
+      if(AUTO.clock - lt > 1){ if(Math.hypot(H.x - lx, H.z - lz) < 0.4) off = off ? -off : 0.7; lx = H.x; lz = H.z; lt = AUTO.clock; }
+      await apTick(); } } finally { IN.m = 0; if(zoom) CAM.zoom = 1; } }
+async function apSlash(){ let bi = -1, bd = 1e9; DEC.bushList.forEach((b, i) => { const d = Math.hypot(b[0] - H.x, b[2] - H.z); if(d < bd && onLand(b[0], b[2])){ bd = d; bi = i; } }); if(bi < 0) return;
+  const b = DEC.bushList[bi]; await apGo(b[0], b[2], 0.75, 5); faceTo(b[0], b[2]);
+  for(let i = 0; i < 2; i++){ swingPress(); did('slash'); await apWait(0.6); } }
+
+async function apTour(){ setCam('iso'); await apRing(5, true);
+  await apVisit('monk'); await apTalk(); did('talk');
+  await apVisit('bell', true); await apWait(1.2); did('bell'); did('tap');
+  for(const k of ['wave', 'cheer', 'wai']){ emote(k); did('emote'); await apWait(1.1); }
+  setCam('third'); await apSlash(); for(let i = 0; i < 3; i++){ jumpPress(); did('jump'); await apWait(0.7); }
+  await apVisit('pud', true); await apWait(1.0); did('pet');
+  await apVisit('prang'); await apWait(1.0); did('prang');
+  await apVisit('tara'); await apTalk(); did('tara');
+  await apRing(99, false); }
+async function apEncounter(){ setCam('third'); await apUntil(() => NAGA.mode === 'asleep', 8);
+  await apVisit('stair'); if(!ENC.on) encStart(); did('wake');
+  if(await apUntil(() => NAGA.mode === 'greet', 8)){ emote('wai'); did('bow'); }
+  await apUntil(() => NAGA.mode === 'slam', 7); await apUntil(() => NAGA.result, 8); if(NAGA.result === 'hit') did('bonk');   /* 1st slam: stand still → BONK */
+  if(NAGA.result !== 'jump'){ H.kb = null; await apGo(0, 8.4, 0.25, 2.5);
+    AUTO.jumpy = true; await apUntil(() => NAGA.mode === 'slam' && !NAGA.result, 7); await apUntil(() => NAGA.result, 8); AUTO.jumpy = false; if(NAGA.result === 'jump') did('leap'); }
+  if(await apUntil(() => DONE.has('naga') || NAGA.mode === 'calm', 8)) did('calm');
+  while(true){ emote('cheer'); await apWait(1.6); } }
+const nchip = k => $('nagabar').querySelector('[data-n="' + k + '"]');
+async function apStage(){ stageOn(true); did('stage'); if(!STAGE.auto) nchip('auto').click();
+  try { const slam = async (s) => { await apUntil(() => ['idle', 'greet', 'calm'].includes(NAGA.mode), 6); nchip('slam').click(); await apUntil(() => NAGA.mode === 'slam', 2); await apUntil(() => NAGA.result, s); };
+    await slam(7); await apWait(0.6); nchip('greet').click(); await apWait(3.4); nchip('bow').click(); await apWait(2.4);
+    nchip('slow').click(); did('slow'); await slam(12); nchip('slow').click();
+    while(true){ await slam(7); await apWait(0.5); } }
+  finally { if(STAGE.slow) nchip('slow').click(); stageOn(false); } }
+async function apPhase(fn, until){ AUTO.dl = until; hint('🤖 Autopilot is playing — hands off! (⏹ Stop)');
+  try { await fn(); } catch(e){ if(e !== AP_PHASE) throw e; } finally { AUTO.dl = Infinity; AUTO.jumpy = false; IN.m = 0; H.go = null; closeEmotes(); if(talking){ talking = null; $('say').classList.add('hidden'); document.body.classList.remove('talking'); NPCS.forEach(n => n.talk = false); } } }
+
+/* ---------- 📊 one row per step ---------- */
+const heapMB = () => { try { return performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : 0; } catch(e){ return 0; } };
+function gpuMs(){ try { return med([timedBatch(8).ms, timedBatch(8).ms, timedBatch(8).ms]); } catch(e){ return 0; } }
+function stepRow(c, partial){ const d = c.dts, n = d.length; if(n < 10) return null; const tot = d.reduce((s, x) => s + x, 0), srt = d.slice().sort((a, b) => b - a);
+  return {step: c.step, fps: Math.round(n * 1000 / tot), low: Math.round(1000 / srt[Math.floor(n * 0.01)]), worst: Math.round(srt[0]), calls: Math.round(c.calls / n), callsMax: c.callsMax, tris: Math.round(c.tris / n), trisMax: c.trisMax,
+    gpu: Math.round(gpuMs() * 10) / 10, heap: heapMB(), build: LOOK.buildMs || 0, sec: Math.round(tot / 1000), partial: !!partial}; }
+function ceiling(){ const r = AUTO.res.find(x => x.fps < 55); return r ? '🧱 ×' + r.step + ' (first step under 55 fps)' : AUTO.res.length ? 'none — ×' + AUTO.res[AUTO.res.length - 1].step + ' still ≥ 55 fps' : '—'; }
+function autoLine(){ return AUTO.res.map(r => '×' + r.step + ' ' + r.fps + '/' + r.low).join(' · ') + ' fps · ceiling ' + ceiling().replace(' (first step under 55 fps)', ''); }
+
+/* ---------- ▶ run ---------- */
+async function autoRun(o){ o = o || {}; const steps = o.steps || [1, 3, 6, 10, 16], sec = o.stepSec || 60, keepPoly = PRESETS[LOOK.preset] ? PRESETS[LOOK.preset].poly : LOOK.poly;
+  Object.assign(AUTO, {on: true, stop: false, stopped: false, res: [], did: new Set(), hops: 0, hopIds: [], cost: null, steps, sec, t0: AUTO.clock}); PERF.heat = '';
+  lookOpen(false); $('perf').classList.add('hidden'); MT.open = false; if(STAGE.on) stageOn(false); document.body.classList.add('auto');
+  const sb = $('b-style'); sb.dataset.was = sb.innerHTML; sb.innerHTML = '⏹<span class="lb"> Stop</span>'; sb.classList.add('on');
+  let err = null;
+  try { for(let i = 0; i < steps.length; i++){ AUTO.si = i; const st = steps[i];
+      toast('🤖 🧱 ×' + st + ' · step ' + (i + 1) + ' of ' + steps.length, 1500); await apWait(0.05); if(st !== LOOK.poly) setPoly(st); else MT.skip = 2;
+      const t0 = AUTO.clock; AUTO.cur = {step: st, dts: [], calls: 0, callsMax: 0, tris: 0, trisMax: 0, rec: false};
+      await apWait(Math.min(2, sec * 0.05)); AUTO.cur.rec = true;   /* settle: the rebuild hitch never counts */
+      await apPhase(apTour, t0 + sec * 0.45); await apPhase(apEncounter, t0 + sec * 0.75); await apPhase(apStage, t0 + sec - 0.3);
+      AUTO.cur.rec = false; const r = stepRow(AUTO.cur); if(r) AUTO.res.push(r); AUTO.cur = null; }
+    if(keepPoly !== LOOK.poly) setPoly(keepPoly); setCam('iso'); hint('⏱️ Measuring each layer at 🧱 ×' + keepPoly + '…'); await apWait(1);
+    AUTO.cost = await new Promise(res => costCheck(res)); }
+  catch(e){ if(e === AP_STOP){ AUTO.stopped = true; if(AUTO.cur && AUTO.cur.rec && AUTO.cur.dts.length > 300){ const r = stepRow(AUTO.cur, true); if(r) AUTO.res.push(r); } } else { err = e; console.error(e); } }
+  finally { AUTO.on = false; AUTO.cur = null; AUTO.jumpy = false; IN.m = 0; H.go = null; CAM.zoom = 1; if(STAGE.on) stageOn(false);
+    if(keepPoly !== LOOK.poly) setPoly(keepPoly); sb.innerHTML = sb.dataset.was || sb.innerHTML; sb.classList.remove('on'); document.body.classList.remove('auto'); hint();
+    if(AUTO.clock - AUTO.t0 >= 290) MT.heatAsked = true; if(AUTO.res.length) autoCard(); else toast(err ? '🤖 Autopilot hit a snag — try again' : '🤖 Autopilot stopped', 2200); } }
+function autoStart(o){ if(AUTO.on || LOOK.busy) return; sound('tap'); autoRun(o); }
+function autoStop(){ if(!AUTO.on) return; AUTO.stop = true; sound('tap'); }
+addEventListener('keydown', e => { if(e.code === 'Escape' && AUTO.on) autoStop(); });
+function autoMeter(){ const all = AUTO.steps.length * AUTO.sec, left = Math.max(0, all - (AUTO.clock - AUTO.t0)), mm = Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0');
+  $('meter').textContent = '🤖 ×' + (AUTO.steps[AUTO.si] || '') + ' · ' + (AUTO.si + 1) + '/' + AUTO.steps.length + ' · ' + mm + ' · ' + MT.fps + ' fps'; }
+
+/* ---------- every frame: the clock · step stats · the jump rule · the 🪶 fps watch ---------- */
+const WATCH = {on: !LOOK.chosen && !LOOK.auto && AUTO_Q !== '0' && LOOK.preset !== 'low', t: 0, n: 0, ms: 0, said: false};
+function autoFrame(rawMs){ const dt = Math.min(rawMs, 50) / 1000;   /* GAME time (the sim caps dt at 50 ms too): every device plays the identical script; under 20 fps it just takes longer */ AUTO.clock += dt; const w = AUTO.waiters; AUTO.waiters = []; w.forEach(f => f());
+  const c = AUTO.cur; if(c && c.rec && !LOOK.busy){ c.dts.push(rawMs); c.calls += MT.calls; c.tris += MT.tris; c.callsMax = Math.max(c.callsMax, MT.calls); c.trisMax = Math.max(c.trisMax, MT.tris); }
+  if(AUTO.jumpy && !H.air && H.crouch <= 0 && NAGA.spikes.some(s => s.t > -0.22 && s.t < -0.08 && Math.hypot(s.x - H.x, s.z - H.z) < 0.8)) jumpPress();
+  if(LOOK.auto && !WATCH.said && AUTO.clock > 4.2){ WATCH.said = true; toast('🪶 Low look picked for this device (' + LOOK.auto.why + ') · 🎛️ Look to change', 3800); }
+  if(WATCH.on && !AUTO.on && !LOOK.busy){ WATCH.t += dt; if(WATCH.t > 1.5){ WATCH.n++; WATCH.ms += rawMs; }
+    if(LOOK.chosen || LOOK.preset !== DEF_PRE) WATCH.on = false;
+    else if(WATCH.t > 4.5 && WATCH.n){ WATCH.on = false; const fps = Math.round(WATCH.n * 1000 / WATCH.ms);
+      if(fps < 40){ autoLow('slow: ' + fps + ' fps at 🌟 High'); sharp = 1; resize(); applyLook(); setPoly(1); WATCH.said = false; } } } }
+
+/* ---------- 📊 the result card (one sheet, never scrolls) ---------- */
+function autoText(){ const p = PRESETS[LOOK.preset], c = AUTO.cost, nm = k => { const l = LAYERS.find(x => x[0] === k); return l ? l[1] : k; };
+  return ['🤖 3DKit autopilot (3d-t1b)', '📱 ' + devName() + ' · ' + innerWidth + '×' + innerHeight + ' @' + (window.devicePixelRatio || 1) + ' · 🔍×' + PERF.pr + ' · ' + (p ? p.name : '🎛️ custom') + (LOOK.auto ? ' (auto: ' + LOOK.auto.why + ')' : '')]
+    .concat(AUTO.res.map(r => '×' + r.step + ' ' + r.fps + '/' + r.low + ' fps · worst ' + r.worst + ' ms · ' + r.calls + 'c (max ' + r.callsMax + ') · ' + Math.round(r.tris / 1000) + 'k△ · GPU ' + r.gpu + ' ms' + (r.heap ? ' · ' + r.heap + ' MB' : '') + (r.partial ? ' (stopped)' : '')))
+    .concat(['🏁 ceiling ' + ceiling(), c ? '⏱️ ×' + c.poly + ' ' + c.base.ms.toFixed(1) + ' ms: ' + c.rows.slice(0, 8).map(x => nm(x.k) + (x.d >= 0 ? '+' : '') + x.d.toFixed(1)).join(' ') : '⏱️ —',
+      '🔥 ' + (PERF.heat || '?') + ' · 🎬 ' + ACTS_ALL.filter(k => AUTO.did.has(k)).length + '/' + ACTS_ALL.length + ' acts · hops ' + AUTO.hops + ' · ' + Math.round((AUTO.clock - AUTO.t0) / 6) / 10 + ' min']).join('\n').slice(0, 990); }
+function autoCard(){ const el = $('perf'), c = AUTO.cost, nm = k => { const l = LAYERS.find(x => x[0] === k); return l ? l[1] : k; }, band = f => f >= 55 ? 'g' : f >= 40 ? 'y' : 'r';
+  el.dataset.kind = 'auto';
+  el.innerHTML = '<h3>🤖 Autopilot — ' + (AUTO.stopped ? 'stopped early' : AUTO.res.length + (AUTO.res.length === 1 ? ' step' : ' steps') + ' done') + '</h3>' +
+    '<table class="ap"><tr><th>🧱</th><th>fps</th><th>1 %</th><th>worst</th><th>calls</th><th>△</th><th>GPU</th><th class="hp">heap</th></tr>' +
+    AUTO.res.map(r => '<tr class="' + band(r.fps) + '"><td>×' + r.step + (r.partial ? '…' : '') + '</td><td><b>' + r.fps + '</b></td><td>' + r.low + '</td><td>' + r.worst + ' ms</td><td>' + r.calls + '</td><td>' + Math.round(r.tris / 1000) + 'k</td><td>' + r.gpu + ' ms</td><td class="hp">' + (r.heap ? r.heap + ' MB' : '—') + '</td></tr>').join('') + '</table>' +
+    '<p class="ap-c">🏁 Ceiling: <b>' + ceiling() + '</b> · ' + (PRESETS[LOOK.preset] ? PRESETS[LOOK.preset].name : '🎛️ custom') + ' · 🔍×' + PERF.pr + '</p>' +
+    (c ? '<p class="ap-k">⏱️ ×' + c.poly + ' frame <b>' + c.base.ms.toFixed(1) + ' ms</b> · ' + c.rows.slice(0, 6).map(x => nm(x.k) + (x.d >= 0 ? '+' : '') + x.d.toFixed(1)).join(' ') + '</p>' : '') +
+    '<div class="row ap-h"><span>🔥 How warm is the phone?</span>' + ['🙂 cool', '😐 warm', '🥵 hot'].map(h => '<button class="chip' + (PERF.heat === h ? ' on' : '') + '" data-h="' + h + '">' + h.split(' ')[0] + '<span class="lb"> ' + h.split(' ')[1] + '</span></button>').join('') + '</div>' +
+    '<div class="row"><button class="chip" id="ap-copy">📋 Copy</button><button class="chip on" id="ap-send">📤 Send</button><button class="chip" id="ap-pic">📸 Picture</button><button class="chip" id="ap-x">✕</button></div>' +
+    '<div id="ap-shot" class="hidden"><img alt="autopilot results"><p>📸 Hold the picture to save it</p><button class="chip" id="ap-back">◀ Back</button></div>';
+  el.classList.remove('hidden'); MT.open = true;
+  el.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { PERF.heat = b.dataset.h; MT.heatAsked = true; autoCard(); });
+  $('ap-x').onclick = () => { el.classList.add('hidden'); MT.open = false; };
+  $('ap-copy').onclick = () => { try { navigator.clipboard.writeText(autoText()).then(() => toast('📋 Copied'), () => toast('📋 Copy blocked — use 📤 Send')); } catch(e){ toast('📋 Copy blocked — use 📤 Send'); } };
+  $('ap-send').onclick = () => { try { google.script.run.withSuccessHandler(() => { toast('📤 Sent! The 🧊 3DKit chat reads it from 💬 Feedback.'); PERF.sent = true; }).withFailureHandler(e => toast('📤 ' + (e && e.message || 'Could not send'), 3000))
+    .sendFeedback({kind: 'idea', player: CURRENT_PLAYER, text: autoText()}); } catch(e){ toast('📤 Sending works inside the app only'); } };
+  $('ap-pic').onclick = autoPicture; $('ap-back').onclick = () => $('ap-shot').classList.add('hidden'); }
+/* 📸 the 3D view + the results as one picture → share sheet (iPhone) or a picture to hold / save */
+function autoPicture(){ const lines = autoText().split('\n'), W = 1080, lh = 34, H0 = 600, Hh = H0 + 40 + lines.length * lh + 30, c = document.createElement('canvas'); c.width = W; c.height = Hh; const g = c.getContext('2d');
+  g.fillStyle = '#F4F7FB'; g.fillRect(0, 0, W, Hh);
+  try { renderer.render(scene, camNow()); const s = Math.max(W / cv.width, H0 / cv.height), w = cv.width * s, h = cv.height * s; g.drawImage(cv, (W - w) / 2, (H0 - h) / 2, w, h); } catch(e){}
+  g.fillStyle = '#2B2238'; g.font = '700 26px ui-monospace, Menlo, monospace'; lines.forEach((l, i) => g.fillText(l.slice(0, 74), 30, H0 + 50 + i * lh));
+  c.toBlob(b => { if(!b) return toast('📸 Could not make the picture'); const f = new File([b], 'threelab-autopilot.png', {type: 'image/png'});
+    try { if(navigator.canShare && navigator.canShare({files: [f]})) return navigator.share({files: [f], title: '🤖 3DKit autopilot'}).catch(() => showShot(b)); } catch(e){}
+    showShot(b); }, 'image/png'); }
+function showShot(b){ const s = $('ap-shot'), im = s.querySelector('img'); if(im.src) URL.revokeObjectURL(im.src); im.src = URL.createObjectURL(b); s.classList.remove('hidden'); AUTO.pic = b.size; }
+
 
 /* ================= 🔁 the frame ================= */
 const WALK = 3.1, RUN = 4.9;
@@ -1196,7 +1383,7 @@ function layout(){ const top = $('top').getBoundingClientRect(), narrow = innerW
 function resize(){ const p = pixelRatio(); renderer.setPixelRatio(p); renderer.setSize(innerWidth, innerHeight, false); const v = new T.Vector2(); renderer.getDrawingBufferSize(v); OUT.uniforms.uRes.value.copy(v); OUT.uniforms.uW.value = 1.9 * p + 0.3; PERF.pr = p;
   $('b-sharp').querySelector('.lb').textContent = ' ×' + p; }
 addEventListener('resize', () => requestAnimationFrame(layout));
-$('b-sharp').onclick = () => { const d = window.devicePixelRatio || 1, opts = SHARP.filter(x => x <= Math.max(1, d) + 0.01); const i = opts.indexOf(sharp); sharp = opts[(i + 1) % opts.length] || 1; resize(); toast('🔍 Sharpness ×' + PERF.pr + ' (phones start at ×1.5)'); };
+$('b-sharp').onclick = () => { const d = window.devicePixelRatio || 1, opts = SHARP.filter(x => x <= Math.max(1, d) + 0.01); const i = opts.indexOf(sharp); sharp = opts[(i + 1) % opts.length] || 1; sharpChanged(); toast('🔍 Sharpness ×' + PERF.pr + ' (phones start at ×1.5)'); };
 function rebuildHero(){ const a = LOOKS.i === 0 ? LOOKS.me : SAMPLES[LOOKS.i]; world.remove(hero.root); hero.root.remove(SMEAR); disposeTree(hero.root); hero = makeChibi(lookOf(a)); hero.root.add(SMEAR); world.add(hero.root); }
 $('b-look').onclick = () => { LOOKS.i = (LOOKS.i + 1) % SAMPLES.length; rebuildHero(); $('b-look').querySelector('.lb').textContent = LOOKS.i ? ' ' + (LOOKS.i + 1) + '/' + SAMPLES.length : ' Me'; play(hero, 'cheer'); };
 try { if(window.google && google.script && google.script.run && CURRENT_PLAYER) google.script.run.withSuccessHandler(d => { const a = d && d.avatars && d.avatars[CURRENT_PLAYER]; if(a){ LOOKS.me = a; if(LOOKS.i === 0) rebuildHero(); } }).withFailureHandler(() => {}).getMazeData(CURRENT_PLAYER); } catch(e){}
@@ -1213,29 +1400,29 @@ function report(){ const S = sizes(), el = (performance.now() - MT.start) / 1000
   return {rows: [['📱 Device', devName() + ' · ' + innerWidth + '×' + innerHeight + ' @' + (window.devicePixelRatio || 1) + ' · sharp ×' + PERF.pr], ['⏱️ Load', 'page → first 3D frame ' + (PERF.firstMs / 1000).toFixed(1) + ' s (three.js ' + (PERF.threeMs / 1000).toFixed(1) + ' s · build ' + Math.round(PERF.buildMs) + ' ms)'],
     ['📦 Size', 'three.js ' + (S.three ? kb(S.three) + ' sent (' + kb(S.threeDec) + ' unzipped)' : S.threeN ? 'cached on this device' : '—') + ' · page code ' + kb(S.site, S.siteN) + ' · all ' + kb(S.total)], ['🎞️ FPS', 'now ' + MT.fps + ' · first 30 s ' + avg(f30) + ' · last min ' + avg(f5) + ' · lowest ' + (PERF.fps.length ? Math.min(...PERF.fps) : 0) + ' · worst frame ' + Math.round(PERF.worst) + ' ms'],
     ['🧱 Draw', MT.calls + ' draw calls · ' + Math.round(MT.tris / 1000) + 'k triangles · ' + (STAGE.on ? '🐉 stage' : CAM.mode === 'iso' ? '🎥 iso' : '🎥 behind')], ['🔥 5-min test', el >= 300 ? 'done' + (PERF.heat ? ' · phone felt ' + PERF.heat : '') : Math.floor(el / 60) + ':' + String(Math.floor(el % 60)).padStart(2, '0') + ' of 5:00'], ...LOOK.rows()], el}; }   /* 3d-t1a: 🎨 look · ⏱️ layer cost · 🧑 VRM rows LAST (the 990-char send keeps the T0 rows first) */
-function reportText(){ const r = report(); return ('🧊 3DKit report (3d-t1)\n' + r.rows.map(x => x[0] + ' ' + x[1]).join('\n')).slice(0, 990); }
-function perfCard(){ const r = report(), el = $('perf'); el.innerHTML = '<h3>📊 3D look test — speed</h3><table>' + r.rows.filter(x => x[0] !== '⏱️ Layer cost').map(x => '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td></tr>').join('') + '</table>' +
+function reportText(){ const r = report(); return ('🧊 3DKit report (3d-t1b)\n' + r.rows.map(x => x[0] + ' ' + x[1]).join('\n')).slice(0, 990); }
+function perfCard(){ const r = report(), el = $('perf'); el.dataset.kind = 'perf'; el.innerHTML = '<h3>📊 3D look test — speed</h3><table>' + r.rows.filter(x => x[0] !== '⏱️ Layer cost').map(x => '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td></tr>').join('') + '</table>' +
   '<div class="bar"><i style="width:' + Math.min(100, r.el / 3) + '%"></i></div><div class="row"><button class="chip" id="pf-copy">📋 Copy</button><button class="chip on" id="pf-send">📤 Send to 🧊 3DKit chat</button><button class="chip" id="pf-x">✕ Close</button></div>';
   el.classList.remove('hidden'); MT.open = true;
   $('pf-x').onclick = () => { el.classList.add('hidden'); MT.open = false; };
   $('pf-copy').onclick = () => { try { navigator.clipboard.writeText(reportText()).then(() => toast('📋 Copied'), () => toast('📋 Copy blocked — use 📤 Send')); } catch(e){ toast('📋 Copy blocked — use 📤 Send'); } };
   $('pf-send').onclick = () => { try { google.script.run.withSuccessHandler(() => { toast('📤 Sent! The 🧊 3DKit chat reads it from 💬 Feedback.'); PERF.sent = true; }).withFailureHandler(e => toast('📤 ' + (e && e.message || 'Could not send'), 3000))
     .sendFeedback({kind: 'idea', player: CURRENT_PLAYER, text: reportText()}); } catch(e){ toast('📤 Sending works inside the app only'); } }; }
-$('meter').onclick = () => MT.open ? ($('perf').classList.add('hidden'), MT.open = false) : perfCard();
-function heatAsk(){ MT.heatAsked = true; const el = $('perf'); el.innerHTML = '<h3>🔥 5 minutes! How warm is the phone?</h3><div class="row"><button class="chip" data-h="🙂 cool">🙂 Cool</button><button class="chip" data-h="😐 warm">😐 Warm</button><button class="chip" data-h="🥵 hot">🥵 Hot</button></div>';
+$('meter').onclick = () => AUTO.on ? null : MT.open ? ($('perf').classList.add('hidden'), MT.open = false) : perfCard();
+function heatAsk(){ MT.heatAsked = true; const el = $('perf'); el.dataset.kind = 'heat'; el.innerHTML = '<h3>🔥 5 minutes! How warm is the phone?</h3><div class="row"><button class="chip" data-h="🙂 cool">🙂 Cool</button><button class="chip" data-h="😐 warm">😐 Warm</button><button class="chip" data-h="🥵 hot">🥵 Hot</button></div>';
   el.classList.remove('hidden'); MT.open = true; el.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { PERF.heat = b.dataset.h; perfCard(); }); }
 function meter(now, dt){ MT.n++; if(now - MT.start > 2000 && !(MT.skip > 0)) PERF.worst = Math.max(PERF.worst, dt * 1000); MT.worst = Math.max(MT.worst, dt * 1000);
   if(now - MT.t0 >= 1000){ MT.fps = Math.round(MT.n * 1000 / (now - MT.t0)); if(MT.skip > 0) MT.skip--; else PERF.fps.push(MT.fps); if(PERF.fps.length > 400) PERF.fps.shift(); $('meter').textContent = innerWidth < 760 || innerHeight < 500 ? '📊 ' + MT.fps + ' fps · ' + MT.calls + ' · ' + Math.round(MT.tris / 1000) + 'k△' : '📊 ' + MT.fps + ' fps · ' + Math.round(MT.worst) + ' ms · ' + MT.calls + ' calls · ' + Math.round(MT.tris / 1000) + 'k △ · ×' + PERF.pr; lookStats();
-    MT.n = 0; MT.t0 = now; MT.worst = 0; if(MT.open && $('perf').querySelector('table')) perfCard(); if(!MT.heatAsked && (now - MT.start) / 1000 >= 300) heatAsk(); } }
+    MT.n = 0; MT.t0 = now; MT.worst = 0; if(MT.open && $('perf').dataset.kind === 'perf') perfCard(); if(!MT.heatAsked && !AUTO.on && !(MT.open && $('perf').dataset.kind === 'auto') && (now - MT.start) / 1000 >= 300) heatAsk(); if(AUTO.on) autoMeter(); } }
 
 /* ================= ▶ run · ⏸️ pause when hidden · 🧊 context lost card · 🧹 dispose on exit ================= */
 let last = performance.now(), simT = 0, first = true;
-function frame(){ const now = performance.now(); let dt = Math.min(0.05, (now - last) / 1000); last = now; const sdt = dt * (STAGE.on && STAGE.slow ? 0.25 : 1); simT += sdt;
+function frame(){ const now = performance.now(), rawMs = now - last; let dt = Math.min(0.05, rawMs / 1000); last = now; const sdt = dt * (STAGE.on && STAGE.slow ? 0.25 : 1); simT += sdt;
   if(STAGE.on && STAGE.auto && !H.air && H.crouch <= 0){ if(NAGA.spikes.some(s => s.t > -0.16 && s.t < -0.06 && Math.hypot(s.x - H.x, s.z - H.z) < 0.75)){ H.crouch = 0.06; hero.st.crouch = 0.06; } }
   heroUpdate(sdt); pudUpdate(sdt); npcUpdate(sdt, simT); poseChibi(hero, sdt, simT); posePudding(pud, sdt, simT); bellUpdate(sdt);
   nagaUpdate(dt * (STAGE.on && STAGE.slow ? 1 : 1), simT, hero); fxUpdate(sdt); ringsUpdate(sdt); decorUpdate(sdt, simT);
   reach = findReach(); actLabel(reach); camUpdate(dt, now / 1000); outlineLod(); overlays();
-  lookUpdate(dt, simT); vrmUpdate(sdt, simT); const rt0 = performance.now(); renderer.render(scene, camNow()); MT.drawMs = (MT.drawMs || 0) * 0.9 + (performance.now() - rt0) * 0.1; MT.calls = renderer.info.render.calls; MT.tris = renderer.info.render.triangles;
+  lookUpdate(dt, simT); vrmUpdate(sdt, simT); const rt0 = performance.now(); renderer.render(scene, camNow()); MT.drawMs = (MT.drawMs || 0) * 0.9 + (performance.now() - rt0) * 0.1; MT.calls = renderer.info.render.calls; MT.tris = renderer.info.render.triangles; autoFrame(rawMs);
   if(first){ first = false; PERF.firstMs = performance.now(); MT.start = MT.t0 = performance.now(); clearTimeout(slowT); try { UI.loaded(); } catch(e){} $('meter').classList.remove('hidden'); setTimeout(() => toast(isDesk ? '🧊 Walk to the gold ◆ · E talks · Q bows · F swings' : '🧊 Walk to the gold ◆ · ✋ talks · 🎭 bows · ⚔️ swings', 3400), 600); }
   meter(now, dt); }
 drawQuests(); layout(); camUpdate(1, 0);
@@ -1244,10 +1431,10 @@ document.addEventListener('visibilitychange', () => { if(document.hidden) render
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); renderer.setAnimationLoop(null); card('🧊', 'The 3D picture took a nap', 'The phone needed its graphics memory back. Tap to wake the islet up.', '🔁 Wake it up'); });
 cv.addEventListener('webglcontextrestored', () => { $('card').classList.add('hidden'); last = performance.now(); renderer.setAnimationLoop(frame); });
 addEventListener('pagehide', () => { try { renderer.setAnimationLoop(null); scene.traverse(o => { if(o.geometry) o.geometry.dispose(); if(o.material){ (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if(m.map) m.map.dispose(); m.dispose(); }); } }); RAMP.dispose(); renderer.dispose(); renderer.forceContextLoss(); } catch(e){} });
-window.LAB3D = {LOOK, POLY, U, setPoly, applyLook, costCheck, VR, MEADOW, T, scene, renderer, H, NAGA, CAM, STAGE, DONE, PERF, MT, encStart, stageOn, slamStart, interact, TARGETS, report, onLand, emote, jump: jumpPress, get hero(){ return hero; }};   /* 🧪 for tests + device checks */
+window.LAB3D = {LOOK, POLY, U, AUTO, autoStart, autoStop, apVisit, PRESETS, GPU, get sharp(){ return sharp; }, setPoly, applyLook, costCheck, VR, MEADOW, T, scene, renderer, H, NAGA, CAM, STAGE, DONE, PERF, MT, encStart, stageOn, slamStart, interact, TARGETS, report, onLand, emote, jump: jumpPress, get hero(){ return hero; }};   /* 🧪 for tests + device checks */
 }
 })();
 </script>
 </body>
 </html>
-<!-- (3d-t1a3) END OF ThreeLab.html -->
+<!-- (3d-t1b) END OF ThreeLab.html -->
