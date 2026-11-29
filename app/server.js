@@ -3200,6 +3200,77 @@ function getWordMeaning(word) {
   saveWordRow_(w, m, f.x || '', 'dictionaryapi.dev');
   return { w: w, m: m, x: f.x || '', e: '', src: 'dictionaryapi.dev' };
 }
+/* ================= 📚 WORD POOL (wp-1, 📚 Word Pool chat 2026-11-29) =================
+   ONE word + meaning book for every word game: kit WordPool.html + site data WordPool_a … z (built by Test Harness/wordpool/wordpool.py from
+   the 🏭 WordMaker core). getWordPool(names, withFix) = the asked files (📲 offline app: their code · online: EVERY pool file's site address,
+   so the page loads the next letters straight from the site) + the grown-up fixes (they win over the pool).
+   noteWordsToRewrite(words, game) = a kid opened a word that has no kid words yet → the "Words to rewrite" tab (+ Drive "Words to rewrite.md",
+   at most every 10 minutes) → the WordMaker owner writes kid meanings → the next build gives every game kid words. A kid meaning typed into that
+   tab (column B) wins at once in every game. A Word Meanings row whose Source is NOT dictionaryapi.dev / "dictionary — new word" = a grown-up fix. */
+const WORDPOOL_RE_ = /^WordPool_[a-z]\d?$/;
+const REWRITE_TAB_ = 'Words to rewrite', REWRITE_LOG_NAME_ = 'Words to rewrite.md';
+const REWRITE_HEAD_ = ['Word', 'Kid meaning (write here)', 'Kid example (write here)', 'Meaning now (grown-up words)', 'Times opened', 'Games', 'First seen', 'Last seen'];
+const WORD_AUTO_SRC_ = ['dictionaryapi.dev', 'dictionary — new word'];
+function getWordPool(names, withFix) {
+  const want = (Array.isArray(names) ? names : []).map(String).filter(n => WORDPOOL_RE_.test(n)).slice(0, 40), parts = {};
+  let online = false;
+  want.forEach(n => { const b = remoteBody_(n); if (b) parts[n] = b; if (b && typeof b === 'object') online = true; });
+  if (online) { const M = remoteMap_(); Object.keys(M.n || {}).filter(n => WORDPOOL_RE_.test(n) && !parts[n]).forEach(n => { const p = (M.n[n] || [])[0]; if (p) parts[n] = { src: M.base + p[1], alt: M.cdn + p[1], integrity: p[2] }; }); }
+  return { parts: parts, fix: withFix ? wordFixes_() : null };
+}
+function wordFixes_() {
+  const out = {};
+  try { const rows = wordMeaningRows_(); Object.keys(rows).forEach(w => { const r = rows[w]; if (r.m && WORD_AUTO_SRC_.indexOf(String(r.src || '').trim()) < 0) out[w] = { m: String(r.m).slice(0, 240), x: String(r.x || '').slice(0, 160), e: String(r.e || '').slice(0, 8), k: true }; }); } catch (e) { }
+  try { const sh = ss_().getSheetByName(REWRITE_TAB_); if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().forEach(r => {
+    const w = String(r[0] || '').toUpperCase().trim(); if (w && String(r[1] || '').trim()) out[w] = { m: String(r[1]).trim().slice(0, 240), x: String(r[2] || '').trim().slice(0, 160), e: (out[w] || {}).e || '', k: true }; }); } catch (e) { }
+  return out;
+}
+function rewriteSheet_() {
+  const ss = ss_(); let sh = ss.getSheetByName(REWRITE_TAB_);
+  if (!sh) {
+    sh = ss.insertSheet(REWRITE_TAB_); sh.appendRow(REWRITE_HEAD_); sh.setFrozenRows(1);
+    try { sh.getRange(1, 1, 1, REWRITE_HEAD_.length).setFontWeight('bold').setBackground('#FFF1C9'); [120, 320, 280, 320, 90, 160, 100, 100].forEach((w, i) => sh.setColumnWidth(i + 1, w)); sh.getRange('B:D').setWrap(true); sh.getRange('B1:C1').setBackground('#D9F2D0'); sh.getRange('G:H').setNumberFormat('@'); } catch (e) { }
+  }
+  return sh;
+}
+function noteWordsToRewrite(words, game) {
+  const g = /^[a-z0-9-]{1,24}$/.test(String(game || '')) ? String(game) : '';
+  const list = (Array.isArray(words) ? words : []).slice(0, 20).map(o => ({ w: String((o && o.w) || o || '').toUpperCase().replace(/[^A-Z]/g, ''), m: String((o && o.m) || '').slice(0, 200) })).filter(o => o.w && o.w.length <= 20);
+  if (!list.length) return { ok: false };
+  const lock = LockService.getScriptLock(); lock.waitLock(10000); let added = 0, seen = 0;
+  try {
+    const sh = rewriteSheet_(), n = sh.getLastRow(), vals = n > 1 ? sh.getRange(2, 1, n - 1, REWRITE_HEAD_.length).getValues() : [], at = {}, today = today_();
+    vals.forEach((r, i) => { at[String(r[0] || '').toUpperCase().trim()] = i; });
+    const fresh = [];
+    list.forEach(o => {
+      if (at[o.w] != null) { const r = vals[at[o.w]], gs = String(r[5] || '').split(',').map(s => s.trim()).filter(Boolean); if (g && gs.indexOf(g) < 0 && gs.length < 8) gs.push(g);
+        sh.getRange(at[o.w] + 2, 4, 1, 5).setValues([[r[3] || o.m, (Number(r[4]) || 0) + 1, gs.join(', '), String(r[6] || today), today]]); seen++; }
+      else if (n - 1 + fresh.length < 3000) { fresh.push([o.w, '', '', o.m, 1, g, today, today]); at[o.w] = -1; added++; }
+    });
+    if (fresh.length) sh.getRange(sh.getLastRow() + 1, 1, fresh.length, REWRITE_HEAD_.length).setValues(fresh);
+  } finally { lock.releaseLock(); }
+  try { const c = CacheService.getScriptCache(); if (!c.get('wp_rw_md')) { c.put('wp_rw_md', '1', 600); writeRewriteLog_(); } } catch (e) { }
+  return { ok: true, added: added, seen: seen };
+}
+function rewriteLogText_() {
+  const sh = ss_().getSheetByName(REWRITE_TAB_), n = sh ? sh.getLastRow() : 0;
+  const rows = n > 1 ? sh.getRange(2, 1, n - 1, REWRITE_HEAD_.length).getValues().filter(r => r[0]) : [];
+  const todo = rows.filter(r => !String(r[1] || '').trim()).sort((a, b) => (Number(b[4]) || 0) - (Number(a[4]) || 0)), done = rows.length - todo.length;
+  const cell = s => String(s == null ? '' : s).replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
+  return '# 📝 Words to rewrite — kids opened these words, but the 📚 Word Pool only has grown-up words for them\n\n' +
+    '> Written by the app (Code.gs writeRewriteLog_, 📚 wp-1) from the sheet tab "Words to rewrite" — never edit this file. ' + todo.length + ' to write · ' + done + ' already have a kid meaning in the tab (those win in every game at once).\n' +
+    '> 🏭 WordMaker owner: add `WORD<TAB>kid meaning<TAB>example` lines to `Test Harness/wordmaker/lists/kid_meanings.tsv`, then re-run `Test Harness/wordpool/wordpool.py` (README there).\n\n' +
+    '| Word | Times opened | Games | Meaning now (grown-up words) | Last seen |\n|---|---|---|---|---|\n' +
+    todo.slice(0, 400).map(r => '| ' + cell(r[0]) + ' | ' + (Number(r[4]) || 0) + ' | ' + cell(r[5]) + ' | ' + cell(r[3]).slice(0, 140) + ' | ' + cell(r[7]) + ' |').join('\n') + '\n';
+}
+function writeRewriteLog_() {
+  try { const text = rewriteLogText_(), folder = DriveApp.getFileById(SHEET_ID).getParents().next(), it = folder.getFilesByName(REWRITE_LOG_NAME_);
+    if (it.hasNext()) it.next().setContent(text); else folder.createFile(REWRITE_LOG_NAME_, text, MimeType.PLAIN_TEXT); return true; }
+  catch (e) { Logger.log('Words to rewrite.md not written: ' + e.message); return false; }
+}
+// Run ONCE from the editor if Drive "Words to rewrite.md" never appears (asks Google for Drive permission, shows the real error).
+function rebuildWordsToRewriteLog() { const t = rewriteLogText_(), folder = DriveApp.getFileById(SHEET_ID).getParents().next(), it = folder.getFilesByName(REWRITE_LOG_NAME_);
+  if (it.hasNext()) it.next().setContent(t); else folder.createFile(REWRITE_LOG_NAME_, t, MimeType.PLAIN_TEXT); return t.length; }
 // r31: a word that is NOT in Lettercraft's built-in list (SNORK, WHOOF…). Real if the Word Meanings tab has it (a grown-up can add rows)
 // or the big dictionary knows it (then it is saved in the tab, so next time every device knows it). Rude / grown-up words never pass.
 const RUDE_WORDS_ = /(FUCK|SHIT|CUNT|BITCH|DICK|COCK|PUSS|PENIS|VAGIN|BOOB|TITS?$|SEX|PORN|NUDE|NAKED|ARSE|ASSHOL|BASTARD|SLUT|WHORE|NIGG|FAG|RETARD|RAPE|KILL|MURDER|SUICID|DRUG|COCAIN|HEROIN|WEED|BEER|WINE|VODKA|WHISK|DRUNK|GUN|BOMB|DAMN|HELL$|CRAP|PISS|POOP?ER)/;
@@ -3288,13 +3359,15 @@ function saveRacket(name, d) {
 }
 // 🏏 bs-1 Batstickskin: the same design, any game (SlaBrall racket · Brawl melee pickups · the Room Wardrobe designer)
 function saveBatstick(name, d) { return saveRacket(name, d); }
-function saveWordJournal(name, words) {
+function saveWordJournal(name, words, game) {   // 📚 wp-1: + game (or each word's g) → 6th field = which games
   if (!name || !Array.isArray(words) || !words.length) return { ok: false };
   const key = 'Words_' + name; let list = []; try { list = JSON.parse(getSettings()[key] || '[]') || []; } catch (e) { list = []; }
   const today = today_(), seen = {}; list.forEach((r, i) => { seen[r[0]] = i; });
   words.slice(0, 40).forEach(o => { const w = String(o.w || '').toUpperCase().replace(/[^A-Z]/g, ''); if (!w) return;
-    if (seen[w] != null) { list[seen[w]][1] = (Number(list[seen[w]][1]) || 1) + 1; if (o.m && !list[seen[w]][3]) list[seen[w]][3] = String(o.m).slice(0, 90); }
-    else { list.unshift([w, 1, today, String(o.m || '').slice(0, 90), String(o.e || '').slice(0, 8)]); seen[w] = -1; } });
+    const g = String(o.g || game || '').replace(/[^a-z0-9-]/g, '').slice(0, 24);   // 📚 wp-1
+    if (seen[w] != null) { const r = list[seen[w]]; r[1] = (Number(r[1]) || 1) + 1; if (o.m && !r[3]) r[3] = String(o.m).slice(0, 90); if (o.e && !r[4]) r[4] = String(o.e).slice(0, 8);
+      if (g) { const gs = String(r[5] || '').split(',').filter(Boolean); if (gs.indexOf(g) < 0 && gs.length < 6) gs.push(g); r[5] = gs.join(','); } }
+    else { list.unshift([w, 1, today, String(o.m || '').slice(0, 90), String(o.e || '').slice(0, 8), g]); seen[w] = -1; } });
   saveSetting(key, JSON.stringify(list.slice(0, 300)));
   return { ok: true, count: Math.min(300, list.length) };
 }
@@ -3486,7 +3559,7 @@ function saveSkillTree(name, game, json) {
   saveSetting(key, JSON.stringify(d));
   return { ok: true, ch: d.ch };
 }
-// (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2+iw-r3+paintpult-r0) END OF Code.gs
+// (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2+iw-r3+paintpult-r0+wp-1) END OF Code.gs
 
 ;
 /* ===== GameData.gs ===== */
@@ -7304,6 +7377,9 @@ return {"include": typeof include === 'function' ? include : undefined,
 "getShowroom": typeof getShowroom === 'function' ? getShowroom : undefined,
 "saveShowroom": typeof saveShowroom === 'function' ? saveShowroom : undefined,
 "getWordMeaning": typeof getWordMeaning === 'function' ? getWordMeaning : undefined,
+"getWordPool": typeof getWordPool === 'function' ? getWordPool : undefined,
+"noteWordsToRewrite": typeof noteWordsToRewrite === 'function' ? noteWordsToRewrite : undefined,
+"rebuildWordsToRewriteLog": typeof rebuildWordsToRewriteLog === 'function' ? rebuildWordsToRewriteLog : undefined,
 "checkWord": typeof checkWord === 'function' ? checkWord : undefined,
 "authorizeWordLookup": typeof authorizeWordLookup === 'function' ? authorizeWordLookup : undefined,
 "saveSnaketale": typeof saveSnaketale === 'function' ? saveSnaketale : undefined,
