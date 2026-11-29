@@ -3778,6 +3778,10 @@ const MODES_ = [
   { game: 'paintpult', id: 'puzzle', icon: '🧩', name: 'Paint Puzzles', pitch: 'The numbers show where pieces hide', route: 'paintpult', added: '2026-11-29', tried: { board: 'paintpult', themeStart: '🧩 Puzzle' } },   // 🏝️ pp-r1
   { game: 'paintpult', id: 'daily', icon: '🌟', name: 'Daily Paint Puzzle', pitch: 'One puzzle a day for the family', route: 'paintpult', added: '2026-11-29', tried: { board: 'paintpult', themeStart: '🌟 Daily' } },   // 🏝️ pp-r1
   { game: 'paintpult', id: 'ffa', icon: '👥', name: 'Paintpult Free-for-All', pitch: '3–4 islands — last one standing!', route: 'paintpult', added: '2026-11-29', tried: { board: 'paintpult', themeStart: '👥 FFA' } },   // 🏝️ pp-r1
+  { game: 'gopalm', id: 'classic', icon: '⚫', name: 'GOpalm Classic Go', pitch: 'Real Go — surround land to win', route: 'gopalm', tried: { board: 'gopalm' } },   // ⚫⚪ gp-r3
+  { game: 'gopalm', id: 'capture', icon: '🎯', name: 'GOpalm Capture Go', pitch: 'First to palm the stones wins!', route: 'gopalm', tried: null },   // ⚫⚪ gp-r3 (the ModesTried ledger)
+  { game: 'gopalm', id: 'hidden', icon: '🫣', name: 'GOpalm Hidden Stone', pitch: 'Hide stones only you can see — ta-da!', route: 'gopalm', added: '2026-11-29', tried: { feat: [['gopalm', 'hiddenGames']] } },   // ⚫⚪ gp-r3 🎩
+  { game: 'gopalm', id: 'cards', icon: '🃏', name: 'GOpalm Trick Cards', pitch: 'Dove · Double · Shield · Smoke tricks!', route: 'gopalm', added: '2026-11-29', tried: { feat: [['gopalm', 'cardGames']] } },   // ⚫⚪ gp-r3 🎩
 ];
 
 /* ============ 📏 MODE_GROUPS_ (from Code.gs) ============ */
@@ -3805,6 +3809,7 @@ const MODE_GROUPS_ = {
   'imaword': [{k: 'classic', icon: '🧩', en: 'Classic', th: 'คลาสสิก', modes: ['plus', 'four']}, {k: 'play', icon: '🔤', en: 'Word play', th: 'เล่นคำ', modes: ['sound', 'chain']}, {k: 'make', icon: '✏️', en: 'Make', th: 'ประดิษฐ์', modes: ['lab']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'รายวัน', modes: ['daily']}],   // 🖼️ iw-r3
   'spellspin': [{k: 'classic', icon: '🌀', en: 'Classic', th: 'คลาสสิก', modes: ['journey', 'free']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', modes: ['daily']}, {k: 'make', icon: '✏️', en: 'Make', th: 'สร้างเอง', modes: ['set']}],   // 🌀 ss-r2
   'paintpult': [{k: 'classic', icon: '🏝️', en: 'Classic', th: 'คลาสสิก', modes: ['classic', 'salvo']}, {k: 'island', icon: '🗺️', en: 'Island', th: 'เกาะ', modes: ['terrain']}, {k: 'party', icon: '🎉', en: 'Party', th: 'ปาร์ตี้', modes: ['power', 'ffa']}, {k: 'puzzle', icon: '🧩', en: 'Puzzle', th: 'ปริศนา', modes: ['puzzle', 'daily']}],   // 🏝️ pp-r1
+  'gopalm': [{k: 'classic', icon: '🏛️', en: 'Classic Go', th: 'โกะแบบดั้งเดิม', modes: ['classic', 'capture']}, {k: 'magic', icon: '🎩', en: 'Magic Show', th: 'มายากลโชว์', modes: ['hidden', 'cards']}],   // ⚫⚪ gp-r3
 };
 
 /* ============ 📏 BUILT_IN_GAMES (from Code.gs) ============ */
@@ -4195,6 +4200,11 @@ const FEAT_DEFS = {
     land: { name: 'Land Lord', icon: '🏝️', kind: 'max', tiers: [15, 40, 120] },
     wins: { name: 'Wins', icon: '🏆', kind: 'sum', hidden: true },
     games: { name: 'Games', icon: '⚫⚪', kind: 'sum', hidden: true },
+    hiddenGames: { name: 'Hidden Stone games', icon: '🫣', kind: 'sum', hidden: true },   // ⚫⚪ gp-r3 🎩 Magic Show (feats only — never the level records)
+    cardGames: { name: 'Trick Cards games', icon: '🃏', kind: 'sum', hidden: true },   // gp-r3
+    reveals: { name: 'Ta-da Finder', icon: '🫣', kind: 'sum', tiers: [5, 25, 100] },   // gp-r3 hidden stones found
+    tricks: { name: 'Trick Master', icon: '🃏', kind: 'sum', tiers: [10, 50, 200] },   // gp-r3 trick cards played
+    magicWins: { name: 'Magic Show wins', icon: '🎩', kind: 'sum', tiers: [3, 15, 50] },   // gp-r3
   },
   'avatarealm': {   // 🏰⚔️ AvataRealm (ar-r1c)
     games: { name: 'AvataRealm battles played', icon: '🎮', kind: 'sum', hidden: true },
@@ -4937,6 +4947,7 @@ const TITLE_DEFS = [
   { id: 'cc_mindreader', name: 'Mind Reader', icon: '🧠', hint: 'Find a 🌡️ Closecret secret in 5 guesses or fewer', rule: f => { const v = featVal_(f, 'closecret', 'fewest'); return v > 0 && v <= 5; } },   // cc-r0
   { id: 'cc_sniff', name: 'Sniff Master', icon: '🐶', hint: 'Find 100 secrets in 🌡️ Closecret', rule: f => featVal_(f, 'closecret', 'found') >= 100 },   // cc-r0
   { id: 'gopalm_palmer', name: 'Stone Palmer', icon: '🎩', hint: 'Palm 100 stones in ⚫⚪ GOpalm', rule: f => featVal_(f, 'gopalm', 'captured') >= 100 },   // gp-r0
+  { id: 'gopalm_showman', name: 'Showman', icon: '🎩', hint: 'Win 5 🎩 Magic Show games in ⚫⚪ GOpalm', rule: f => featVal_(f, 'gopalm', 'magicWins') >= 5 },   // gp-r3
   { id: 'ar_builder', name: 'Town Builder', icon: '🏰', hint: 'Build 100 town buildings in ⚔️ AvataRealm', rule: f => featVal_(f, 'avatarealm', 'buildings') >= 100 },   // 🏰⚔️ ar-r1c
   { id: 'ar_warden', name: 'Realm Warden', icon: '⚔️', hint: 'Land 300 counter-wheel hits in ⚔️ AvataRealm', rule: f => featVal_(f, 'avatarealm', 'counterHits') >= 300 },
   { id: 'ar_ruler', name: 'Realm Ruler', icon: '👑', hint: 'Win 25 ⚔️ AvataRealm battles', rule: f => featVal_(f, 'avatarealm', 'wins') >= 25 },
@@ -5457,7 +5468,7 @@ const DAILY_GOALS = [
   { id: 'ppdaily', icon: '🧩', how: 'Solve today\'s 🌟 Daily Paint Puzzle in Paintpult', r: d => d.rows.some(r => r.game === 'paintpult' && String(r.theme || '').indexOf('🌟 Daily') === 0 && r.stars > 0) },   // 🏝️ pp-r1
 ];
 
-// (s1+ar-r1c+ar-r1c-b+pk-7b+ar-r2-6b+24ink-x3+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+iw-r3+paintpult-r0+ss-r2+pp-r1) END OF GameData.gs
+// (s1+ar-r1c+ar-r1c-b+pk-7b+ar-r2-6b+24ink-x3+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+iw-r3+paintpult-r0+ss-r2+pp-r1+gp-r3) END OF GameData.gs
 ;
 /* ===== PosePartyCode.gs ===== */
 // PosePartyCode.gs — 📷 Pose Party server (plan 11j S2). Separate file so it doesn't clash with other chats in Code.gs.
