@@ -251,7 +251,11 @@
   @keyframes star-pop{0%{transform:scale(0) rotate(-40deg);}100%{transform:scale(1);}}
   .score-big{font-family:'Fredoka',sans-serif;font-weight:700;font-size:1.8rem;color:#1C3F94;}
   .stats{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;} .stats span{background:var(--panel);border-radius:10px;padding:4px 10px;font-weight:800;font-size:0.82rem;}
-  .words-met{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;} .words-met span{background:#EAF1FF;color:#1C3F94;border-radius:9px;padding:2px 8px;font-weight:800;font-size:0.8rem;}
+  .words-met{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;} .words-met span{background:#EAF1FF;color:#1C3F94;border-radius:9px;padding:2px 8px;font-weight:800;font-size:0.8rem;}
+  /* 📚 24wp: words met = chips → the shared 📖 card · 📖 Word book · 📖 on the meaning strip */
+  .words-met .wm-chip{min-height:38px;border:2px solid #C9D8FF;background:#EAF1FF;color:#1C3F94;border-radius:19px;padding:0 11px;font:800 .86rem/1 'Nunito',sans-serif;cursor:pointer;box-shadow:0 3px 0 #B9CCF5;}
+  .words-met .wm-chip:active{transform:translateY(3px);box-shadow:none;} .words-met .wm-book{background:#8A4FFF;border-color:#6A35D8;color:#fff;box-shadow:0 3px 0 #5B3FB8;}
+  .mean .hear.book{background:#8A4FFF;color:#fff;border-color:#6A35D8;}
   .save-note{font-weight:800;font-size:0.85rem;color:var(--ink-soft);}
   .new-badge,.title-new,.feat-new{display:inline-block;background:linear-gradient(135deg,#FFC845,#FF9F1C);color:#3A2500;border-radius:10px;padding:4px 10px;font-weight:800;margin:2px;}
   .res-btns > #b-menu, .res-btns > #tg-x, .res-btns > #btn-levels, .res-btns > #btn-hc-levels{order:-1;} .res-btns > #b-next, .res-btns > #btn-next{order:2;}   /* 🔘 p1c: exit left, main action right */
@@ -362,7 +366,7 @@
 <script src="inc/Cover_crackaword.js"></script>
 <script src="inc/Cover_paintpult.js"></script>   <!-- 🧱 b3w3: 🎬 cover + 🏁 result card (GameFrame + GameCovers + CardArt) -->
 <script src="inc/LetterSkins.js"></script>
-<script src="inc/WordMeanings.js"></script>
+<script src="inc/WordPool.js"></script>   <!-- 📚 24wp: the shared word + meaning book (card · book · journal) — GeoRead's own kid meanings live IN the pool now -->
 </head>
 <body ontouchstart="">
 <button class="top-btn" id="back-btn" data-sound="none" onclick="goGameroom()">◀ Back</button>
@@ -1236,10 +1240,18 @@ function skinNow(){ return LetterSkins.resolve(G ? G.skin : SET.skin, G ? G.hous
 function boxImg(g, opts){ return LetterSkins.img(skinNow(), g, '', Object.assign({face: G ? G.faces : SET.faces}, opts || {})); }
 function meaningOf(w){
   const W = String(w).toUpperCase(), tab = S.meanings[W]; if(tab && tab.m) return {m: tab.m, e: tab.e};
-  const wm = window.WordMeanings && WordMeanings.get ? WordMeanings.get(W) : null, own = GR.BY[w];
-  if(wm && wm.kid && !wm.base) return {m: wm.m, e: (own && own.pic) || wm.e};
-  return own ? {m: own.m, e: own.pic} : (wm ? {m: wm.m, e: wm.e} : {m: '', e: ''});
+  const wp = WordPool.peek(W), own = GR.BY[String(w).toLowerCase()] || GR.BY[w];   /* 📚 24wp: the shared Word Pool (GeoRead's own kid words are in it) */
+  if(wp && wp.m && wp.k) return {m: wp.m, e: (own && own.pic) || wp.e};
+  return own ? {m: own.m, e: own.pic} : (wp && wp.m ? {m: wp.m, e: wp.e} : {m: '', e: ''});
 }
+// 📚 24wp: the shared 📖 meaning card (picture · tiles · SYL·LA·BLES · kid meaning · example · 🔊 · ‹ ›) — GeoRead's own picture + slow voice
+function grCardOpts(from){ return {game: 'georead', from, pic: w => { const o = GR.BY[String(w).toLowerCase()]; return (o && o.pic) || (GR.TYPE_PIC && GR.TYPE_PIC[String(w).toLowerCase()]) || ''; },
+  speak: (t, r) => Voice.say([{t, rate: r || 0.9}])}; }
+function openWordCard(list, w){ list = [...new Set([].concat(list || []).map(x => String(x).toUpperCase()))]; if(!list.length) return; UISound.play('pop'); WordPool.card(list, Math.max(0, list.indexOf(String(w).toUpperCase())), grCardOpts('georead')); }
+function openWordBook(){ const ws = (G ? G.words : []).map(o => o.w); WordPool.book([{title: 'WORDS YOU READ', words: ws}], Object.assign(grCardOpts('book'), {title: '📖 Words you read — tap one', empty: 'Read some words first!'})); }
+document.addEventListener('click', e => { const c = e.target.closest('.words-met [data-w]'); if(c){ openWordCard((G ? G.words : []).map(o => o.w), c.dataset.w); return; }
+  if(e.target.closest('[data-wbook]')) openWordBook(); });
+function grPrefetch(){ try{ WordPool.prefetch(G.game.rounds.map(r => r.word).filter(x => typeof x === 'string')); }catch(e){} }
 
 /* ================= 🗣️ VOICE: letter SOUNDS + words through the speech voice (slowed for blending) ================= */
 // every utterance has a time-out (some browsers never say "done"), and a log the harness reads (window.GR_SAY_LOG)
@@ -1488,7 +1500,7 @@ function updateCoach(){
 }
 function clearWork(){ ['row', 'tray', 'choices', 'acts', 'mean', 'prompt'].forEach(id => { $(id).innerHTML = ''; }); $('row').className = 'row'; $('choices').classList.add('hidden'); $('mean').classList.add('hidden'); $('picture').classList.add('hidden'); setTimeout(() => setSteps(0), 0); }
 function nextRound(){
-  if(!G) return; stopTimer(); G.i++;
+  if(!G) return; stopTimer(); G.i++; if(G.i === 0) grPrefetch();   // 📚 24wp
   if(G.i >= G.game.rounds.length){ if(G.mode === 'journey') endJourney(); else endGame(); return; }
   const R = Object.assign({misses: 0, done: false, t0: performance.now()}, G.game.rounds[G.i]); G.round = R;
   $('h-round').textContent = (R.type === 'sound' ? 'Sound ' : 'Word ') + (G.i + 1) + ' / ' + G.game.rounds.length; clearWork();
@@ -1652,8 +1664,8 @@ function roundDone(R, info){
   G.score += pts; if(!R.misses) G.perfect++; G.misses += R.misses; $('h-score').textContent = '🏆 ' + G.score.toLocaleString();
   floatText((R.misses ? '+' : '⭐ +') + pts); gesture(R.misses ? 'clap' : 'cheer'); G.cheerRun = R.misses ? 0 : (G.cheerRun || 0) + 1; G.cheerAt = 0; cheerSay(G.cheerRun && G.cheerRun % 3 === 0 ? 'big' : 'goal', 'round'); /* 📣 cs-4b */
   if(info.word && R.type !== 'sound'){ const mm = meaningOf(info.word); G.words.push({w: info.word.toUpperCase(), m: mm.m, e: mm.e});
-    const m = $('mean'); m.classList.remove('hidden'); m.innerHTML = '<span class="me">' + (mm.e || '📖') + '</span><div><b>' + UI.esc(info.word) + '</b><p>' + UI.esc(mm.m || '') + '</p></div><button class="hear" data-sound="none" id="mean-hear" aria-label="Hear the meaning">🔊</button>';
-    $('mean-hear').onclick = () => Voice.say([{t: info.word, rate: 0.9, gap: 250}, {t: mm.m, rate: 0.95}]); }
+    const m = $('mean'); m.classList.remove('hidden'); m.innerHTML = '<span class="me">' + (mm.e || '📖') + '</span><div><b>' + UI.esc(info.word) + '</b><p>' + UI.esc(mm.m || '') + '</p></div><button class="hear" data-sound="none" id="mean-hear" aria-label="Hear the meaning">🔊</button><button class="hear book" data-sound="none" id="mean-book" aria-label="What it means">📖</button>';
+    $('mean-hear').onclick = () => Voice.say([{t: info.word, rate: 0.9, gap: 250}, {t: mm.m, rate: 0.95}]); $('mean-book').onclick = () => openWordCard(G.words.map(o => o.w), info.word); }
   if(R.type === 'sound'){ const m = $('mean'); m.classList.remove('hidden'); m.innerHTML = '<span class="me">' + info.pic + '</span><div><b>' + UI.esc(info.sound.replace('_e', '…e')) + '</b><p>says “' + UI.esc(GR.SAY[info.sound]) + '” — like ' + UI.esc(info.word) + '</p></div>'; }
   $('acts').innerHTML = '<button class="big-btn go" id="nextbtn" data-sound="none" onclick="nextRound()">▶ Next</button>';
   if(info.word && R.type !== 'sound') sayItButton(R, info.word);
@@ -1969,14 +1981,14 @@ function endJourney(){
     '<div class="reward"><b>🎁 Reward</b>' + (C.join ? '<div class="pals mini">' + C.join.split('').map(l => palCard(l, {small: true})).join('') + '</div><small>New letter pals on your team</small>' : '') +
     (skin ? '<div class="rskin">' + LetterSkins.img(extra, 'a', 'rsk', {face: true}) + LetterSkins.img(extra, 'b', 'rsk', {face: true}) + '<span>🎨 New letter look: <b>' + UI.esc(skin.name) + '</b> (GeoRead + Lettercraft)</span></div>' : '') + '</div>' +
     '<div class="save-note" id="save-note">💾 Saving…</div>' +
-    '<div class="res-btns">' + (ch < 5 ? '<button class="btn sp-btn sp-primary" data-sound="pop" onclick="startJourney(' + (ch + 1) + ')">▶ Chapter ' + (ch + 2) + '</button>' : '') + '<button class="btn soft sp-btn sp-secondary" data-sound="none" onclick="backToMenu()">🎚️ Levels</button><button class="btn soft sp-btn sp-secondary" data-sound="none" onclick="goGameroom()">🕹️ Gameroom</button></div>');
+    '<div class="res-btns">' + (ch < 5 ? '<button class="btn sp-btn sp-primary" data-sound="pop" onclick="startJourney(' + (ch + 1) + ')">▶ Chapter ' + (ch + 2) + '</button>' : '') + (G.words.length ? '<button class="btn soft sp-btn sp-secondary" data-sound="none" data-wbook="1">📖 Word book</button>' : '') + '<button class="btn soft sp-btn sp-secondary" data-sound="none" onclick="backToMenu()">🎚️ Levels</button><button class="btn soft sp-btn sp-secondary" data-sound="none" onclick="goGameroom()">🕹️ Gameroom</button></div>');
   const st = G.st, stats = {games: 1, perfects: G.perfect, blends: st.blends + st.magic, built: st.built, found: st.found, magic: st.magic, sounds: G.learned.size, stories: st.stories, said: st.said};
   saveJournal(S.player, G.words); saveJourney(S.player, ch, stars, stats, 0);
 }
 // 📖 words met → the player's word journal (Lettercraft's, shown on the Collection page)
 function saveJournal(name, words){
   const seen = {}, list = (words || []).filter(o => o && o.w && !seen[o.w] && (seen[o.w] = 1)).slice(0, 40); if(!list.length) return;
-  google.script.run.withSuccessHandler(r => { const n = $('journal-note'); if(n && r && r.ok) n.textContent = '📖 ' + list.length + ' word' + (list.length > 1 ? 's' : '') + ' added to your word journal'; }).withFailureHandler(() => {}).saveWordJournal(name, list);
+  WordPool.journal(name, list.map(o => ({w: o.w, e: o.e})), 'georead').then(r => { const n = $('journal-note'); if(n && r && r.ok) n.textContent = '📖 ' + list.length + ' word' + (list.length > 1 ? 's' : '') + ' added to your word journal'; });   // 📚 24wp
 }
 function saveJourney(name, ch, stars, stats, tries){
   google.script.run.withSuccessHandler(res => { if(res && res.journey){ S.journey = S.journey || {}; S.journey[name] = res.journey; } flushPending(); putNote(featText(res && res.feats, res && res.first ? '✅ Saved — 🛣️ +' + res.miles + ' adventure miles' : '✅ Saved')); })
@@ -2241,7 +2253,7 @@ function endGame(){
   b3Card({win: cleared, icon: cleared ? '🏆' : '📦', title: stars === 3 ? 'Super reader!' : cleared ? 'Well read!' : 'Good try — keep going!',   /* 🧱 b3w3: the shared 🏁 card */
     sub: cleared ? '' : '💡 Tap every box and say the sounds out loud with the voice before you bump.', stars, score: G.score, save: 'Saving…',
     stats: chips.map(c => { const k = c.indexOf(' '); return [c.slice(0, k), c.slice(k + 1)]; }), next: cleared ? nextLevel(G.level) : null},
-    (words.length ? '<div class="words-met">' + words.map(o => '<span>' + (o.e || '') + ' ' + UI.esc(o.w.toLowerCase()) + '</span>').join('') + '</div>' : '') + '<div class="save-note" id="journal-note"></div>');
+    (words.length ? '<div class="words-met">' + words.map(o => '<button class="wm-chip" data-sound="none" data-w="' + UI.esc(o.w) + '">' + (o.e || '') + ' ' + UI.esc(o.w.toLowerCase()) + '</button>').join('') + '<button class="wm-chip wm-book" data-sound="none" data-wbook="1">📖 Word book</button></div>' : '') + '<div class="save-note" id="journal-note"></div>');
   if(cleared) ls('sp_georead_won:' + S.player, Math.max(unlockedOf(S.player), G.level + 1));
   const stats = {games: 1, perfects: G.perfect, blends: st.blends + st.magic, built: st.built, found: st.found, magic: st.magic, sounds: G.learned.size, rhymes: st.rhymes, sight: st.sight, traced: st.traced, cases: st.cases, stories: st.stories, sorted: st.sorted, said: st.said};
   saveJournal(S.player, G.words);
@@ -2377,4 +2389,4 @@ const GMOOD = (function(){
 </script>
 </body>
 </html>
-<!-- (gr-7+mg-1+p1d+p3a+cs-4b+b3w3+24u-c+an-4+an-6+vp-3+vp-4+vp-4b+gr-8a+gr-8b) END OF GeoRead.html -->
+<!-- (gr-7+mg-1+p1d+p3a+cs-4b+b3w3+24u-c+an-4+an-6+vp-3+vp-4+vp-4b+gr-8a+gr-8b+24wp) END OF GeoRead.html -->
