@@ -1156,7 +1156,7 @@ function getLevelGameData(gameId, player) {
   if (gameId === 'word-board') out.meanings = wordMeaningRows_();   // 📖 the Word Meanings tab (looked-up words + grown-up fixes) wins over the built-in list
   if (gameId === 'georead') out.meanings = wordMeaningRows_();   // 🔤 GeoRead word cards: the Word Meanings tab wins over the built-in list
   if (gameId === 'georead' || gameId === 'word-board' || gameId === 'eyes-brain' || gameId === 'imaword' || gameId === 'spellspin' || gameId === 'crackaword') out.letterSkins = letterSkinsOwned_(players);   // 🎨 extra letter looks each player may use (item line + Alphabet Road chapters)
-  if (gameId === 'imaword') out.today = today_();   // 🌟 iw-r3: the Daily ImaWord day = the SERVER's day (one family board, whatever the device clock says)
+  if (gameId === 'imaword' || gameId === 'paintpult') out.today = today_();   // 🌟 iw-r3: the Daily ImaWord day = the SERVER's day (one family board, whatever the device clock says)
   if (gameId === 'georead') { const st = out.settings; out.journey = {}; players.forEach(p => { try { out.journey[p.Name] = JSON.parse(st['GeoJourney_' + p.Name] || '{}') || {}; } catch (e) { out.journey[p.Name] = {}; } }); }   // 🗺️ Alphabet Road progress
   if (gameId === 'double-up') { const f = featRows_(); out.challenge = {}; players.forEach(p => { const tile = f.filter(r => r.name === p.Name && r.game === 'double-up' && r.stat === 'chTile').reduce((m, r) => Math.max(m, Number(r.value) || 0), 0), score = f.filter(r => r.name === p.Name && r.game === 'double-up' && r.stat === 'chScore').reduce((m, r) => Math.max(m, Number(r.value) || 0), 0); if (tile || score) out.challenge[p.Name] = { tile: tile, score: score }; }); }   // 🏔️ Challenge bests (feats)
   if (gameId === 'brawl-buddies') { out.progressAdv = {}; players.forEach(p => { out.progressAdv[p.Name] = levelProgressFor_(p.Name, 'brawenture'); }); }   // 🗺️ Brawenture board (tales cleared → next tale opens)
@@ -3536,7 +3536,7 @@ const SKILL_TREE_GAMES_ = ['td-draprincess', 'td-farmer'];   // 👨‍🌾 fd-1
 // 💾 b1c (🧱 Game Baseline §5): shared save files — 3 per player per game, one Settings row each (+ ⭐ main). GameFrame `GF.saves()` keeps a device
 // copy too (instant, offline) and sends a file here at checkpoints / when leaving. A file = {meta: {title, chapter, level, playSec, av…}, data: {…}, at}.
 const SAVE_SLOTS_ = 3, SAVE_MAX_ = 40000;
-const SAVE_GAMES_ = ['spellspin', 'gopalm', 'avateer', 'avatarealm', 'td-draprincess', 'brawenture', 'pokadif-case', 'snaketale', 'savetest'];   // games with a mid-run state (add yours)
+const SAVE_GAMES_ = ['paintpult', 'spellspin', 'gopalm', 'avateer', 'avatarealm', 'td-draprincess', 'brawenture', 'pokadif-case', 'snaketale', 'savetest'];   // games with a mid-run state (add yours)
 function saveCheck_(name, game, slot) {
   if (SAVE_GAMES_.indexOf(game) < 0) throw new Error('Unknown game.');
   if (!activePlayers_(listProfilesFull()).some(p => p.Name === name)) throw new Error('Unknown player.');
@@ -3575,7 +3575,7 @@ function saveSkillTree(name, game, json) {
   saveSetting(key, JSON.stringify(d));
   return { ok: true, ch: d.ch };
 }
-// (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2+iw-r3+paintpult-r0+wp-1+ss-r2+cw-r1) END OF Code.gs
+// (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2+iw-r3+paintpult-r0+wp-1+ss-r2+cw-r1+pp-r1) END OF Code.gs
 
 ;
 /* ===== GameData.gs ===== */
@@ -3771,6 +3771,13 @@ const MODES_ = [
   { game: 'spellspin', id: 'free', icon: '🌀', name: 'SpellSpin Free Spin', pitch: 'A fresh letter wheel every time', route: 'spellspin', added: '2026-11-29', tried: { board: 'spellspin' } },   // 🌀 ss-r2
   { game: 'spellspin', id: 'daily', icon: '🌟', name: 'Daily Spell', pitch: 'One spell a day for the whole family', route: 'spellspin', added: '2026-11-29', tried: { board: 'spellspin', themeStart: '🌟 Daily' } },   // 🌀 ss-r2
   { game: 'spellspin', id: 'set', icon: '✏️', name: 'SpellSpin Set a Spell', pitch: 'Hide a word — the family spells it', route: 'spellspin', added: '2026-11-29', tried: { board: 'spellspin', themeStart: '✏️ Set' } },   // 🌀 ss-r2
+  { game: 'paintpult', id: 'classic', icon: '🎯', name: 'Paintpult Classic', pitch: 'Splat the hidden fort — one throw a turn', route: 'paintpult', added: '2026-11-29', tried: { board: 'paintpult', themeStart: '🎯 Classic' } },   // 🏝️ pp-r1
+  { game: 'paintpult', id: 'salvo', icon: '💥', name: 'Paintpult Salvo', pitch: 'Throws a turn = your pieces left', route: 'paintpult', added: '2026-11-29', tried: { board: 'paintpult', themeStart: '💥 Salvo' } },   // 🏝️ pp-r1
+  { game: 'paintpult', id: 'terrain', icon: '🗺️', name: 'Paintpult Terrain', pitch: 'Boats on water, forts on land', route: 'paintpult', added: '2026-11-29', tried: { board: 'paintpult', themeStart: '🗺️ Terrain' } },   // 🏝️ pp-r1
+  { game: 'paintpult', id: 'power', icon: '🎇', name: 'Paintpult Power Balls', pitch: '3 splats in a row = a power ball', route: 'paintpult', added: '2026-11-29', tried: { board: 'paintpult', themeStart: '🎇 Power' } },   // 🏝️ pp-r1
+  { game: 'paintpult', id: 'puzzle', icon: '🧩', name: 'Paint Puzzles', pitch: 'The numbers show where pieces hide', route: 'paintpult', added: '2026-11-29', tried: { board: 'paintpult', themeStart: '🧩 Puzzle' } },   // 🏝️ pp-r1
+  { game: 'paintpult', id: 'daily', icon: '🌟', name: 'Daily Paint Puzzle', pitch: 'One puzzle a day for the family', route: 'paintpult', added: '2026-11-29', tried: { board: 'paintpult', themeStart: '🌟 Daily' } },   // 🏝️ pp-r1
+  { game: 'paintpult', id: 'ffa', icon: '👥', name: 'Paintpult Free-for-All', pitch: '3–4 islands — last one standing!', route: 'paintpult', added: '2026-11-29', tried: { board: 'paintpult', themeStart: '👥 FFA' } },   // 🏝️ pp-r1
 ];
 
 /* ============ 📏 MODE_GROUPS_ (from Code.gs) ============ */
@@ -3797,6 +3804,7 @@ const MODE_GROUPS_ = {
   'pose-party': [{k: 'pose', icon: '🎯', en: 'Pose', th: 'ท่าโพส', modes: ['classic', 'speed', 'copy']}, {k: 'move', icon: '💃', en: 'Move', th: 'ขยับตัว', modes: ['dance', 'statue', 'freeze']}, {k: 'together', icon: '🧑‍🤝‍🧑', en: 'Together', th: 'เล่นด้วยกัน', modes: ['group', 'mirror', 'letters']}, {k: 'calm', icon: '🧘', en: 'Calm', th: 'ยืดเหยียด', modes: ['yoga']}],
   'imaword': [{k: 'classic', icon: '🧩', en: 'Classic', th: 'คลาสสิก', modes: ['plus', 'four']}, {k: 'play', icon: '🔤', en: 'Word play', th: 'เล่นคำ', modes: ['sound', 'chain']}, {k: 'make', icon: '✏️', en: 'Make', th: 'ประดิษฐ์', modes: ['lab']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'รายวัน', modes: ['daily']}],   // 🖼️ iw-r3
   'spellspin': [{k: 'classic', icon: '🌀', en: 'Classic', th: 'คลาสสิก', modes: ['journey', 'free']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', modes: ['daily']}, {k: 'make', icon: '✏️', en: 'Make', th: 'สร้างเอง', modes: ['set']}],   // 🌀 ss-r2
+  'paintpult': [{k: 'classic', icon: '🏝️', en: 'Classic', th: 'คลาสสิก', modes: ['classic', 'salvo']}, {k: 'island', icon: '🗺️', en: 'Island', th: 'เกาะ', modes: ['terrain']}, {k: 'party', icon: '🎉', en: 'Party', th: 'ปาร์ตี้', modes: ['power', 'ffa']}, {k: 'puzzle', icon: '🧩', en: 'Puzzle', th: 'ปริศนา', modes: ['puzzle', 'daily']}],   // 🏝️ pp-r1
 };
 
 /* ============ 📏 BUILT_IN_GAMES (from Code.gs) ============ */
@@ -4144,6 +4152,11 @@ const FEAT_DEFS = {
     bestStreak: { name: 'Hit Streak', icon: '🔥', kind: 'max', tiers: [4, 7, 12] },
     bestAcc: { name: 'Sharp Aim', icon: '🎯', kind: 'max', unit: '%', tiers: [50, 65, 80] },
     games: { name: 'Battles', icon: '🏝️', kind: 'sum', hidden: true },
+    powers: { name: 'Power Balls', icon: '🎇', kind: 'sum', tiers: [5, 25, 100] },   // pp-r1
+    flawless: { name: 'Island Defender', icon: '🛡️', kind: 'sum', tiers: [3, 10, 30] },   // pp-r1: wins with none of your pieces painted
+    ffaWins: { name: 'Last Island Standing', icon: '👥', kind: 'sum', tiers: [3, 10, 30] },   // pp-r1
+    puzzles: { name: 'Paint Puzzles', icon: '🧩', kind: 'sum', tiers: [5, 25, 100] },   // pp-r1
+    daily: { name: 'Daily Puzzles', icon: '🌟', kind: 'sum', hidden: true },   // pp-r1
   },
   'crackaword': {   // 🔐 cw-r0 — the stats the page sends with saveLevelResult (rename them with your game's own)
     cracked: { name: 'Vaults Cracked', icon: '🔐', kind: 'sum', tiers: [10, 50, 200] },
@@ -4909,6 +4922,8 @@ const FEAT_DEFS = {
 // Titles a player can show under their name. f = that player's feats {game: {stat: value}}, x = extra context.
 const TITLE_DEFS = [
   { id: 'paintpult_splat', name: 'Sharp Splatter', icon: '🎨', hint: 'Splat 100 hidden squares in 🏝️ Paintpult', rule: f => featVal_(f, 'paintpult', 'hits') >= 100 },   // paintpult-r0
+  { id: 'paintpult_fog', name: 'Fog Finder', icon: '🔦', hint: 'Solve 10 🧩 Paint Puzzles in 🏝️ Paintpult', rule: f => featVal_(f, 'paintpult', 'puzzles') >= 10 },   // pp-r1
+  { id: 'paintpult_defender', name: 'Island Defender', icon: '🛡️', hint: 'Win 5 🏝️ Paintpult battles with none of your pieces painted', rule: f => featVal_(f, 'paintpult', 'flawless') >= 5 },   // pp-r1
   { id: 'cw_safecracker', name: 'Safe Cracker', icon: '🔐', hint: 'Crack 25 vaults in 🔐 Crackaword', rule: f => featVal_(f, 'crackaword', 'cracked') >= 25 },   // cw-r0
   { id: 'cw_whisperer', name: 'Lock Whisperer', icon: '🩺', hint: 'Crack 10 🔐 Crackaword vaults in a row', rule: f => featVal_(f, 'crackaword', 'bestStreak') >= 10 },   // cw-r0
   { id: 'cw_oneshot', name: 'One-Shot Wonder', icon: '🎯', hint: 'Crack a 🔐 Crackaword vault in 1 or 2 tries', rule: f => { const v = featVal_(f, 'crackaword', 'fewest'); return v > 0 && v <= 2; } },   // cw-r0
@@ -5439,9 +5454,10 @@ const DAILY_GOALS = [
   { id: 'poseparty', icon: '📷', how: 'Pass a Pose Party level today', r: d => d.rows.some(r => r.game === 'pose-party' && r.stars > 0) },
   { id: 'avarealm', icon: '🏰', how: 'Win an AvataRealm battle today', r: d => d.rows.some(r => r.game === 'avatarealm' && r.stars > 0) },   // 🏰⚔️ ar-r1c-b
   { id: 'iwdaily', icon: '🌟', how: 'Make today\'s 🌟 Daily ImaWord word', r: d => !!d.room.iwDaily },   // 🖼️ iw-r3
+  { id: 'ppdaily', icon: '🧩', how: 'Solve today\'s 🌟 Daily Paint Puzzle in Paintpult', r: d => d.rows.some(r => r.game === 'paintpult' && String(r.theme || '').indexOf('🌟 Daily') === 0 && r.stars > 0) },   // 🏝️ pp-r1
 ];
 
-// (s1+ar-r1c+ar-r1c-b+pk-7b+ar-r2-6b+24ink-x3+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+iw-r3+paintpult-r0+ss-r2) END OF GameData.gs
+// (s1+ar-r1c+ar-r1c-b+pk-7b+ar-r2-6b+24ink-x3+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+iw-r3+paintpult-r0+ss-r2+pp-r1) END OF GameData.gs
 ;
 /* ===== PosePartyCode.gs ===== */
 // PosePartyCode.gs — 📷 Pose Party server (plan 11j S2). Separate file so it doesn't clash with other chats in Code.gs.
