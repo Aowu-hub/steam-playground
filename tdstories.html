@@ -149,6 +149,7 @@
   .hero .jailmsg{font-weight:800;font-size:clamp(.72rem,2vmin,.9rem);color:#8A3D6B;background:repeating-linear-gradient(90deg,#FFF0F6 0 18px,#F6DDE9 18px 22px);border:2px dashed #E7A1C4;border-radius:12px;padding:8px 10px;text-align:center;}
   #diary .dh.jail,#diary .dh.ending{color:#fff;padding:4px 14px;border-radius:12px;align-self:flex-start;}
   #diary .dh.jail{background:linear-gradient(90deg,#6E6880,#9C8FB8);}
+  #diary .dh.jail.fd{background:linear-gradient(90deg,#1B2240,#4B4590);}   /* 🎃 fd-3c: the night town road */
   #diary .dh.ending{background:linear-gradient(90deg,#FF9E7A,#FF5C9A);}
   .hero .hf{position:relative;width:1.35em;height:1.35em;display:inline-flex;align-items:center;justify-content:center;}
   .hero .hf .hfc{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;}
@@ -451,13 +452,14 @@ function lastBar(book){ const r = saveRow(null, book); if(!r.last) return []; re
    Test Harness/parts/build_parts.py from parts/TDStories/<book>.js — edit those. A book opens once its file is in (GameParts.need + the 🏰 loader);
    📲 offline app + tests: both books inline (Code.gs INCLUDE_ALSO_ TDStoriesParts) → there at once. The shelf, menus and shared play stay HERE. */
 const TD_BOOK_FILE = id => 'TDBook_' + (id === 'farmer' ? 'farmer' : 'dragon');
-function tdBookHas(id){ return typeof GameParts !== 'undefined' && GameParts.has(TD_BOOK_FILE(id)); }
+const TD_BOOK_FILES = id => id === 'farmer' ? ['TDBook_farmer', 'TDBook_farmer2'] : [TD_BOOK_FILE(id)];   // 🎃 fd-3c: book 2 = its engine + farm page AND the 🎃 chapter · moves · scenes (born split)
+function tdBookHas(id){ return typeof GameParts !== 'undefined' && TD_BOOK_FILES(id).every(f => GameParts.has(f)); }
 function tdBookLevels(){ LEVELS = typeof TD !== 'undefined' ? TD.LEVELS : typeof FD !== 'undefined' ? FD.LEVELS : LEVELS; }   // both tables share name · emoji · guide · hardcore · mult
 function tdBookNeed(id, go){
   if(typeof GameParts === 'undefined') return setTimeout(() => tdBookNeed(id, go), 40);   // the loader comes right after this script
   if(tdBookHas(id)){ tdBookLevels(); return go(); }
   const cover = SHELF.find(b => b.id === id) || {}; UI.loading('tdstories', (cover.icon || '🏰') + ' Opening ' + (cover.title || 'the book') + '…');
-  GameParts.need(TD_BOOK_FILE(id), ok => { UI.loaded(); if(ok){ tdBookLevels(); return go(); } UISound.play('error'); UI.toast('📡 This book did not load — check the internet, then tap it again', 'err'); }); }
+  GameParts.need(TD_BOOK_FILES(id), ok => { UI.loaded(); if(ok){ tdBookLevels(); return go(); } UISound.play('error'); UI.toast('📡 This book did not load — check the internet, then tap it again', 'err'); }); }
 // 🖼️ a shelf cover: drawn live when the book's file is in (and kept as a small picture for next time), else the picture kept from last time, else the big icon.
 //    Kept per book for the LAST player on this device (WebP keeps the see-through sky; a browser without WebP gives PNG) — so it never fills the device's storage.
 function tdCover(cv, b, row){ const key = 'sp_td_cov:' + b.id;
@@ -507,12 +509,13 @@ function openDiary(ch, lvl, when){
   // ch = 1–6, or 'jail' (💍 Jailbreak pages: 'intro' before it, 'outro' = "I OBJECT!!"); when = 'intro' | 'outro' | 'ending' (after chapter 6)
   const jail = ch === 'jail', D = DIARY[S.book][ch], C = jail ? BOOK(S.book).jail : BOOK(S.book).chapters[ch - 1], soonNext = ch < 6 && (!BOOK(S.book).chapters[ch] || BOOK(S.book).chapters[ch].soon || !DIARY[S.book][ch + 1]);
   const ls = when === 'ending' ? D.endingLesson : D.lessons[when === 'intro' ? 0 : 1];
-  const head = jail ? (when === 'intro' ? '💍 Jailbreak! — the Dragon breaks out' : '💍 "I OBJECT!!"') : when === 'ending' ? '📖 The very last page' : when === 'intro' ? 'Chapter ' + ch + ': ' + UI.esc(C.title) : 'The end of chapter ' + ch;
-  $('diary').innerHTML = '<div class="dh' + (jail ? ' jail' : when === 'ending' ? ' ending' : '') + '">📔 ' + head + '</div><canvas id="diary-cv" width="840" height="300"></canvas><div class="dt">' + UI.esc(when === 'ending' ? D.ending : D[when]) + '</div>';
+  const JW = (S.book === 'farmer' && window.FD2 && FD2.JAIL) || {intro: '💍 Jailbreak! — the Dragon breaks out', outro: '💍 "I OBJECT!!"', go: '🐉 Break out! ▶', heart: '❤️', back: '🏰'};   // 🎃 fd-3c: each book's own loss chapter words
+  const head = jail ? (when === 'intro' ? JW.intro : JW.outro) : when === 'ending' ? '📖 The very last page' : when === 'intro' ? 'Chapter ' + ch + ': ' + UI.esc(C.title) : 'The end of chapter ' + ch;
+  $('diary').innerHTML = '<div class="dh' + (jail ? ' jail' + (S.book === 'farmer' ? ' fd' : '') : when === 'ending' ? ' ending' : '') + '">📔 ' + head + '</div><canvas id="diary-cv" width="840" height="300"></canvas><div class="dt">' + UI.esc(when === 'ending' ? D.ending : D[when]) + '</div>';
   $('lesson').innerHTML = '<span class="li">' + ls[0] + '</span><div><div class="lh">💡 Did you know? · ' + UI.esc(ls[1]) + '</div><div class="lt">' + UI.esc(ls[2]) + '</div></div>';
   const from = S.jail || {ch: S.chapter, lvl}, B = [];
-  if(jail && when === 'intro') B.push('<button class="sp-btn sp-secondary" id="diary-lv" data-sound="tap">🎚️ Levels</button>', '<button class="sp-btn sp-primary sp-lg" id="diary-go" data-sound="pop">🐉 Break out! ▶</button>');
-  else if(jail) B.push('<button class="sp-btn sp-secondary" id="diary-lv" data-sound="tap">🎚️ Levels</button>', '<button class="sp-btn sp-primary sp-lg" id="diary-retry" data-sound="pop">🏰 Chapter ' + from.ch + ' again · +' + JAIL_BONUS + ' ❤️ ▶</button>');
+  if(jail && when === 'intro') B.push('<button class="sp-btn sp-secondary" id="diary-lv" data-sound="tap">🎚️ Levels</button>', '<button class="sp-btn sp-primary sp-lg" id="diary-go" data-sound="pop">' + JW.go + '</button>');
+  else if(jail) B.push('<button class="sp-btn sp-secondary" id="diary-lv" data-sound="tap">🎚️ Levels</button>', '<button class="sp-btn sp-primary sp-lg" id="diary-retry" data-sound="pop">' + JW.back + ' Chapter ' + from.ch + ' again · +' + JAIL_BONUS + ' ' + JW.heart + ' ▶</button>');
   else if(when === 'intro') B.push('<button class="sp-btn sp-primary sp-lg" id="diary-go" data-sound="pop">▶ Start chapter ' + ch + '</button>');
   else if(when === 'ending') B.push('<button class="sp-btn sp-secondary" id="diary-lv" data-sound="tap">🎚️ Levels</button>', '<button class="sp-btn sp-primary sp-lg" id="diary-shelf" data-sound="pop">📚 Back to the shelf</button>');
   else B.push('<button class="sp-btn sp-secondary" id="diary-lv" data-sound="tap">🎚️ Levels</button>', ch < 6 && !soonNext ? '<button class="sp-btn sp-primary sp-lg" id="diary-next" data-sound="pop">Chapter ' + (ch + 1) + ' ▶</button>' : ch < 6 ? '<button class="sp-btn sp-primary sp-lg" id="diary-shelf" data-sound="pop">📚 Chapter ' + (ch + 1) + ' is coming soon — back to the shelf</button>' : '<button class="sp-btn sp-primary sp-lg" id="diary-end" data-sound="pop">📖 The ending ▶</button>');
@@ -1518,7 +1521,8 @@ boot();   // 📏 s-td: window.TD = TD now comes with TDBook_dragon
 </script>
 <script src="inc/TDStoriesParts.js"></script>
 <script src="inc/TDBook_dragon.js"></script>
-<script src="inc/TDBook_farmer.js"></script>   <!-- 📏 s-td: the book loader + (offline app / tests) both books inline, after the page script -->
+<script src="inc/TDBook_farmer.js"></script>
+<script src="inc/TDBook_farmer2.js"></script>   <!-- 📏 s-td: the book loader + (offline app / tests) both books inline, after the page script -->
 <script>/* 🏷️ TD LOGO (td-logo) START — Aowu's TD Stories picture as the style guide, drawn in code (no picture file) */
 /* 🏷️ TdLogo (td-logo) — the TD-Stories logo, DRAWN IN CODE (Aowu's picture 2026-11-16 14:03 = the style guide, no picture file).
    TdLogo.pic(kind, look, px) → cached canvas · TdLogo.url(kind, look, px) → data URL for <img> · TdLogo.draw(g, kind, x, y, px, look) (x, y = centre, px = width)
@@ -1794,4 +1798,4 @@ function tdResultBadge(){
 /* 🏷️ TD LOGO END */</script>
 </body>
 </html>
-<!-- (td-2+td-logo+iso2-b+act-2+td-scenes+fd-1a+fd-1a2+fd-1b+fd-1c+fd-1d+fd-1e+fd-2a+wr-1+fd-2b+td-wear+mo-td+td-turn+s-td+iso-turn+fd-3a) END OF TDStories.html -->
+<!-- (td-2+td-logo+iso2-b+act-2+td-scenes+fd-1a+fd-1a2+fd-1b+fd-1c+fd-1d+fd-1e+fd-2a+wr-1+fd-2b+td-wear+mo-td+td-turn+s-td+iso-turn+fd-3a+fd-3c) END OF TDStories.html -->
