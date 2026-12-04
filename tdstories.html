@@ -668,12 +668,13 @@ function layout(){
   else { const side = (W - 8) / 2 >= heroW; P.style.flexDirection = side ? 'row' : 'column'; P.style.width = (side ? Math.min(W, Math.max(2 * heroW + 8, Math.min(W, 980))) : Math.min(W, Math.max(heroW, 600))) + 'px';
     let ph = P.getBoundingClientRect().height || (side ? 120 : 240); size = Math.min(W, (H - ph - 8) / AR, MAXW);
     const spare = H - ph - 8 - size * AR, pw = parseFloat(P.style.width) / (side ? 2 : 1);
-    if(spare > 30 && size >= W - 1){ const bs2 = Math.floor(Math.min(64, (pw - 18 - 5 * gap) / 6, bs + spare / (side ? 2 : 4)));   // 📱 tall phones: spare height → bigger skill buttons
+    if(spare > 30 && size >= W - 1 && !(G && fdTall())){ /* 🏝️ fd-5: the tall farm keeps the spare height for the map */ const bs2 = Math.floor(Math.min(64, (pw - 18 - 5 * gap) / 6, bs + spare / (side ? 2 : 4)));   // 📱 tall phones: spare height → bigger skill buttons
       if(bs2 > bs){ sp.style.setProperty('--skk-bs', bs2 + 'px'); ph = P.getBoundingClientRect().height; size = Math.min(W, (H - ph - 8) / AR, MAXW); } } }
-  size = Math.max(240, Math.floor(size)); const sh = Math.round(size * AR);
+  size = Math.max(240, Math.floor(size)); let sh = Math.round(size * AR);
+  if(G && fdTall()) sh = Math.max(sh, Math.floor(row ? H : H - (P.getBoundingClientRect().height || 0) - 8));   // 🏝️ fd-5: the tall farm may use the whole height (tablets: an upright stage → the island stands tall, big tiles)
   st.style.width = size + 'px'; st.style.height = sh + 'px';
   const dpr = Math.min(2, window.devicePixelRatio || 1), cv = $('cv');
-  if(VIEW.px !== size || VIEW.dpr !== dpr || !BG || VIEW.ch !== S.chapter){ VIEW = {s: size / V25.W, px: size, ph: sh, dpr, ch: S.chapter}; setIso(); cv.width = Math.round(size * dpr); cv.height = Math.round(sh * dpr); BG = null; }
+  if(VIEW.px !== size || VIEW.ph !== sh || VIEW.dpr !== dpr || !BG || VIEW.ch !== S.chapter){ VIEW = {s: size / V25.W, px: size, ph: sh, dpr, ch: S.chapter}; setIso(); cv.width = Math.round(size * dpr); cv.height = Math.round(sh * dpr); BG = null; }
   if(G) fdZoomApply();   // 👨‍🌾 fd-1a2: 🤏 zoom / pan on every size, both books
   if(pickOpen) placeHandOnGlow();
 }
@@ -1002,7 +1003,7 @@ const fdK2 = k => FD.kindOf(k) || FD.PLANTS.mush;   // 🌊 fd-2b: a plant or a 
   '.book.soon .bi{margin-top:clamp(10px,2.2vw,24px)}',   /* 🔜 the ribbon never sits on a coming-soon book\'s emoji */
 ].join('\n'); document.head.appendChild(st); })();
 /* 📏 s-td farmer#4 → TDBook_farmer.html */
-function fdLeave(){ FDR.spin = null; fdSetRot(0); ISO.rq = 0; fdCloseCard(); fdCloseStory(); const s = $('fd-steps'); if(s) s.classList.add('hidden'); const zb = $('fd-zoom'); if(zb) zb.classList.add('hidden'); const sp = $('scr-play'); sp.classList.remove('fd', 'tl', 'tl-land', 'fd-port'); { const bb = $('fd-build'); if(bb) bb.remove(); } FDZ.z = 1; FDZ.ox = FDZ.oy = 0; if(typeof VIEW !== 'undefined' && VIEW.base){ VIEW.s = VIEW.base; VIEW.base = null; VIEW.px = -1; } BAR.hide('pump'); BAR.hide('seeds'); BAR.hide('coll'); }
+function fdLeave(){ ['fd-tall', 'fd-tallv'].forEach(c => { const sp = $('scr-play'); if(sp) sp.classList.remove(c); }); FDR.spin = null; fdSetRot(0); ISO.rq = 0; fdCloseCard(); fdCloseStory(); const s = $('fd-steps'); if(s) s.classList.add('hidden'); const zb = $('fd-zoom'); if(zb) zb.classList.add('hidden'); const sp = $('scr-play'); sp.classList.remove('fd', 'tl', 'tl-land', 'fd-port'); { const bb = $('fd-build'); if(bb) bb.remove(); } FDZ.z = 1; FDZ.ox = FDZ.oy = 0; if(typeof VIEW !== 'undefined' && VIEW.base){ VIEW.s = VIEW.base; VIEW.base = null; VIEW.px = -1; } BAR.hide('pump'); BAR.hide('seeds'); BAR.hide('coll'); }
 /* 📏 s-td farmer#5 → TDBook_farmer.html */
 function fdAfterPicks(){
   if(!G || !G.fd) return; layout();
@@ -1022,8 +1023,9 @@ function fdWorldAt(px, py){ const a = (px - ISO.OX) / ISO.A, b = (py - ISO.OY) /
 function fdTap(e){
   if(FDR.spin) return;   // 🔄 no planting mid-spin
   if(!isFarm() || pickOpen || G.paused || G.state === 'won' || G.state === 'lost' || G.state === 'pick') return;
-  const r = $('cv').getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, c = fdCellAt(px, py);
-  let P = FD.plantAt(G, c.i, c.j); if(FDP.mode !== 'move'){ const H = fdPlantHit(px, py); if(H && (!P || fdDep(H.x, H.y) > fdDep(P.x, P.y))){ fdOpenCard(H); return; } }   // 👆 fd-1d: the top of a tall plant IN FRONT wins (it is what you see there)
+  const r = $('cv').getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, c0 = fdCellAt(px, py);
+  const again = FDP.mode !== 'move' && fdTall() && FDP.pick && fdNearPick(px, py) && !FD.plantAt(G, c0.i, c0.j), c = again ? {i: FDP.pick.i, j: FDP.pick.j} : fdSnap(px, py);   // 👆 fd-5: a 2nd tap near the 👻 ghost = plant it · else the nearest free tile
+  let P = FD.plantAt(G, c.i, c.j); if(FDP.mode !== 'move' && !again){ const H = fdPlantHit(px, py); if(H && (!P || fdDep(H.x, H.y) > fdDep(P.x, P.y))){ fdOpenCard(H); return; } }   // 👆 fd-1d: the top of a tall plant IN FRONT wins (it is what you see there)
   if(P && FDP.mode !== 'move'){ fdOpenCard(P); return; }
   if(FDP.mode !== 'move' && fdPondTap(c)) return;   // 🌊 fd-2b
   if(FDP.mode === 'move'){ const mp = G.plants.find(q => q.id === FDP.moveId); if(!mp){ FDP.mode = 'plant'; return; }
@@ -1109,10 +1111,32 @@ function fdItem(key, prop, i, j, o){ const k = key + '|' + prop + '|' + i + ',' 
    one affine matrix), things standing on it slide with the spin and switch to their turned picture half way (IsoProps rebuilds a turned MODEL, never
    a mirror). The angle is kept per player (localStorage). 🔄 td-turn: BOTH books turn (book 1 bakes its own turned island — b1Isl — and keeps
    its view per player AND per book); ISO.rq = 0 = the old formulas in view 0. */
-const FDR = {k: 0, th: 0, spin: null};
+const FDR = {k: 0, th: 0, spin: null, flip: 0};   // 🏝️ fd-5: flip = the tall farm turned round (180°)
 // 🔄 iso-turn: the turn math is IsoKit's core (Iso.turnCS / turnPt / turnBack / turnK / turnEase / turnMap / faceTrack / turnLeft); TD keeps its own camera (IX / IY / groundTf)
 function fdSetRot(th){ const cs = Iso.turnCS(th); ISO.rc = cs[0]; ISO.rs = cs[1]; ISO.rcx = ISO.rcy = TD_MID; ISO.rq = cs[0] === 1 && cs[1] === 0 ? 0 : 1; FDR.th = th; }
 const fdK = () => Iso.turnK(FDR.th);
+/* 🏝️ fd-5 TALL farm (plan §17k, Aowu 2026-12-04 "go"): the farm island is long along the screen's up-down → an upright stage shows it TALL (k 0), a wide stage shows the SAME
+   island turned 90° so it lies wide (k 1) — same maze, same scores · ⟲ ⟳ (Q / E) turn it 180° (stays tall / stays wide), 🧭 = back · the fit is measured from the island's
+   own cells (tile ≈ 46 px on a 390-wide phone) · 👆 taps snap to the nearest free tile and a 2nd tap near the 👻 ghost plants it */
+const fdTall = () => !!(G && G.fd && G.isl);
+function fdAutoK(px, ph){ if(!fdTall() || FDR.spin) return; const want = ((px > ph * 1.05 ? 1 : 0) + 2 * (FDR.flip | 0)) % 4;
+  if(fdK() !== want){ fdSetRot(want * Math.PI / 2); FDR.k = want; FDP.bgKey = ''; FDP.pics.clear(); FDZ.ox = FDZ.oy = 0; } }
+function fdTallExt(){ if(G._ext) return G._ext; let du = 0, dv = 0;   // half extents of the solid cells round the farm (world units): du along x + y, dv across x − y
+  for(let j = 0; j < FD.N; j++) for(let i = 0; i < FD.N; i++){ if(!G.isl.solid[j * FD.N + i]) continue;
+    for(let a = 0; a < 2; a++) for(let b = 0; b < 2; b++){ const x = i - FD.O + a - TD_MID, y = j - FD.O + b - TD_MID; du = Math.max(du, Math.abs(x + y)); dv = Math.max(dv, Math.abs(x - y)); } }
+  return (G._ext = {du, dv}); }
+function fdTallFit(px, ph){ const E = fdTallExt(), wide = ((FDR.k | 0) % 2) === 1, A1 = Math.SQRT1_2, B1 = A1 / 2, hx = (wide ? E.du : E.dv) * A1, hy = (wide ? E.dv : E.du) * B1, top = 1.15, bot = 0.35, mx = 0.12;
+  const s = Math.min(px / (2 * (hx + mx)), ph / (2 * hy + top + bot)); return {s, cx: px / 2, cy: ph / 2 + s * (top - bot) / 2, tile: s * Math.SQRT2}; }
+// 👆 the cells a tap can mean: a plant · a free tile · a pond / pit thing
+function fdTapOk(i, j){ return !!(FD.plantAt(G, i, j) || FD.buildable(G, i, j) || (G.C.n >= 4 && (FD.pitAt(G, i, j) || FD.bridgeAt(G, i, j) || FD.switchAt(G, i, j) || FD.canalAt(G, i, j)))); }
+const fdFinger = () => Math.max(26, ISO.A * 1.2);   // a fingertip's reach in px (a 46 px tile → ≈ 28 px: the next tile over is ≈ 26 px away)
+function fdCellPx(i, j){ const x = FD.wx(i), y = FD.wx(j); return {x: IX(x, y), y: IY(x, y, 0)}; }
+function fdSnap(px, py){ const c = fdCellAt(px, py); if(!fdTall() || fdTapOk(c.i, c.j)) return c; const R = fdFinger(); let best = null, bd = R;
+  for(let dj = -2; dj <= 2; dj++) for(let di = -2; di <= 2; di++){ const i = c.i + di, j = c.j + dj; if(!fdTapOk(i, j)) continue; const q = fdCellPx(i, j), d = Math.hypot(q.x - px, q.y - py); if(d < bd){ bd = d; best = {i, j, snap: 1}; } }
+  return best || c; }
+// the tall farm's buttons: ONE 🔄 (turn round) instead of ⟲ 🧭 ⟳ · an upright stage: 🔔 Go! in the bottom-left corner + the buttons in one slim column (they sat on the island's bottom tiles)
+function fdTallCls(){ const sp = $('scr-play'); if(!sp) return; const on = fdTall() && isFarm(); sp.classList.toggle('fd-tall', on); sp.classList.toggle('fd-tallv', on && (FDR.k | 0) % 2 === 0 && !sp.classList.contains('tl-land')); }
+function fdNearPick(px, py){ if(!FDP.pick) return false; const q = fdCellPx(FDP.pick.i, FDP.pick.j); return Math.hypot(q.x - px, q.y - py) <= fdFinger(); }
 // a world point (x, y) in the turned view's own frame
 const FDQ = {x: 0, y: 0};
 function fdRot(x, y){ if(!ISO.rq) return [x, y]; Iso.turnPt(x, y, FDR.th, ISO.rcx, ISO.rcy, FDQ); return [FDQ.x, FDQ.y]; }
@@ -1201,8 +1225,8 @@ function fdLayout(){
   st.style.width = sw + 'px'; st.style.height = sh + 'px';
   const dpr = Math.min(2, window.devicePixelRatio || 1), cv = $('cv');
   // the island fits the stage (upright phones crop the misty sides a little); the stage may be wider / taller than the island → it stays centred
-  isoFit(A.clientWidth, A.clientHeight);
-  const s = Math.min(sw / V25.W, sh / (mode === 'land' ? V25.R + V25.BOT + 1.6 : V25.TOP + V25.R + V25.BOT));
+  isoFit(A.clientWidth, A.clientHeight); if(fdTall()) fdAutoK(sw, sh);   // 🏝️ fd-5: upright = tall · wide = turned 90°
+  const s = fdTall() ? fdTallFit(sw, sh).s : Math.min(sw / V25.W, sh / (mode === 'land' ? V25.R + V25.BOT + 1.6 : V25.TOP + V25.R + V25.BOT));
   if(VIEW.px !== sw || VIEW.ph !== sh || VIEW.dpr !== dpr || VIEW.base !== s || VIEW.ch !== S.chapter){ VIEW = {s, base: s, baseKey: sw + 'x' + sh, px: sw, ph: sh, dpr, ch: S.chapter}; cv.width = Math.round(sw * dpr); cv.height = Math.round(sh * dpr); BG = null; FDZ.ox = FDZ.oy = 0; FDP.bgKey = ''; }
   fdZoomApply(); if(pickOpen) placeHandOnGlow();
   return true;
@@ -1219,8 +1243,11 @@ function fdPlaceBuild(mode){ const A = $('arena'); let L = $('fd-left'); if(!L){
 // 🤏 zoom: VIEW.s = base × z, the island's centre offset (ox, oy) keeps the pinched spot under the fingers
 function fdZoomApply(){
   if(VIEW.base == null || VIEW.baseKey !== VIEW.px + 'x' + VIEW.ph){ VIEW.base = VIEW.s; VIEW.baseKey = VIEW.px + 'x' + VIEW.ph; }
-  VIEW.s = VIEW.base * FDZ.z; setIso();
-  const padY = (VIEW.ph - (V25.TOP + V25.R + V25.BOT) * VIEW.base) / 2; ISO.OY += padY;   // a taller stage: island in the middle · a shorter one (sideways phone): the sky is cut   // a taller stage: the island sits in the middle
+  if(fdTall()){ fdAutoK(VIEW.px, VIEW.ph); const F = fdTallFit(VIEW.px, VIEW.ph), key = VIEW.px + 'x' + VIEW.ph + ':' + ((FDR.k | 0) % 2) + ':' + G.C.n;   // 🏝️ fd-5: the TALL island fills the stage
+    if(VIEW.tallKey !== key){ VIEW.tallKey = key; VIEW.base = F.s; VIEW.baseKey = VIEW.px + 'x' + VIEW.ph; FDP.bgKey = ''; FDP.pics.clear(); }
+    VIEW.s = VIEW.base * FDZ.z; setIso(); ISO.OX = F.cx; ISO.OY = F.cy - (TD_MID + TD_MID) * ISO.B; fdTallCls(); }
+  else { VIEW.s = VIEW.base * FDZ.z; setIso();
+  const padY = (VIEW.ph - (V25.TOP + V25.R + V25.BOT) * VIEW.base) / 2; ISO.OY += padY; }   // a taller stage: island in the middle · a shorter one (sideways phone): the sky is cut   // a taller stage: the island sits in the middle
   if(FDZ.z <= 1.001){ FDZ.ox = FDZ.oy = 0; }
   const cx0 = ISO.OX, cy0 = ISO.OY + (TD_MID + TD_MID) * ISO.B;   // the farm's screen spot before the offset
   FDZ.ox = Math.max(-cx0 + VIEW.px * 0.12, Math.min(VIEW.px * 0.88 - cx0, FDZ.ox)); FDZ.oy = Math.max(-cy0 + VIEW.ph * 0.12, Math.min(VIEW.ph * 0.88 - cy0, FDZ.oy));
@@ -1264,7 +1291,8 @@ document.addEventListener('click', e => { if(!inPlay() || !$('scr-play').classLi
    remembered per player, a short note after turning. ⟲ 🧭 ⟳ sit on top of ＋ －; 🧭 = back to the book's own view. */
 const fdRotKey = () => S.book === 'farmer' ? 'sp_fd_rot:' + (S.player || '') : 'sp_td_rot:' + (S.book || '') + ':' + (S.player || '');   // 🔄 td-turn: per player AND per book (the farm keeps its old key)
 function fdRotSaved(){ try{ const v = parseInt(localStorage.getItem(fdRotKey()), 10); return v >= 0 && v < 4 ? v : 0; }catch(e){ return 0; } }
-function fdTurn(dir, to){ if(!G || FDR.spin) return false; const farm = isFarm(), k0 = fdK(), k1 = to != null ? to : (((k0 + dir) % 4) + 4) % 4; if(k1 === k0) return false;
+function fdTurn(dir, to){ if(!G || FDR.spin) return false; const farm = isFarm(), tall = farm && fdTall(), k0 = fdK();
+  const k1 = tall ? (to != null ? (fdK() % 2) : (((k0 + 2 * (dir < 0 ? -1 : 1)) % 4) + 4) % 4) : to != null ? to : (((k0 + dir) % 4) + 4) % 4; if(k1 === k0) return false;   // 🏝️ fd-5: the tall farm turns 180° (🧭 = its own tall / wide view)
   let step = k1 - k0; if(step > 2) step -= 4; if(step < -2) step += 4;   // the short way round (🧭 from 3 → 0 = one step ⟳)
   if(farm){ fdCloseCard(); FDP.pick = null; } const from = FDR.th, toTh = from + step * Math.PI / 2;
   // the spot in the middle of the screen stays put when zoomed in (at zoom 1 the island turns round its own middle)
@@ -1277,16 +1305,17 @@ function fdSpinStep(now){ const sp = FDR.spin; if(!sp) return; const t = Math.mi
   fdSetRot(sp.from + (sp.to - sp.from) * e); if(sp.W0) fdKeep(sp.W0); }
 function fdKeep(W0){ const px = IX(W0.x, W0.y), py = IY(W0.x, W0.y, 0); FDZ.ox += VIEW.px / 2 - px; FDZ.oy += VIEW.ph / 2 - py; fdZoomApply(); }
 function fdTurnEnd(W0, sp){ const k = fdK(); fdSetRot(k * Math.PI / 2); FDR.k = k; if(W0) fdKeep(W0); FDP.bgKey = ''; FDP.pics.clear(); if(!isFarm()) b1TurnEnd(sp);   // 🔄 td-turn
+  const tall = isFarm() && fdTall(); if(tall) FDR.flip = k >= 2 ? 1 : 0;   // 🏝️ fd-5: k ≥ 2 = turned round (tall 0 / 2 · wide 1 / 3)
   try{ localStorage.setItem(fdRotKey(), String(k)); }catch(e){}
-  fdRotBadge(); banner(k ? '🔄 Map turned — tap 🧭 to turn it back' : '🧭 Back to the book\'s own view'); fdHints(); }
+  fdRotBadge(); banner(tall ? (FDR.flip ? '🔄 Map turned round — tap 🔄 again to turn it back' : '🔄 Back to the farm\'s own view') : k ? '🔄 Map turned — tap 🧭 to turn it back' : '🧭 Back to the book\'s own view'); fdHints(); }
 // bake the turned pictures before the spin needs them (the switch half way must not stall a frame)
 function fdWarm(k){ if(!fdHasProps()) return; const step = Iso.stepFor(ISO.zi * (VIEW.dpr || 1)), list = [fdHouseIt()].concat(G.gates.map(fdGateIt), (G.rocks || []).map(r => fdItem('rock', 'rock', r.i, r.j, {v: r.v})));
   list.forEach(it => { if(!it) return; try{ const R = fdRotItem(it, {}, k); if(R.it && R.it.pic) R.it.pic.bake(step); }catch(e){} }); }
 function fdRotButtons(z){ if(z.querySelector('.fd-rot')) return; const r = document.createElement('div'); r.className = 'fd-rot';
   r.innerHTML = '<button type="button" data-r="-1" data-sound="tap" aria-label="Turn the map left" title="Turn left (Q)">⟲</button><button type="button" data-r="0" data-sound="tap" aria-label="Back to the first view" title="Back to the first view" class="fd-compass"><i>🧭</i></button><button type="button" data-r="1" data-sound="tap" aria-label="Turn the map right" title="Turn right (E)">⟳</button>';
   z.prepend(r); r.querySelectorAll('button').forEach(b => b.onclick = ev => { ev.stopPropagation(); const d = +b.dataset.r; if(d) fdTurn(d); else fdTurn(0, 0); }); fdRotBadge(); }
-function fdRotBadge(){ const c = document.querySelector('#fd-zoom .fd-compass'); if(!c) return; const k = FDR.spin ? null : fdK(); c.classList.toggle('on', !!k); const i = c.querySelector('i'); if(i) i.style.transform = 'rotate(' + (-(k || 0) * 90) + 'deg)';
-  const f = isFarm(); document.querySelectorAll('#fd-zoom .fd-rot [data-r]').forEach(b => { const d = +b.dataset.r; if(d) b.title = (d < 0 ? 'Turn left (' : 'Turn right (') + (f ? (d < 0 ? 'Q' : 'E') : (d < 0 ? '[' : ']')) + ')'; }); }   // 🔄 td-turn: book 1's keys are [ ]
+function fdRotBadge(){ const c = document.querySelector('#fd-zoom .fd-compass'); if(!c) return; const k = FDR.spin ? null : fdK(); c.classList.toggle('on', isFarm() && fdTall() ? k != null && k >= 2 : !!k); const t1 = document.querySelector('#fd-zoom .fd-rot [data-r="1"]'); if(t1) t1.classList.toggle('on', isFarm() && fdTall() && k != null && k >= 2); const i = c.querySelector('i'); if(i) i.style.transform = 'rotate(' + (-(k || 0) * 90) + 'deg)';
+  const f = isFarm(); document.querySelectorAll('#fd-zoom .fd-rot [data-r]').forEach(b => { const d = +b.dataset.r; if(d) b.title = (f && fdTall() ? 'Turn round (' : d < 0 ? 'Turn left (' : 'Turn right (') + (f ? (d < 0 ? 'Q' : 'E') : (d < 0 ? '[' : ']')) + ')'; }); }   // 🔄 td-turn: book 1's keys are [ ]
 // which way someone faces in a turned view: by where they moved ON SCREEN
 const fdFaceL = (o, x) => Iso.faceTrack(o, x, (o.face || 1) < 0);
 (function(){ const st = document.createElement('style'); st.id = 'fd-css-rot'; st.textContent = [
@@ -1296,7 +1325,11 @@ const fdFaceL = (o, x) => Iso.faceTrack(o, x, (o.face || 1) < 0);
   '.fd-zoom .fd-compass.on{background:#FFF3C4;border-color:#FFC93C}',
   '.fd-zoom{align-items:flex-end}',
   // a sideways phone: ONE row along the bottom (the cloud band) so the buttons never sit on the island
-  '#scr-play.tl-land .fd-zoom{flex-direction:row;align-items:center;bottom:6px} #scr-play.tl-land .fd-zoom .fd-rot{margin:0}'].join('\n'); document.head.appendChild(st); })();
+  '#scr-play.tl-land .fd-zoom{flex-direction:row;align-items:center;bottom:6px} #scr-play.tl-land .fd-zoom .fd-rot{margin:0}',
+  // 🏝️ fd-5 tall farm: one 🔄 button (it turns 180°, lit when turned round) · upright: Go! in the corner, smaller, above the 👣 steps line
+  '#scr-play.fd-tall .fd-zoom .fd-rot [data-r="-1"],#scr-play.fd-tall .fd-zoom .fd-compass{display:none} #scr-play.fd-tall .fd-zoom .fd-rot{margin:0}',
+  '#scr-play.fd-tall .fd-zoom .fd-rot [data-r="1"].on{background:#FFF3C4;border-color:#FFC93C}',
+  '#scr-play.fd-tallv .gobtn{left:6px;bottom:30px;transform:none;--gob:54px} #scr-play.fd-tallv .gobtn .gob-lb{margin-top:-7px;font-size:13px;padding:1px 9px 2px}'].join('\n'); document.head.appendChild(st); })();
 /* 👨‍🌾 FARMER DELUSION — page END */
 /* ================= 🔔 GO BUTTONS (fd-1e) — a themed Go! per map (Aowu 2026-11-17 22:03 / 22:15) =================
    The tap plays 5 beats: ready → anticipation (wind-up) → CONTACT (the wave starts HERE, inside the game loop tick) → follow-through → settle.
@@ -1802,4 +1835,4 @@ function tdResultBadge(){
 /* 🏷️ TD LOGO END */</script>
 </body>
 </html>
-<!-- (td-2+td-logo+iso2-b+act-2+td-scenes+fd-1a+fd-1a2+fd-1b+fd-1c+fd-1d+fd-1e+fd-2a+wr-1+fd-2b+td-wear+mo-td+td-turn+s-td+iso-turn+fd-3a+fd-3c) END OF TDStories.html -->
+<!-- (td-2+td-logo+iso2-b+act-2+td-scenes+fd-1a+fd-1a2+fd-1b+fd-1c+fd-1d+fd-1e+fd-2a+wr-1+fd-2b+td-wear+mo-td+td-turn+s-td+iso-turn+fd-3a+fd-3c+fd-5) END OF TDStories.html -->
