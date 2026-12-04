@@ -3870,6 +3870,7 @@ const MODES_ = [
   { game: 'spellspin', id: 'set', icon: '✏️', name: 'SpellSpin Set a Spell', pitch: 'Hide a word — the family spells it', route: 'spellspin', added: '2026-11-29', tried: { board: 'spellspin', themeStart: '✏️ Set' } },   // 🌀 ss-r2
   { game: 'paintpult', id: 'classic', icon: '🎯', name: 'Paintpult Classic', pitch: 'Splat the hidden fort — one throw a turn', route: 'paintpult', added: '2026-11-29', tried: { board: 'paintpult', themeStart: '🎯 Classic' } },   // 🏝️ pp-r1
   { game: 'paintpult', id: 'salvo', icon: '💥', name: 'Paintpult Salvo', pitch: 'Throws a turn = your pieces left', route: 'paintpult', added: '2026-11-29', tried: { board: 'paintpult', themeStart: '💥 Salvo' } },   // 🏝️ pp-r1
+  { game: 'paintpult', id: 'aim', icon: '🏹', name: 'Paintpult Catapult Aim', pitch: 'Pull back + let go — mind the wind', route: 'paintpult', added: '2026-12-04', tried: { board: 'paintpult', themeStart: '🏹 Aim' } },   // 🏝️ pp-r3a
   { game: 'paintpult', id: 'terrain', icon: '🗺️', name: 'Paintpult Terrain', pitch: 'Boats on water, forts on land', route: 'paintpult', added: '2026-11-29', tried: { board: 'paintpult', themeStart: '🗺️ Terrain' } },   // 🏝️ pp-r1
   { game: 'paintpult', id: 'power', icon: '🎇', name: 'Paintpult Power Balls', pitch: '3 splats in a row = a power ball', route: 'paintpult', added: '2026-11-29', tried: { board: 'paintpult', themeStart: '🎇 Power' } },   // 🏝️ pp-r1
   { game: 'paintpult', id: 'puzzle', icon: '🧩', name: 'Paint Puzzles', pitch: 'The numbers show where pieces hide', route: 'paintpult', added: '2026-11-29', tried: { board: 'paintpult', themeStart: '🧩 Puzzle' } },   // 🏝️ pp-r1
@@ -3906,7 +3907,7 @@ const MODE_GROUPS_ = {
   'pose-party': [{k: 'pose', icon: '🎯', en: 'Pose', th: 'ท่าโพส', modes: ['classic', 'speed', 'copy']}, {k: 'move', icon: '💃', en: 'Move', th: 'ขยับตัว', modes: ['dance', 'statue', 'freeze']}, {k: 'together', icon: '🧑‍🤝‍🧑', en: 'Together', th: 'เล่นด้วยกัน', modes: ['group', 'mirror', 'letters']}, {k: 'calm', icon: '🧘', en: 'Calm', th: 'ยืดเหยียด', modes: ['yoga']}],
   'imaword': [{k: 'classic', icon: '🧩', en: 'Classic', th: 'คลาสสิก', modes: ['plus', 'four']}, {k: 'play', icon: '🔤', en: 'Word play', th: 'เล่นคำ', modes: ['sound', 'chain']}, {k: 'make', icon: '✏️', en: 'Make', th: 'ประดิษฐ์', modes: ['lab']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'รายวัน', modes: ['daily']}],   // 🖼️ iw-r3
   'spellspin': [{k: 'classic', icon: '🌀', en: 'Classic', th: 'คลาสสิก', modes: ['journey', 'free']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', modes: ['daily']}, {k: 'make', icon: '✏️', en: 'Make', th: 'สร้างเอง', modes: ['set']}],   // 🌀 ss-r2
-  'paintpult': [{k: 'classic', icon: '🏝️', en: 'Classic', th: 'คลาสสิก', modes: ['classic', 'salvo']}, {k: 'island', icon: '🗺️', en: 'Island', th: 'เกาะ', modes: ['terrain']}, {k: 'party', icon: '🎉', en: 'Party', th: 'ปาร์ตี้', modes: ['power', 'ffa']}, {k: 'puzzle', icon: '🧩', en: 'Puzzle', th: 'ปริศนา', modes: ['puzzle', 'daily']}],   // 🏝️ pp-r1
+  'paintpult': [{k: 'classic', icon: '🏝️', en: 'Classic', th: 'คลาสสิก', modes: ['classic', 'salvo', 'aim']}, {k: 'island', icon: '🗺️', en: 'Island', th: 'เกาะ', modes: ['terrain']}, {k: 'party', icon: '🎉', en: 'Party', th: 'ปาร์ตี้', modes: ['power', 'ffa']}, {k: 'puzzle', icon: '🧩', en: 'Puzzle', th: 'ปริศนา', modes: ['puzzle', 'daily']}],   // 🏝️ pp-r1 + pp-r3a 🏹 aim
   'gopalm': [{k: 'classic', icon: '🏛️', en: 'Classic Go', th: 'โกะแบบดั้งเดิม', modes: ['classic', 'capture']}, {k: 'magic', icon: '🎩', en: 'Magic Show', th: 'มายากลโชว์', modes: ['hidden', 'cards']}, {k: 'family', icon: '👨‍👩‍👧', en: 'Family', th: 'ครอบครัว', modes: ['pair']}],   // ⚫⚪ gp-r3 + gp-r4
 };
 
@@ -5569,7 +5570,7 @@ const DAILY_GOALS = [
   { id: 'ppdaily', icon: '🧩', how: 'Solve today\'s 🌟 Daily Paint Puzzle in Paintpult', r: d => d.rows.some(r => r.game === 'paintpult' && String(r.theme || '').indexOf('🌟 Daily') === 0 && r.stars > 0) },   // 🏝️ pp-r1
 ];
 
-// (s1+ar-r1c+ar-r1c-b+pk-7b+ar-r2-6b+24ink-x3+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+iw-r3+paintpult-r0+ss-r2+pp-r1+gp-r3) END OF GameData.gs
+// (s1+ar-r1c+ar-r1c-b+pk-7b+ar-r2-6b+24ink-x3+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+iw-r3+paintpult-r0+ss-r2+pp-r1+gp-r3+pp-r3a) END OF GameData.gs
 ;
 /* ===== PosePartyCode.gs ===== */
 // PosePartyCode.gs — 📷 Pose Party server (plan 11j S2). Separate file so it doesn't clash with other chats in Code.gs.

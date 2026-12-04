@@ -82,6 +82,8 @@
     box-shadow:0 3px 0 rgba(0,0,0,.15);cursor:pointer;}
   .pp-tabs button.on{background:#F5B731;color:#3A2400;}
   .pp-tabs button.out{opacity:.6;}
+  .pp-tabs button.rv{box-shadow:inset 0 0 0 3px var(--pc);}   /* 👥 pp-r3a: each rival's tab wears his paint colour */
+  .pp-tabs button.rv.on{background:var(--pc);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);}
   /* 🎇 the dock (pp-r1): power balls in battle · 🎨 / 💧 tools in a puzzle — layout() puts it on a free spot near you */
   .pp-dock{position:absolute;z-index:5;display:flex;gap:6px;align-items:center;}
   .pp-ball{width:44px;height:44px;border-radius:50%;border:3px solid #fff;font-size:1.35rem;line-height:1;cursor:pointer;position:relative;padding:0;
@@ -289,7 +291,7 @@ function levelFor(i, sizeKey){
   L.n = std ? L.n : M.n; L.size = std ? 'std' : M.k; L.std = std; L.sizeMult = MULT_OF_N[L.n] || 1;
   L.theme = L.n + '×' + L.n; return L;
 }
-// 🗂️ modes by TYPE (plan §5) — the same groups + order as GameData MODE_GROUPS_.paintpult. 🎯 Skill (Catapult Aim) comes in R3, 👥 Team Battle with the 📡 chat.
+// 🗂️ modes by TYPE (plan §5) — the same groups + order as GameData MODE_GROUPS_.paintpult. 🏹 Catapult Aim joins 🏝️ Classic (pp-r3a: a 5th 🎯 Skill group did not fit a sideways phone), 👥 Team Battle with the 📡 chat.
 const MODE_GROUPS = [
   {k: 'classic', icon: '🏝️', en: 'Classic', th: 'คลาสสิก', c: '#2B8FD6'},
   {k: 'island', icon: '🗺️', en: 'Island', th: 'เกาะ', c: '#3E9F55'},
@@ -299,6 +301,7 @@ const MODE_GROUPS = [
 const MODES = [
   {k: 'classic', g: 'classic', icon: '🎯', name: 'Classic', type: 'Battleship', sub: 'One throw a turn — paint every hidden piece first', theme: '🎯 Classic'},
   {k: 'salvo', g: 'classic', icon: '💥', name: 'Salvo', type: 'Battleship', sub: 'Throws a turn = your pieces still unpainted', theme: '💥 Salvo'},
+  {k: 'aim', g: 'classic', icon: '🏹', name: 'Aim', type: 'Catapult skill', sub: 'Catapult Aim: pull back + let go · 💨 wind on ⚡ Hard and up', theme: '🏹 Aim'},
   {k: 'terrain', g: 'island', icon: '🗺️', name: 'Terrain', type: 'Island rules', sub: '⛵ Boats sit on water · 🏰 buildings on land', theme: '🗺️ Terrain'},
   {k: 'power', g: 'party', icon: '🎇', name: 'Power Balls', type: 'Party', sub: '3 splats in a row = a 💥 🔦 🌈 power ball', theme: '🎇 Power'},
   {k: 'puzzle', g: 'puzzle', icon: '🧩', name: 'Paint Puzzle', type: 'Logic puzzle', sub: 'The numbers tell how many squares hide a piece', theme: '🧩 Puzzle'},
@@ -486,7 +489,7 @@ function peek(side){   // 'me' · 'foe' (the island you aim at) · a rival id (�
 function buildTabs(){
   const tb = $('pp-tabs'), M = G.M, foes = M.sides.slice(1), ffa = foes.length > 1; let h = '';
   if(V.upright || !ffa) h += '<button data-sound="none" id="tab-me">🏝️ Mine</button>';
-  foes.forEach(F => { h += '<button data-sound="none" id="' + (ffa ? 'tab-' + F.id : 'tab-foe') + '" data-id="' + F.id + '">' + (ffa ? rivalOf(F.id).icon : '🌫️ Theirs') + '</button>'; });
+  foes.forEach(F => { h += '<button data-sound="none" id="' + (ffa ? 'tab-' + F.id : 'tab-foe') + '" data-id="' + F.id + '"' + (ffa ? ' class="rv" style="--pc:' + rivalOf(F.id).paint + '"' : '') + '>' + (ffa ? rivalOf(F.id).icon : '🌫️ Theirs') + '</button>'; });
   tb.innerHTML = h;
   tb.querySelectorAll('button').forEach(b => { b.onclick = () => { if(b.id === 'tab-me') peek('me'); else peek(ffa ? b.dataset.id : 'foe'); }; });
   tabsMark();
@@ -495,7 +498,7 @@ function tabsMark(){
   if(!G || !G.M) return; const M = G.M, ffa = M.sides.length > 2, me = $('tab-me');
   if(me){ me.classList.toggle('on', V.camTo < 0.5); const tl = '🏝️ Mine ' + (G.leftTxt || ''); if(me.textContent !== tl.trim()) me.textContent = tl.trim(); }
   M.sides.slice(1).forEach(F => { const b = $(ffa ? 'tab-' + F.id : 'tab-foe'); if(!b) return; b.classList.toggle('on', V.camTo >= 0.5 && G.tgt === F.id); b.classList.toggle('out', F.out);
-    if(ffa){ const t = rivalOf(F.id).icon + ' ' + (F.out ? '🏳️' : PPE.piecesLeft(F) + '/' + F.board.pieces.length); if(b.textContent !== t) b.textContent = t; } });
+    if(ffa){ const t = (G.tgt === F.id && !F.out ? '🎯 ' : '') + rivalOf(F.id).icon + ' ' + (F.out ? '🏳️' : PPE.piecesLeft(F) + '/' + F.board.pieces.length); if(b.textContent !== t) b.textContent = t; } });
 }
 // 🎇 the dock: power balls (battle) or the 🎨 / 💧 tools (puzzle) — placed by layout() on a free spot near the thrower (never over an island, the thumbs or the bar pill)
 function placeDock(){
@@ -541,7 +544,8 @@ addEventListener('keydown', e => { if(!G || G.paused) return; const k = e.code, 
     return; }
   if(G.M.over || G.phase !== 'battle') return;
   const mv = {ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0]}[k];
-  if(mv){ C[0] = ppClamp(C[0] + mv[0], 0, G.M.n - 1); C[1] = ppClamp(C[1] + mv[1], 0, G.M.n - 1); G.aimed = true; peek('foe'); e.preventDefault(); }
+  if(mv && G.M.aim){ if(!G.aimPt) aimDefault(); G.aimPt = clampAim(G.aimPt.x + mv[1] * 0.5, G.aimPt.y + mv[0] * 0.5); G.aimed = true; peek('foe'); e.preventDefault(); }
+  else if(mv){ C[0] = ppClamp(C[0] + mv[0], 0, G.M.n - 1); C[1] = ppClamp(C[1] + mv[1], 0, G.M.n - 1); G.aimed = true; peek('foe'); e.preventDefault(); }
   else if(k === 'Enter' || k === 'Space'){ if(!e.repeat) tryThrow(C[0], C[1]); e.preventDefault(); }
   else if(k === 'Tab'){ nextView(); e.preventDefault(); }
   else if(/^Digit[123]$/.test(k)){ const i = Number(k.slice(5)) - 1, b = G.M.me.balls[i]; if(b) armBall(b, i); } });
@@ -556,11 +560,22 @@ cv.addEventListener('pointerdown', e => {
   if(G.pz){ if(G.pz.done) return; const at = cellAt(V.me, px, py); if(!at) return; G.cursor = at; puzzleTap(at[0], at[1]); return; }
   if(G.M.over || G.phase !== 'battle') return;
   if(V.upright && V.camTo < 0.5){ peek('foe'); return; }   // looking at your own island → a tap flies back to theirs
+  if(G.M.aim){ if(G.M.turn !== 'me' || G.busy) return; if(!G.aimPt) aimDefault();
+    G.drag = {id: e.pointerId, sx: px, sy: py, x: px, y: py, a0: {x: G.aimPt.x, y: G.aimPt.y}, moved: false}; try { cv.setPointerCapture(e.pointerId); } catch(_){} return; }
   const at = cellAt(V.foe, px, py); if(!at) return;
   const quick = G.L.guided || G.L.help || G.mode === 'salvo' || !G.lvlHard || G.armed;
   if(!quick && !(G.aimed && G.cursor[0] === at[0] && G.cursor[1] === at[1])){ G.cursor = at; G.aimed = true; UISound.play('tap'); return; }   // ⚡ Hard+: aim first (ghost splat), tap again to throw
   G.cursor = at; tryThrow(at[0], at[1]);
 });
+cv.addEventListener('pointermove', e => { const d = G && G.drag; if(!d || d.id !== e.pointerId) return; const rr = cv.getBoundingClientRect();
+  d.x = e.clientX - rr.left; d.y = e.clientY - rr.top; if(Math.hypot(d.x - d.sx, d.y - d.sy) > 10) d.moved = true;
+  if(d.moved){ const k = aimGain(); G.aimPt = clampAim(d.a0.x - (d.x - d.sx) * k, d.a0.y - (d.y - d.sy) * k); G.aimed = true; } });
+cv.addEventListener('pointerup', e => { const d = G && G.drag; if(!d || d.id !== e.pointerId) return; G.drag = null;
+  if(d.moved){ tryAim(G.aimPt.x, G.aimPt.y); return; }
+  const R0 = boardRect(V.foe), x = (d.sx - R0.l) / V.foe.s, y = (d.sy - R0.t) / V.foe.s, n = G.M.n; if(x < -0.5 || y < -0.5 || x > n + 0.5 || y > n + 0.5) return;
+  if(G.aimed && Math.hypot(x - G.aimPt.x, y - G.aimPt.y) < 0.6){ tryAim(G.aimPt.x, G.aimPt.y); return; }   // tap the aim again = throw
+  G.aimPt = clampAim(x, y); G.aimed = true; UISound.play('tap'); });
+cv.addEventListener('pointercancel', () => { if(G) G.drag = null; });
 addEventListener('touchstart', () => { if(!document.body.classList.contains('touchy')){ document.body.classList.add('touchy'); if(G) layout(); } }, {passive: true});
 if(window.matchMedia && matchMedia('(pointer: coarse)').matches) document.body.classList.add('touchy');
 function dressPads(puz){ $('btn-throw').classList.remove('pp-on'); $('btn-switch').classList.remove('pp-on'); if(!UI.pad) return;
@@ -578,7 +593,15 @@ if(window.ResizeObserver) new ResizeObserver(() => { if(G) layout(); }).observe(
 // (launch event) → look up after it → settle. The ball's landing is its own moment: 🎨 cheer (splat) / 🤦 oops (splash) / 🙈 duck (a rival splats
 // YOUR piece) — each with contact = the landing tick. Clock = G.t (stops with ⏸). Acts = AvatarActs 🎭 BLOCK `paintpult`.
 const PP_HAS = typeof Acting !== 'undefined' && typeof Acting.play === 'function';
-const PP_ACTS = {throw: GAME_ID + '.throw', cheer: GAME_ID + '.cheer', oops: GAME_ID + '.oops', duck: GAME_ID + '.duck'};
+const PP_ACTS = {throw: GAME_ID + '.throw', cheer: GAME_ID + '.cheer', oops: GAME_ID + '.oops', duck: GAME_ID + '.duck', place: GAME_ID + '.place', win: GAME_ID + '.win', lose: GAME_ID + '.lose'};
+// 🦀 rivals + 🦜 Splotch (PaintpultArt, pp-r3a): a reaction starts PPArt.pre() seconds early so its CONTACT lands on the engine moment (contactAt)
+const PP_ART = () => typeof PPArt !== 'undefined';
+function rivalAct(id, state, contactAt){ if(!G || !PP_ART() || !id || id === 'me') return; const at = contactAt === undefined ? G.t : contactAt;
+  G.riv[id] = {state, t0: at - PPArt.pre('rival', state)}; window.PP_LOG.push({kind: 'r:' + state, t: at}); }
+function parrotAct(state, contactAt, sayTxt){ if(!G || !PP_ART()) return; const at = contactAt === undefined ? G.t : contactAt;
+  G.par = {state, t0: at - PPArt.pre('parrot', state), say: sayTxt || ''}; window.PP_LOG.push({kind: 'p:' + state, t: at}); }
+function rivalState(id){ const SD = G.M && PPE.sideOf(G.M, id); if(SD && SD.out) return {state: 'out', t0: 0}; const R = G.riv[id];
+  return R && PP_ART() && !PPArt.done('rival', R.state, G.t, R.t0) ? R : {state: 'idle', t0: 0}; }
 window.PP_LOG = [];   // every act contact {kind, t} — tests compare it with the game moments (window.PP_MOMENTS)
 window.PP_MOMENTS = [];
 function actStart(A, kind, atT){
@@ -597,7 +620,8 @@ function newG(lvl, L, mode){
   const av = myAvatar();
   return {lvl, L, mode, phase: 'hide', t: 0, last: performance.now(), pz_: {}, paused: false, ended: false, done: false, help: helpOn(L), lvlHard: lvl >= 3,
     cursor: [Math.floor(L.n / 2), Math.floor(L.n / 2)], aimed: false, balls: [], fx: [], splats: {}, flash: [], busy: false, wait: 0, guideShown: !L.guided,
-    me: {key: 'me', who: {name: S.player, av}, act: null, paint: paintOf(av)}, arm: {}, duckT: -9, foeHop: -9, said: {}, tgt: 'bot', armed: null, armIx: -1, armDir: 'h', throwsMine: 0};
+    me: {key: 'me', who: {name: S.player, av}, act: null, paint: paintOf(av)}, arm: {}, duckT: -9, foeHop: -9, said: {}, tgt: 'bot', armed: null, armIx: -1, armDir: 'h', throwsMine: 0,
+    riv: {}, par: {state: 'idle', t0: 0, say: ''}, aimPt: null, drag: null, tick: null};
 }
 function startGame(lvl, from){
   if(!partReady(PICK.mode)) return partNeed(PICK.mode, () => startGame(lvl, from));
@@ -623,66 +647,92 @@ function startGame(lvl, from){
   G.last = performance.now(); rafId = requestAnimationFrame(loop);
 }
 const paintOfIdx = i => i === 0 ? G.me.paint : rivalOf(i > 0 && G.M ? G.M.sides[i].id : 'bot').paint;
-function shufflePieces(){ if(!G || G.phase !== 'hide') return; PPE.reshuffle(G.M, 'me', (Date.now() >>> 0) ^ Math.floor(Math.random() * 1e9)); UISound.play('pop'); G.flash.push({side: 'me', all: true, t: G.t}); }
+function shufflePieces(){ if(!G || G.phase !== 'hide') return; PPE.reshuffle(G.M, 'me', (Date.now() >>> 0) ^ Math.floor(Math.random() * 1e9)); UISound.play('pop'); G.flash.push({side: 'me', all: true, t: G.t}); moment('place', G.t); actNow(G.me, 'place'); }
 function startBattle(){
   if(!G || G.phase !== 'hide') return; G.phase = 'battle'; $('pp-hide').classList.add('hidden');
   G.tgt = G.M.foe.id; buildTabs(); layout(); peek('foe'); dockBalls(); G.wait = G.t + 0.8; saveWatch();
   const ffa = G.M.sides.length > 2;
-  UI.banner && UI.banner(G.L.guided ? '👆 Tap a square on Pinchy’s foggy island to throw paint!' : G.mode === 'salvo' ? '💥 Salvo! ' + G.M.left + ' throws this turn'
-    : ffa ? '👥 ' + G.M.sides.length + ' islands! Tap a tab to pick who to splat — last island standing wins' : G.mode === 'power' ? '🎇 Splat 3 in a row to earn a power ball!'
+  UI.banner && UI.banner(G.L.guided && !G.M.aim ? '👆 Tap a square on Pinchy’s foggy island to throw paint!' : G.mode === 'salvo' ? '💥 Salvo! ' + G.M.left + ' throws this turn'
+    : G.M.aim ? (G.lvlHard ? '🏹 Pull back + let go! 💨 The wind pushes your paintball — watch the flag' : '🏹 Pull back + let go — the dots show where it flies!')
+    : ffa ? '👥 ' + G.M.sides.length + ' islands! Each one wears its own colour — tap a tab to pick who to splat' : G.mode === 'power' ? '🎇 Splat 3 in a row to earn a power ball!'
     : G.lvl === 5 ? '💀 Pinchy throws first — good luck!' : '🎯 Find and paint Pinchy’s ' + G.M.foe.board.pieces.length + ' hidden pieces!', {icon: GAME_ICON});
 }
 function tryThrow(r, c){
   if(!G || G.pz || G.phase !== 'battle' || G.M.over || G.paused || G.busy || G.M.turn !== 'me') return;
+  if(G.M.aim){ const a = G.aimPt || {x: c + 0.5, y: r + 0.5}; return tryAim(a.x, a.y); }   // 🏹 Enter / 🎯 pad throw at the aim point
   const T = PPE.sideOf(G.M, G.tgt); if(!T || T.out){ UISound.play('error'); say('Pick an island that is still in!', 'small'); return; }
   const B = T.board, kind = G.armed;
   if(kind){ if(!PPE.powerArea(B, kind, r, c, G.armDir).length){ UISound.play('error'); say('Nothing left to paint there!', 'small'); return; } }
   else if(B.shot[r * G.M.n + c]){ UISound.play('error'); say(B.shot[r * G.M.n + c] === 3 ? 'The flare showed nothing there!' : 'Already painted there!', 'small'); return; }
   G.busy = true; G.aimed = false; G.guideShown = true;
-  const at = G.t + WIND_UP; actStart(G.me, 'throw', at);
+  const at = G.t + WIND_UP; actStart(G.me, 'throw', at); parrotAct('squawk', at, kind ? PPE.POWERS[kind].icon + ' ' + PPE.coord(r, c) : PPE.coord(r, c));
   G.pending = {who: 'me', r, c, tgt: G.tgt, kind, dir: G.armDir, launchAt: at};
   if(kind){ G.armed = null; G.armIx = -1; G.armDir = 'h'; G.ballGone = kind; }
 }
+// 🏹 Catapult Aim (pp-r3a): G.aimPt = a POINT on the island you aim at (x = column, y = row, in squares). Pull back from anywhere + let go = throw
+// (the aim moves the OTHER way from your finger, like a slingshot) · a tap = move the aim there, tap it again / 🎯 / Enter = throw · arrows = ½ square.
+function aimDefault(){ const n = G.M.n; G.aimPt = {x: n / 2, y: n / 2}; }
+function aimGain(){ return (G.M.n * 0.5) / Math.max(60, 0.3 * Math.min(V.w, V.h)); }
+function clampAim(x, y){ const n = G.M.n; return {x: ppClamp(x, -0.9, n + 0.9), y: ppClamp(y, -0.9, n + 0.9)}; }
+function boardPt(B, x, y){ const R0 = boardRect(B); return {x: R0.l + x * B.s, y: R0.t + y * B.s}; }
+function shownBoard(tgt){ return tgt === 'me' ? V.me : tgt === G.tgt ? V.foe : null; }
+function tryAim(x, y){
+  if(!G || G.pz || G.phase !== 'battle' || G.M.over || G.paused || G.busy || G.M.turn !== 'me') return;
+  const T = PPE.sideOf(G.M, G.tgt); if(!T || T.out){ UISound.play('error'); say('Pick an island that is still in!', 'small'); return; }
+  G.busy = true; G.aimed = false; G.guideShown = true; G.aimPt = clampAim(x, y);
+  const at = G.t + WIND_UP; actStart(G.me, 'throw', at); parrotAct('squawk', at, '🏹');
+  G.pending = {who: 'me', aim: true, ax: G.aimPt.x, ay: G.aimPt.y, tgt: G.tgt, launchAt: at};
+}
 function botTurn(){
   const M = G.M; if(!G || M.over || M.turn === 'me' || G.busy) return;
-  const a = PPE.botAct(M); if(!a) return; G.busy = true;
+  const a = M.aim ? PPE.botAim(M) : PPE.botAct(M); if(!a) return; G.busy = true;
   let wait = 0.55; if(V.upright && a.tgt === 'me' && V.camTo > 0.5){ peek('me'); wait += 0.35; }
-  G.pending = {who: M.turn, r: a.r, c: a.c, tgt: a.tgt, kind: a.kind, dir: a.dir, launchAt: G.t + wait}; G.foeHop = G.t;
+  G.pending = {who: M.turn, r: a.r, c: a.c, tgt: a.tgt, kind: a.kind, dir: a.dir, launchAt: G.t + wait, aim: !!M.aim, ax: a.x, ay: a.y}; G.foeHop = G.t;
+  rivalAct(M.turn, 'throw', G.pending.launchAt);
+  if(M.sides.length > 2) G.tick = {from: M.turn, to: a.tgt, t: G.t};   // 👥 who throws at who
   if(a.kind) say(rivalOf(M.turn).icon + ' ' + rivalOf(M.turn).name + ' throws a ' + PPE.POWERS[a.kind].icon + ' ' + PPE.POWERS[a.kind].name + '!', 'small');
 }
 function shownCell(tgt, r, c){ if(tgt === 'me') return cellCentre(V.me, r, c); return tgt === G.tgt ? cellCentre(V.foe, r, c) : null; }
 function launch(P){   // CONTACT of the lever → the ball leaves the catapult
   moment(P.who === 'me' ? 'throw' : 'botThrow', P.launchAt);   // the planned contact tick (the frame that reaches it fires both)
-  const src = catapultTip(P.who), dst = shownCell(P.tgt, P.r, P.c);
-  G.balls.push({who: P.who, tgt: P.tgt, r: P.r, c: P.c, kind: P.kind, dir: P.dir, t0: P.launchAt, land: P.launchAt + FLIGHT, from: src, to: dst || {x: V.w + 40, y: -40}, hidden: !dst,
+  const src = catapultTip(P.who); let dst = shownCell(P.tgt, P.r, P.c), LA = null;
+  if(P.aim){ LA = PPE.aimLand(G.M, P.tgt, P.ax, P.ay); const SB = shownBoard(P.tgt); dst = !SB || !LA ? null : LA.sea ? boardPt(SB, LA.x, LA.y) : cellCentre(SB, LA.r, LA.c); }
+  G.balls.push({who: P.who, tgt: P.tgt, r: P.r, c: P.c, kind: P.kind, dir: P.dir, aim: !!P.aim, ax: P.ax, ay: P.ay, t0: P.launchAt, land: P.launchAt + FLIGHT, from: src, to: dst || {x: V.w + 40, y: -40}, hidden: !dst,
     col: P.who === 'me' ? G.me.paint : rivalOf(P.who).paint});
   G.arm[P.who] = G.t; UISound.play('whoosh');
 }
 function landBall(b){
   const M = G.M; let outs = null, pw = null;
-  if(b.kind){ pw = PPE.throwPower(M, b.who, b.kind, b.r, b.c, {tgt: b.tgt, dir: b.dir}); if(pw) outs = pw.outs; }
-  if(!pw){ const s = PPE.shoot(M, b.who, b.r, b.c, b.tgt); if(s) outs = [{res: s.res, piece: s.piece, r: b.r, c: b.c}]; }
+  let sea = null;
+  if(b.aim){ const s = PPE.aimShot(M, b.who, b.ax, b.ay, b.tgt); if(s){ if(s.res === 'sea'){ outs = []; sea = s; } else { outs = [{res: s.res, piece: s.piece, r: s.r, c: s.c}]; b.r = s.r; b.c = s.c; } } }
+  else { if(b.kind){ pw = PPE.throwPower(M, b.who, b.kind, b.r, b.c, {tgt: b.tgt, dir: b.dir}); if(pw) outs = pw.outs; }
+    if(!pw){ const s = PPE.shoot(M, b.who, b.r, b.c, b.tgt); if(s) outs = [{res: s.res, piece: s.piece, r: b.r, c: b.c}]; } }
   if(!outs){ G.busy = false; return; }
   const T = PPE.sideOf(M, b.tgt), shown = b.tgt === 'me' ? V.me : b.tgt === G.tgt ? V.foe : null, anyHit = outs.some(o => o.res !== 'miss'), painted = outs.filter(o => o.res === 'painted');
   outs.forEach((o, k) => { const i = o.r * M.n + o.c; G.splats[b.tgt + ':' + i] = {col: b.col, hit: o.res !== 'miss', t: G.t + k * 0.07, seed: o.r * 31 + o.c * 7 + (b.who === 'me' ? 0 : 99)};
     if(shown){ const at = cellCentre(shown, o.r, o.c); if(o.res === 'miss') ripple(at.x, at.y, shown.s); else splash(at.x, at.y, shown.s, b.col); } });
+  if(sea && shown){ const at = boardPt(shown, sea.x, sea.y); ripple(at.x, at.y, shown.s); ripple(at.x, at.y, shown.s * 1.4); }
   if(pw && b.kind === 'flare' && shown){ const at = cellCentre(shown, b.r, b.c); G.fx.push({k: 'flare', x: at.x, y: at.y, s: shown.s, t: G.t, life: 1.1}); }
   if(pw && b.kind === 'rainbow' && shown) G.fx.push({k: 'rainbow', cells: pw.cells, B: shown, t: G.t, life: 1});
   UISound.play(painted.length ? 'success' : anyHit ? 'drop' : pw && b.kind === 'flare' ? 'pop' : 'bump');
-  const tag = PPE.coord(b.r, b.c);
+  const tag = sea ? '🌊' : PPE.coord(b.r, b.c);
   if(b.who === 'me'){
     G.throwsMine++;
     const good = anyHit || (pw && b.kind === 'flare' && pw.found > 0);
     moment(good ? 'cheer' : 'oops', G.t); actNow(G.me, good ? 'cheer' : 'oops');
-    if(pw && b.kind === 'flare') say(pw.found ? '🔦 ' + pw.found + ' hidden square' + (pw.found > 1 ? 's' : '') + ' spotted — they sparkle ✨' : '🔦 All clear around ' + tag, 'good');
+    rivalAct(b.tgt, painted.length ? 'shell' : anyHit ? 'duck' : 'snap'); parrotAct(good ? 'flap' : 'hide', G.t, painted.length ? '🎨!' : '');
+    if(sea) say('🌊 Sploosh — into the sea! ' + (G.lvlHard ? 'Watch the 💨 wind' : 'Pull a little less / more'), 'small');
+    else if(pw && b.kind === 'flare') say(pw.found ? '🔦 ' + pw.found + ' hidden square' + (pw.found > 1 ? 's' : '') + ' spotted — they sparkle ✨' : '🔦 All clear around ' + tag, 'good');
     else if(painted.length){ painted.forEach(o => G.flash.push({side: b.tgt, piece: o.piece.id, t: G.t})); const k0 = PPE.KINDS[painted[0].piece.k]; say(k0.icon + ' ' + k0.name + ' fully painted!', 'big'); }
     else if(pw) say(PPE.POWERS[b.kind].icon + ' ' + outs.filter(o => o.res !== 'miss').length + ' splat' + (outs.filter(o => o.res !== 'miss').length === 1 ? '' : 's') + '!', anyHit ? 'good' : 'small');
     else if(anyHit){ const st = M.me.streak; say(st >= 3 ? '🔥 ' + st + ' splats in a row!' : ['Splat!', 'Got one!', 'Paint hit!'][Math.floor(Math.random() * 3)] + ' ' + tag, 'good'); }
     else if(Math.random() < 0.35) say('Sploosh — water at ' + tag, 'small');
   } else if(b.tgt === 'me'){
     moment(anyHit ? 'duck' : 'botMiss', G.t);
+    if(anyHit){ rivalAct(b.who, 'snap'); parrotAct('hide'); }
     if(anyHit){ actNow(G.me, 'duck'); G.duckT = G.t; painted.forEach(o => { G.flash.push({side: 'me', piece: o.piece.id, t: G.t}); say('Oh no — ' + rivalOf(b.who).name + ' painted your ' + PPE.KINDS[o.piece.k].name + '!', 'good'); }); }
-  } else { moment('botOther', G.t); if(painted.length) say(rivalOf(b.who).icon + ' painted ' + rivalOf(b.tgt).icon + '’s ' + PPE.KINDS[painted[0].piece.k].name + '!', 'small'); }
+  } else { moment('botOther', G.t); if(painted.length) rivalAct(b.tgt, 'shell'); else if(anyHit) rivalAct(b.tgt, 'duck');
+    if(painted.length) say(rivalOf(b.who).icon + ' painted ' + rivalOf(b.tgt).icon + '’s ' + PPE.KINDS[painted[0].piece.k].name + '!', 'small'); }
   PPE.takeEvents(M).forEach(e => {
     if(e.type === 'turn') G.turnSwap = G.t;
     if(e.type === 'earn' && e.who === 'me'){ const P = PPE.POWERS[e.ball]; say('🎇 Power ball! ' + P.icon + ' ' + P.name, 'big'); UISound.play('success'); }
@@ -690,7 +740,7 @@ function landBall(b){
       if(G.tgt === e.who){ const nx = PPE.others(M, 'me')[0]; if(nx) G.tgt = nx.id; } buildTabs(); }
   });
   G.busy = false; dockBalls(); tabsMark(); keepNow(false);
-  if(M.over){ G.endAt = G.t + 1.3; if(M.winner === 'me') setTimeout(() => { if(G && !G.ended) actStart(G.me, 'cheer', G.t + 0.1); }, 300); return; }
+  if(M.over){ G.endAt = G.t + 1.3; G.endActAt = G.t + 0.5; return; }   // 🚩 / 😞 on the GAME clock (step() plays it 0.5 s after the last landing)
   if(M.turn !== 'me'){ G.wait = G.t + (G.turnSwap === G.t ? 0.9 : 0.5); }
   else if(G.turnSwap === G.t){ if(V.upright) setTimeout(() => { if(G && G.M && G.M.turn === 'me') peek('foe'); }, 500); if(G.mode === 'salvo') say('💥 ' + M.left + ' throws for you!', 'small'); }
 }
@@ -707,7 +757,9 @@ function step(){
   if(G.phase === 'battle' && !M.over && M.turn !== 'me' && !G.busy && G.t >= G.wait) botTurn();
   if(G.phase === 'battle' && !M.over && M.turn === 'me' && !G.busy && window.PP_AUTO && G.t >= (G.autoAt || 0)){
     if(PPE.sideOf(M, G.tgt).out){ const nx = PPE.others(M, 'me')[0]; if(nx) G.tgt = nx.id; }
-    const p = PPE.autoPick(M, 'me', G.tgt); G.autoAt = G.t + 0.05; if(p){ if(M.me.balls.length && !G.armed){ G.armed = M.me.balls[0]; G.armIx = 0; } tryThrow(p[0], p[1]); } }
+    const p = PPE.autoPick(M, 'me', G.tgt); G.autoAt = G.t + 0.05; if(p){ if(M.aim){ tryAim(p[1] + 0.5, p[0] + 0.5); return; } if(M.me.balls.length && !G.armed){ G.armed = M.me.balls[0]; G.armIx = 0; } tryThrow(p[0], p[1]); } }
+  if(G.endActAt && G.t >= G.endActAt){ const W = M.winner, at = G.endActAt; G.endActAt = 0; moment(W === 'me' ? 'win' : 'lose', at); actStart(G.me, W === 'me' ? 'win' : 'lose', at);
+    if(W === 'me') parrotAct('cheer', at); else { rivalAct(W, 'dance', at); parrotAct('hide', at); } }
   actTick(G.me);
   hud(); moodTick();
   if(M.over && !G.ended && G.t >= (G.endAt || 0) && !G.busy){ G.ended = true; finishGame(); }
@@ -772,6 +824,8 @@ function drawIsland(id){
   const foe = id !== 'me'; if(foe && id !== G.tgt) return; const B = foe ? V.foe : V.me, R0 = boardRect(B); if(R0.r < -20 || R0.l > V.w + 20) return;
   const M = G.M, SD = PPE.sideOf(M, id), board = SD.board, n = M.n, s = B.s;
   islandBase(B, foe, board.land);
+  if(foe && M.sides.length > 2){ const RV = rivalOf(id); g.save(); g.strokeStyle = RV.paint; g.globalAlpha = 0.85; g.lineWidth = Math.max(3, s * 0.16); g.setLineDash([s * 0.5, s * 0.22]);
+    g.beginPath(); roundRect(R0.l - s * 0.2, R0.t - s * 0.2, n * s + s * 0.4, n * s + s * 0.4, s * 0.5); g.stroke(); g.restore(); }   // 👥 his island wears his paint colour
   // pieces: yours always (you hid them) · theirs only once FULLY painted (or at the end / when the island is out)
   board.pieces.forEach(p => { if(!foe || p.painted || M.over || SD.out) drawPiece(B, p, foe && !p.painted ? 0.55 : 1, false); });
   // splashes + splats (+ 🔦 clear squares and sparkles)
@@ -796,14 +850,14 @@ function drawIsland(id){
     if(G.help && !G.armed) PPE.glow(M, 'me', id).forEach(([r, c]) => { g.fillStyle = 'rgba(255,230,90,' + (0.28 + 0.2 * Math.sin(G.t * 6)) + ')'; g.fillRect(R0.l + c * s + 2, R0.t + r * s + 2, s - 4, s - 4); });
     const [r, c] = G.cursor;
     if(G.armed && (G.aimed || G.lvlHard || V.hover)){ PPE.powerArea(board, G.armed, r, c, G.armDir).forEach(([y, x]) => { g.fillStyle = 'rgba(255,120,220,' + (0.25 + 0.15 * Math.sin(G.t * 7)) + ')'; g.fillRect(R0.l + x * s + 2, R0.t + y * s + 2, s - 4, s - 4); }); }
-    if(G.aimed || G.lvlHard){ g.strokeStyle = '#FFD447'; g.lineWidth = Math.max(2, s * 0.09); g.strokeRect(R0.l + c * s + 2, R0.t + r * s + 2, s - 4, s - 4);
+    if(!M.aim && (G.aimed || G.lvlHard)){ g.strokeStyle = '#FFD447'; g.lineWidth = Math.max(2, s * 0.09); g.strokeRect(R0.l + c * s + 2, R0.t + r * s + 2, s - 4, s - 4);
       if(G.aimed){ g.globalAlpha = 0.45; blob(R0.l + (c + 0.5) * s, R0.t + (r + 0.5) * s, s * 0.3, 5, G.me.paint); g.globalAlpha = 1; } }
   }
   // island name tag (wide screens; upright phones have the 🏝️ / 🌫️ tabs) — emoji through emo() (🐢 emoji lag rule), words with fillText
-  if(!V.upright){ const fs = Math.max(11, Math.round(Math.min(17, s * 0.4))); g.font = '700 ' + fs + 'px Fredoka, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
-    const R = rivalOf(id), tag = foe ? R.name + '’s island' + (SD.out ? ' · out' : '') : 'Your island · ' + (G.leftTxt || ''), tw = g.measureText(tag).width + fs * 1.6 + 16, tx = (R0.l + R0.r) / 2 - tw / 2, ty = R0.b + s * 0.62;
-    g.fillStyle = 'rgba(15,46,74,.6)'; g.beginPath(); roundRect(tx, ty - fs * 0.8, tw, fs * 1.6, fs * 0.6); g.fill();
-    if(typeof emo === 'function') emo(g, foe ? (M.sides.length > 2 ? R.icon : '☁️') : '🏝️', tx + 8 + fs * 0.6, ty, fs + 2); g.fillStyle = '#fff'; g.fillText(tag, tx + 12 + fs * 1.3, ty + 1); }
+  if(!V.upright || (foe && M.sides.length > 2)){ const fs = Math.max(11, Math.round(Math.min(17, s * 0.4))); g.font = '700 ' + fs + 'px Fredoka, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    const R = rivalOf(id), ffaT = foe && M.sides.length > 2, tag = foe ? (ffaT && !SD.out ? 'Aiming at ' + R.name : R.name + '’s island') + (SD.out ? ' · out' : '') : 'Your island · ' + (G.leftTxt || ''), tw = g.measureText(tag).width + fs * 1.6 + 16, tx = (R0.l + R0.r) / 2 - tw / 2, ty = R0.b + s * 0.62;
+    g.fillStyle = ffaT ? R.paint : 'rgba(15,46,74,.6)'; g.beginPath(); roundRect(tx, ty - fs * 0.8, tw, fs * 1.6, fs * 0.6); g.fill();
+    if(typeof emo === 'function') emo(g, foe ? (M.sides.length > 2 ? (SD.out ? R.icon : '🎯') : '☁️') : '🏝️', tx + 8 + fs * 0.6, ty, fs + 2); g.fillStyle = '#fff'; g.fillText(tag, tx + 12 + fs * 1.3, ty + 1); }
 }
 function pinchyAt(){   // 🦀 the rival you aim at + his catapult: under the bottom-left corner of his island on wide screens (clear of the 🌸 ring), beside it on phones
   const RF = boardRect(V.foe), ps = Math.max(26, Math.min(60, V.foe.s * 1.1));
@@ -837,10 +891,39 @@ function sky(){ let gr = g.createLinearGradient(0, 0, 0, V.h); gr.addColorStop(0
   g.fillStyle = 'rgba(255,255,255,.7)'; for(let i = 0; i < 6; i++){ const cx = ((i * 0.23 + G.t * 0.012) % 1.2 - 0.1) * V.w + camX() * 0.25 % V.w, cy = V.h * (0.35 + 0.1 * (i % 3)); g.beginPath(); g.arc(cx, cy, 26, 0, 7); g.arc(cx + 24, cy + 6, 20, 0, 7); g.arc(cx - 22, cy + 8, 18, 0, 7); g.fill(); } }
 function drawCrew(){   // you + your catapult (bottom-left on phones, under your island on wide screens) + 🦜 Splotch
   const C = V.crew; if(!C) return; if(!G.pz) drawCatapult(C.x + C.h * 0.62, C.feet, C.h * 0.8, G.arm.me, false, 'me');
-  if(typeof emo === 'function') emo(g, '🦜', C.x + C.h * (G.pz ? 0.5 : 0.62), C.feet - C.h * (G.pz ? 1.12 : 0.98) + Math.sin(G.t * 3) * 2, Math.round(C.h * 0.26));
+  const px0 = C.x + C.h * (G.pz ? 0.5 : 0.62), py0 = C.feet - C.h * (G.pz ? 1.12 : 0.98) + C.h * 0.14, Pq = G.par || {state: 'idle'}, pst = PP_ART() && Pq.state !== 'idle' && !PPArt.done('parrot', Pq.state, G.t, Pq.t0) ? Pq.state : 'idle';
+  if(PP_ART()) PPArt.parrot(g, px0, py0, C.h * 0.32, {t: G.t, state: pst, t0: Pq.t0, say: Pq.say, hat: G.me.paint});
+  else if(typeof emo === 'function') emo(g, '🦜', px0, py0 - C.h * 0.14, Math.round(C.h * 0.26));
   const k = C.h / 85, F = G.me.act && G.me.act.run.last;
   g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(C.x, C.feet - 1, C.h * 0.22, C.h * 0.05, 0, 0, 7); g.fill();
   try { if(F && !F.done) Acting.draw(g, G.me.who, C.x, C.feet, k, F, {t: G.t, keep: true}); else drawAvatar(g, G.me.who, C.x, C.feet, k, {t: G.t}); } catch(e){ try { drawAvatar(g, G.me.who, C.x, C.feet, k, {t: G.t}); } catch(e2){} }
+}
+// 🏹 the aim guide: a dotted arc from your catapult to the aim point — 🌱 🐣 the whole arc + a ring on the square · 🔦 80 % + a faint ring ·
+// ⚡ and up only the first half of the arc (read the 💨 flag!) · while you pull: the rubber band stretches back from the catapult
+function drawAimGuide(){
+  if(!G.M.aim || G.phase !== 'battle' || G.M.over) return; drawWind();
+  if(G.M.turn !== 'me' || G.busy || V.camTo < 0.5 || V.cam < 0.5) return; if(!G.aimPt) aimDefault();
+  const B = V.foe, s = B.s, to = boardPt(B, G.aimPt.x, G.aimPt.y), fr = catapultTip('me'), lv = G.lvl, frac = lv <= 1 ? 1 : lv === 2 ? 0.8 : 0.55;
+  const top = Math.min(fr.y, to.y) - Math.max(60, Math.abs(to.x - fr.x) * 0.35) - (V.upright ? 40 : 0), N = 16;
+  for(let i = 1; i <= N; i++){ const q = i / N * frac, x = fr.x + (to.x - fr.x) * q, y = (1 - q) * (1 - q) * fr.y + 2 * (1 - q) * q * top + q * q * to.y;
+    g.fillStyle = G.me.paint; g.globalAlpha = 0.85 - (i / N) * 0.35; g.beginPath(); g.arc(x, y, Math.max(2.5, s * 0.08), 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+  if(lv <= 2){ const n = G.M.n, c = Math.floor(G.aimPt.x), r = Math.floor(G.aimPt.y), R0 = boardRect(B);
+    if(lv <= 1 && c >= 0 && r >= 0 && c < n && r < n){ g.fillStyle = 'rgba(255,230,90,' + (0.3 + 0.15 * Math.sin(G.t * 6)) + ')'; g.fillRect(R0.l + c * s + 2, R0.t + r * s + 2, s - 4, s - 4); }
+    g.strokeStyle = lv <= 1 ? '#FFD447' : 'rgba(255,212,71,.5)'; g.lineWidth = Math.max(2, s * 0.08); g.beginPath(); g.arc(to.x, to.y, s * 0.42, 0, 7); g.stroke();
+    g.beginPath(); g.moveTo(to.x - s * 0.18, to.y); g.lineTo(to.x + s * 0.18, to.y); g.moveTo(to.x, to.y - s * 0.18); g.lineTo(to.x, to.y + s * 0.18); g.stroke(); }
+  const d = G.drag; if(d && d.moved){ const dx = d.x - d.sx, dy = d.y - d.sy, L = Math.hypot(dx, dy), k = Math.min(1, 70 / Math.max(1, L)), ex = fr.x + dx * k * 0.6, ey = fr.y + dy * k * 0.6;
+    g.strokeStyle = '#7A5230'; g.lineWidth = 3; g.beginPath(); g.moveTo(fr.x - 8, fr.y); g.lineTo(ex, ey); g.lineTo(fr.x + 8, fr.y); g.stroke();
+    g.fillStyle = G.me.paint; g.beginPath(); g.arc(ex, ey, Math.max(5, s * 0.22), 0, 7); g.fill(); }
+}
+function drawWind(){   // 💨 the flag: which way + how strong (⚡ Hard and up) — beside their island on wide screens, under it on phones
+  const w = G.M.wind; if(!w || (!w.x && !w.y) || V.camTo < 0.5) return; const B = V.foe, s = B.s, R0 = boardRect(B), m = Math.hypot(w.x, w.y);
+  const wide = V.w - R0.r > 100, cx = wide ? R0.r + 52 : R0.r - 50, cy = wide ? R0.t + 26 : R0.t - s * 0.62 - 22;   // phones: above the island's top-right corner
+  const word = m < 0.6 ? 'Breezy' : m < 1 ? 'Windy' : 'Stormy';
+  g.fillStyle = 'rgba(15,46,74,.72)'; g.beginPath(); roundRect(cx - 46, cy - 16, 92, 32, 14); g.fill();
+  g.save(); g.translate(cx - 18, cy); g.rotate(Math.atan2(w.y, w.x)); const L = 8 + m * 10; g.strokeStyle = '#9BD7FF'; g.lineWidth = 3; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-L, 0); g.lineTo(L, 0); g.moveTo(L - 6, -5); g.lineTo(L, 0); g.lineTo(L - 6, 5); g.stroke(); g.restore();
+  g.font = '700 12px Fredoka, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(word, cx + 2, cy + 1);
 }
 function drawFx(){
   G.fx = G.fx.filter(f => G.t - f.t < f.life + 0.3); G.fx.forEach(f => { const a = (G.t - f.t) / f.life; if(a < 0 || a > 1) return;
@@ -858,7 +941,10 @@ function draw(){
   const RF = boardRect(V.foe), P0 = pinchyAt(), ps = P0.ps, RV = rivalOf(G.tgt);
   if(RF.r > -40 && RF.l < V.w + 40){ const hop = G.t - G.foeHop < 0.5 && G.M.turn === G.tgt ? Math.sin((G.t - G.foeHop) / 0.5 * Math.PI) * ps * 0.4 : Math.abs(Math.sin(G.t * 2)) * ps * 0.06;
     if(!V.upright) drawCatapult(P0.cx, P0.feet, ps * 1.3, G.arm[G.tgt], true, G.tgt);
-    if(typeof emo === 'function') emo(g, PPE.sideOf(G.M, G.tgt).out ? '🏳️' : RV.icon, P0.x, P0.feet - ps * 0.5 - hop, Math.round(ps)); }
+    const RS = rivalState(G.tgt);
+    if(PP_ART()) PPArt.rival(g, G.tgt, P0.x, P0.feet, ps * 1.15, {t: G.t, state: RS.state, t0: RS.t0, col: RV.paint, flip: true});
+    else if(typeof emo === 'function') emo(g, PPE.sideOf(G.M, G.tgt).out ? '🏳️' : RV.icon, P0.x, P0.feet - ps * 0.5 - hop, Math.round(ps)); }
+  drawAimGuide();
   drawCrew();
   G.balls.forEach(drawBall); drawFx();
   // whose turn (emoji through emo(), words with fillText)
@@ -866,6 +952,11 @@ function draw(){
     g.font = '700 15px Fredoka, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; const tw = g.measureText(txt).width + 46, pr = pillAt(), tx = pr.x - tw / 2, ty = pr.y;
     g.fillStyle = mine ? 'rgba(245,183,49,.95)' : 'rgba(255,90,95,.92)'; g.beginPath(); roundRect(tx, ty - 12, tw, 24, 12); g.fill();
     if(typeof emo === 'function') emo(g, mine ? (G.armed ? PPE.POWERS[G.armed].icon : '🎯') : R.icon, tx + 16, ty, 16); g.fillStyle = mine ? '#3A2400' : '#fff'; g.fillText(txt, tx + 30, ty + 1); }
+  // 👥 who throws at who (rivals squabble too) — the thrower's colour, 1.6 s
+  if(G.tick && G.t - G.tick.t < 1.6 && G.M.sides.length > 2){ const A = rivalOf(G.tick.from), Bt = G.tick.to === 'me' ? null : rivalOf(G.tick.to), txt = A.name + ' → ' + (Bt ? Bt.name : 'YOU!'), pr = pillAt();
+    g.font = '700 13px Fredoka, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; const tw = g.measureText(txt).width + 58, tx = pr.x - tw / 2, ty = pr.y + 28;
+    g.globalAlpha = Math.min(1, (1.6 - (G.t - G.tick.t)) * 3); g.fillStyle = A.paint; g.beginPath(); roundRect(tx, ty - 11, tw, 22, 11); g.fill();
+    if(typeof emo === 'function'){ emo(g, A.icon, tx + 13, ty, 14); emo(g, Bt ? Bt.icon : '🏝️', tx + tw - 13, ty, 14); } g.fillStyle = '#fff'; g.fillText(txt, tx + 26, ty + 1); g.globalAlpha = 1; }
   // 👆 🌱 Basic guide: before the first throw a hand points at a square to try
   if(G.phase === 'battle' && !G.guideShown && G.M.turn === 'me' && V.camTo >= 0.5){ if(!G.guideCell){ const P1 = PPE.sideOf(G.M, G.tgt).board.pieces[0].cells[0]; G.guideCell = P1; }
     const at = cellCentre(V.foe, G.guideCell[0], G.guideCell[1]), s = V.foe.s; g.fillStyle = 'rgba(255,230,90,' + (0.35 + 0.25 * Math.sin(G.t * 6)) + ')'; g.beginPath(); g.arc(at.x, at.y, s * 0.55, 0, 7); g.fill();
@@ -934,11 +1025,11 @@ function puzzleTap(r, c){
   if(P.sol[i]){
     pz.mark[i] = 1; G.splats['pz:' + i] = {col: G.me.paint, hit: true, t: G.t, seed: i * 13 + 5}; splash(at.x, at.y, s, G.me.paint); UISound.play('drop');
     const p = P.pieces.find(q => q.cells.includes(i));
-    if(p && pzPieceDone(pz, p)){ G.flash.push({side: 'pz', cells: p.cells, t: G.t}); UISound.play('success'); moment('cheer', G.t); actNow(G.me, 'cheer'); say(PPE.KINDS[p.k].icon + ' ' + PPE.KINDS[p.k].name + ' found!', 'big'); }
+    if(p && pzPieceDone(pz, p)){ G.flash.push({side: 'pz', cells: p.cells, t: G.t}); UISound.play('success'); moment('cheer', G.t); actNow(G.me, 'cheer'); parrotAct('flap'); say(PPE.KINDS[p.k].icon + ' ' + PPE.KINDS[p.k].name + ' found!', 'big'); }
     autoWater();
-    if(pzFound(pz) >= pz.total){ pz.done = true; pz.won = true; G.endAt = G.t + 1.2; setTimeout(() => { if(G && G.pz && !G.ended) actStart(G.me, 'cheer', G.t + 0.1); }, 300); }
+    if(pzFound(pz) >= pz.total){ pz.done = true; pz.won = true; G.endAt = G.t + 1.2; setTimeout(() => { if(G && G.pz && !G.ended){ actStart(G.me, 'win', G.t + 0.1); parrotAct('cheer', G.t + 0.1); } }, 300); }
   } else {
-    pz.mark[i] = 3; pz.mistakes++; ripple(at.x, at.y, s); UISound.play('bump'); moment('oops', G.t); actNow(G.me, 'oops');
+    pz.mark[i] = 3; pz.mistakes++; ripple(at.x, at.y, s); UISound.play('bump'); moment('oops', G.t); actNow(G.me, 'oops'); parrotAct('hide');
     say(pz.lives ? '💦 Water! ' + Math.max(0, pz.lives - pz.mistakes) + ' ❤️ left' : '💦 Water there — check the numbers', 'small');
     if(pz.lives && pz.mistakes >= pz.lives){ pz.done = true; pz.won = false; G.endAt = G.t + 1.2; }
   }
@@ -1246,6 +1337,7 @@ boot();
 })();
 </script>
 <script src="inc/PaintpultEngine.js"></script>
+<script src="inc/PaintpultArt.js"></script>
 </body>
 </html>
-<!-- (paintpult-r0+pp-r1) END OF Paintpult.html -->
+<!-- (paintpult-r0+pp-r1+pp-r3a) END OF Paintpult.html -->
