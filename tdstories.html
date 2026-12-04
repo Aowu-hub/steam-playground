@@ -360,7 +360,7 @@ const TD_MID = 8;   // 📏 s-td: the island centre in world units — 🐉 TD.C
 const SHELF = [
   {id: 'draprincess', title: 'Dra-Princess Diary', icon: '🐉👑', sub: 'A princess, a dragon and far too many suitors', b1: '#FF5C9A', b2: '#7B4FE0'},
   {id: 'farmer', title: 'Farmer Delusion', icon: '👨‍🌾🍄', sub: 'Trick the money collector with a mushroom maze', b1: '#7CC25A', b2: '#C27A2E'},   // 👨‍🌾 fd-1: open
-  {id: 'coral', title: 'Coral Keeper', icon: '🐙🪸', sub: 'A little octopus guards the last reef', b1: '#2EC4E6', b2: '#2F5BD8', soon: true},
+  {id: 'coral', title: 'Coral Keeper', icon: '🐙🪸', sub: 'A little octopus guards the last reef', b1: '#2EC4E6', b2: '#2F5BD8'},   // 🐙 cp-1a: open (ch 1)
   {id: 'night', title: 'Night Market Guardian', icon: '🐱🏮', sub: 'A street cat vs. hungry snack ghosts', b1: '#FF9F43', b2: '#5B2A86', soon: true},
 ];
 const DIARY = {
@@ -406,7 +406,7 @@ let G = null, lockHandle = null, raf = 0, last = 0, FT = [], BG = null, VIEW = {
 function myAvatar(name){ const a = S.avatars[name || S.player]; return a ? fixAv(a) : defaultAvatar(name || S.player || 'reader'); }
 function saveRow(name, book){ try{ return JSON.parse(S.settings['SkillTree_td-' + (book || S.book) + '_' + (name || S.player)] || '{}') || {}; }catch(e){ return {}; } }   // fd-1: per book
 function chaptersDone(name, book){ const r = saveRow(name, book), p = progressOf(name || S.player, book); return Math.max(Number(r.ch) || 0, 0) || (p.unlocked > 0 && !r.ch ? 1 : 0); }
-function progMap(book){ return (book || S.book) === 'farmer' ? (S.progressFarmer || (S.progressFarmer = {})) : S.progress; }   // 👨‍🌾 fd-1: each book has its own board
+function progMap(book){ const b = book || S.book; return b === 'farmer' ? (S.progressFarmer || (S.progressFarmer = {})) : b === 'coral' ? (S.progressCoral || (S.progressCoral = {})) : S.progress; }   // 🐙 cp-1a: book 3's own board   // 👨‍🌾 fd-1: each book has its own board
 function progressOf(name, book){ return progMap(book)[name] || {unlocked: 0, tokens: [], best: []}; }
 function canPlay(i){ const p = progressOf(S.player); if(i === 5) return p.unlocked >= 5; if(i === 4) return p.unlocked >= 4; return i <= Math.max(p.unlocked, AGE_START[S.age] || 0); }
 function sessionQuery(){ let q = ''; if(S.player || CURRENT_PLAYER) q += '&player=' + encodeURIComponent(S.player || CURRENT_PLAYER); if(SESSION_START) q += '&sessionStart=' + SESSION_START; if(DURATION_MIN) q += '&durationMin=' + DURATION_MIN; return q; }
@@ -434,7 +434,7 @@ function choosePlayer(name){
   $('who-name').textContent = name;
   try{ autoOn = localStorage.getItem('sp_td_auto:' + name) === '1'; }catch(e){}
   const id = UI.modeLink ? UI.modeLink(MODE_LINK) : '';
-  if(id === 'draprincess' || id === 'farmer') openBook(id); else openShelf();
+  if(id === 'draprincess' || id === 'farmer' || id === 'coral') openBook(id); else openShelf();
 }
 function changePlayer(){ renderPlayers(); showScreen('player'); }
 function openShelf(){
@@ -456,7 +456,7 @@ function lastBar(book){ const r = saveRow(null, book); if(!r.last) return []; re
    Test Harness/parts/build_parts.py from parts/TDStories/<book>.js — edit those. A book opens once its file is in (GameParts.need + the 🏰 loader);
    📲 offline app + tests: both books inline (Code.gs INCLUDE_ALSO_ TDStoriesParts) → there at once. The shelf, menus and shared play stay HERE. */
 const TD_BOOK_FILE = id => 'TDBook_' + (id === 'farmer' ? 'farmer' : 'dragon');
-const TD_BOOK_FILES = id => id === 'farmer' ? ['TDBook_farmer', 'TDBook_farmer2'] : [TD_BOOK_FILE(id)];   // 🎃 fd-3c: book 2 = its engine + farm page AND the 🎃 chapter · moves · scenes (born split)
+const TD_BOOK_FILES = id => id === 'farmer' ? ['TDBook_farmer', 'TDBook_farmer2'] : id === 'coral' ? ['TDBook_farmer', 'TDBook_farmer2', 'TDBook_coral'] : [TD_BOOK_FILE(id)];   // 🐙 cp-1a: book 3 runs on book 2's engine + page (born split: TDBook_coral)   // 🎃 fd-3c: book 2 = its engine + farm page AND the 🎃 chapter · moves · scenes (born split)
 function tdBookHas(id){ return typeof GameParts !== 'undefined' && TD_BOOK_FILES(id).every(f => GameParts.has(f)); }
 function tdBookLevels(){ LEVELS = typeof TD !== 'undefined' ? TD.LEVELS : typeof FD !== 'undefined' ? FD.LEVELS : LEVELS; }   // both tables share name · emoji · guide · hardcore · mult
 function tdBookNeed(id, go){
@@ -467,7 +467,7 @@ function tdBookNeed(id, go){
 // 🖼️ a shelf cover: drawn live when the book's file is in (and kept as a small picture for next time), else the picture kept from last time, else the big icon.
 //    Kept per book for the LAST player on this device (WebP keeps the see-through sky; a browser without WebP gives PNG) — so it never fills the device's storage.
 function tdCover(cv, b, row){ const key = 'sp_td_cov:' + b.id;
-  if(tdBookHas(b.id)){ (b.id === 'farmer' ? fdCover : scCover)(cv, row); try{ localStorage.setItem(key, JSON.stringify({who: S.player, url: cv.toDataURL('image/webp', 0.85)})); }catch(e){} return; }
+  if(tdBookHas(b.id)){ (b.id === 'coral' ? CPG.cover : b.id === 'farmer' ? fdCover : scCover)(cv, row); try{ localStorage.setItem(key, JSON.stringify({who: S.player, url: cv.toDataURL('image/webp', 0.85)})); }catch(e){} return; }
   let kept = null; try{ kept = JSON.parse(localStorage.getItem(key) || 'null'); }catch(e){}
   if(!kept || kept.who !== S.player || !kept.url) throw new Error('no cover picture yet');   // → the book's big icon (the caller's catch)
   const im = new Image(); im.onload = () => { try{ const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height); }catch(e){} }; im.src = kept.url; }
@@ -498,13 +498,14 @@ function openBook(id){
   showScreen('levels');
 }
 function bestHtml(p, i){ const b = (p.best || [])[i]; if(!b || !b.score) return '<div class="best" style="opacity:.6">No score yet</div>'; return '<div class="best">🏆 ' + Number(b.score).toLocaleString() + ' ' + '⭐'.repeat(b.stars || 0) + '</div>'; }
+const CORAL_BLURB = ['Slow bots, the best rock glows', 'Three cards to pick from', 'The trash-bots learn tricks too', 'Tough grime, quick fins', 'A whole junk fleet', '5 fish, no hints, ×3 points'];   // 🐙 cp-1a
 function renderLevels(){
   const box = $('level-list'); box.innerHTML = ''; const p = progressOf(S.player), rec = AGE_START[S.age];
   LEVELS.forEach((L, i) => {
     const open = canPlay(i), done = p.unlocked > i, b = document.createElement('button');
     b.className = 'lvl' + (open ? '' : ' locked') + (i === rec && open ? ' recommended' : '') + (L.hardcore ? ' hardcore' : ''); b.dataset.lvl = i; b.setAttribute('data-sound', open ? 'pop' : 'none');
     b.innerHTML = '<span class="num">' + (i + 1) + '</span>' + (done ? '<span class="badge">🏅</span>' : open ? '' : '<span class="badge">🔒</span>') +
-      '<div class="big">' + L.emoji + '</div><div class="nm">' + L.name + '</div><div class="hp">' + (S.book === 'farmer' ? '🎃 ' + FD.LEVELS[i].hearts + ' · 🌰 ' + FD.LEVELS[i].seeds + ' seeds' : '❤️ ' + L.hearts + ' · 🃏 ' + L.cards + ' cards') + '</div><div class="sub">' + (L.hardcore && !open ? 'Beat Extreme to open 💀 Hardcore' : S.book === 'farmer' ? FD.LEVELS[i].blurb : L.blurb) + '</div>' + bestHtml(p, i);
+      '<div class="big">' + L.emoji + '</div><div class="nm">' + L.name + '</div><div class="hp">' + (S.book === 'coral' ? '🐠 ' + FD.LEVELS[i].hearts + ' fish · 🫧 ' + FD.LEVELS[i].seeds + ' pearls' : S.book === 'farmer' ? '🎃 ' + FD.LEVELS[i].hearts + ' · 🌰 ' + FD.LEVELS[i].seeds + ' seeds' : '❤️ ' + L.hearts + ' · 🃏 ' + L.cards + ' cards') + '</div><div class="sub">' + (L.hardcore && !open ? 'Beat Extreme to open 💀 Hardcore' : S.book === 'coral' ? CORAL_BLURB[i] : S.book === 'farmer' ? FD.LEVELS[i].blurb : L.blurb) + '</div>' + bestHtml(p, i);
     b.onclick = () => { if(!open){ UISound.play('error'); UI.toast(i === 5 ? 'Beat Extreme to open 💀 Hardcore!' : i === 4 ? 'Win on Hard to unlock Extreme!' : 'Win the level before to unlock it'); return; } S.level = i; openDiary(S.chapter, i, 'intro'); };
     box.appendChild(b);
   });
@@ -562,6 +563,7 @@ function scSky(g, W, H, top, bot, night, t){
 // 📔 the diary picture (840 × 300): replaces the old ride-on dragon + plain-dress princess
 function drawDiaryPicture(cv, ch, when){
   if(S.book === 'farmer') return fdDiaryPic(cv, ch, when);   // 👨‍🌾 fd-1
+  if(S.book === 'coral') return CPG.diaryPic(cv, ch, when);   // 🐙 cp-1a
   const g = cv.getContext('2d'), W = cv.width, H = cv.height, t = performance.now() / 1000, jail = ch === 'jail', key = jail ? 'jail' : when === 'ending' ? 'ending' : ch;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
   const sk = DIARY_SKY[jail && when === 'outro' ? 6 : key] || DIARY_SKY[1];
@@ -628,7 +630,7 @@ function drawDiaryPicture(cv, ch, when){
 /* 🎬 TD SCENES (td-scenes) END */
 /* ================= 🎮 PLAY ================= */
 function startGame(ch, lvl, opt){
-  if(S.book === 'farmer') return fdStart(ch, lvl, opt); fdLeave();   // 👨‍🌾 fd-1
+  if(S.book === 'farmer' || S.book === 'coral') return fdStart(ch, lvl, Object.assign({book: S.book}, opt)); fdLeave();   // 👨‍🌾 fd-1 · 🐙 cp-1a: book 3 on the same page
   opt = opt || {}; S.chapter = ch; S.level = lvl; stopLoop(); hideResult(); S.jail = opt.jail ? {ch, lvl} : null;
   G = TD.newMatch({book: S.book, chapter: ch, level: lvl, auto: autoOn, jail: !!opt.jail, bonusHearts: opt.bonus || 0});
   FDR.spin = null; fdSetRot(fdRotSaved() * Math.PI / 2); FDR.k = fdK();   // 🔄 td-turn: book 1 opens in its own saved view
@@ -1008,7 +1010,7 @@ function fdLeave(){ ['fd-tall', 'fd-tallv'].forEach(c => { const sp = $('scr-pla
 function fdAfterPicks(){
   if(!G || !G.fd) return; layout();
   if(G.state === 'break'){ const n = G.wave + 2, boss = G.C.waves[n - 1].some(g => FD.FOES[g[0]].boss), rain = G.C.rain && G.C.rain.includes(n - 1);
-    banner(boss ? '👑 BOSS WAVE: ' + FD.FOES[G.C.boss].name + '!' : (rain ? '🌧️ ' : '🌊 ') + 'Wave ' + n + ' of ' + G.C.waves.length + ' — plant your maze, then ▶ Go!', boss ? 'bad' : '');
+    banner(boss ? '👑 BOSS WAVE: ' + FD.FOES[G.C.boss].name + '!' : (rain ? '🌧️ ' : '🌊 ') + 'Wave ' + n + ' of ' + G.C.waves.length + (G.rockOnly ? ' — grow coral on the rocks, then ▶ Go!' : ' — plant your maze, then ▶ Go!'), boss ? 'bad' : '');
     goShow(); fdHints();   // 🔔 fd-1e
     if(LEVELS[G.lvl].guide && G.wave < 0) setTimeout(() => fdHandOnSpot(), FX ? 300 : 0); }
 }
@@ -1027,42 +1029,46 @@ function fdTap(e){
   const again = FDP.mode !== 'move' && fdTall() && FDP.pick && fdNearPick(px, py) && !FD.plantAt(G, c0.i, c0.j), c = again ? {i: FDP.pick.i, j: FDP.pick.j} : fdSnap(px, py);   // 👆 fd-5: a 2nd tap near the 👻 ghost = plant it · else the nearest free tile
   let P = FD.plantAt(G, c.i, c.j); if(FDP.mode !== 'move' && !again){ const H = fdPlantHit(px, py); if(H && (!P || fdDep(H.x, H.y) > fdDep(P.x, P.y))){ fdOpenCard(H); return; } }   // 👆 fd-1d: the top of a tall plant IN FRONT wins (it is what you see there)
   if(P && FDP.mode !== 'move'){ fdOpenCard(P); return; }
-  if(FDP.mode !== 'move' && fdPondTap(c)) return;   // 🌊 fd-2b
+  if(FDP.mode !== 'move' && !G.rockOnly && fdPondTap(c)) return;   // 🌊 fd-2b
   if(FDP.mode === 'move'){ const mp = G.plants.find(q => q.id === FDP.moveId); if(!mp){ FDP.mode = 'plant'; return; }
     if(P && P.id === mp.id){ FDP.mode = 'plant'; FDP.moveId = 0; banner('🚚 Move cancelled'); return; }
     if(FD.move(G, mp.id, c.i, c.j)){ UISound.play('pop'); FDP.mode = 'plant'; FDP.moveId = 0; FDP.pick = null; fdHints(); } return; }
   fdCloseCard();
   if(FDP.pick && FDP.pick.i === c.i && FDP.pick.j === c.j){ const P2 = FD.plant(G, c.i, c.j, FDP.sel); FDP.pick = null; if(P2){ UISound.play('pop'); FDP.used++; fdHints(); } return; }
   if(FDP.sel === 'bridge'){ FDP.pick = null; banner('🌉 Bridges go on a canal — dig one first with 🌊', 'bad'); UISound.play('bump'); return; }   // 🌊 fd-2b
-  const can = FD.canPlant(G, c.i, c.j, FDP.sel); if(!FD.buildable(G, c.i, c.j)){ FDP.pick = null; return; }
+  const can = FD.canPlant(G, c.i, c.j, FDP.sel); if(G.rockOnly ? !FD.spotAt(G, c.i, c.j) : !FD.buildable(G, c.i, c.j)){ FDP.pick = null; if(G.rockOnly && !G.toldRock){ G.toldRock = 1; banner('🪨 Coral grows only on the reef ROCKS beside the channel'); } return; }
   FDP.pick = {i: c.i, j: c.j, can, pre: can.ok || can.why === 'seeds' ? FD.previewSteps(G, c.i, c.j) : null, t: performance.now()};
   UISound.play('tap');
   if(!can.ok) fdWhy(can.why, c);
-  else { const K = fdK2(FDP.sel), cost = FD.costOf(G, FDP.sel, c.i, c.j); banner(K.icon + ' Tap again to ' + (FDP.sel === 'canal' || FDP.sel === 'pit' ? 'dig' : 'plant') + ' · ' + cost + ' 🌰' + (cost < K.cost ? ' 💧' : '') + (FDP.pick.pre.gain > 0 ? ' · +' + FDP.pick.pre.gain + ' steps!' : '')); }
+  else { const K = fdK2(FDP.sel), cost = FD.costOf(G, FDP.sel, c.i, c.j); banner(K.icon + ' Tap again to ' + (FDP.sel === 'canal' || FDP.sel === 'pit' ? 'dig' : G.rockOnly ? 'grow it' : 'plant') + ' · ' + cost + ' ' + fdCur() + (cost < K.cost ? ' 💧' : '') + (FDP.pick.pre.gain > 0 ? ' · +' + FDP.pick.pre.gain + ' steps!' : '')); }
 }
 function fdWhy(why, c){ const K = fdK2(FDP.sel);
   if(why === 'seal'){ banner('🚫 They need a way in! Leave a path open', 'bad'); UISound.play('error'); FDP.shake = {i: c.i, j: c.j, t: performance.now()}; }
-  else if(why === 'seeds') banner('🌰 Not enough seeds — ' + K.icon + ' costs ' + K.cost + '. Collectors who give up drop seeds!', 'bad');
-  else if(why === 'busy') banner('🚶 Someone is walking there — wait a moment');
+  else if(why === 'seeds') banner(G.rockOnly ? '🫧 Not enough pearls — ' + K.icon + ' costs ' + K.cost + '. Every bot you clean drops pearls!' : '🌰 Not enough seeds — ' + K.icon + ' costs ' + K.cost + '. Collectors who give up drop seeds!', 'bad');
+  else if(why === 'rock') banner('🪨 Coral grows only on the reef ROCKS beside the channel');   // 🐙 cp-1a
+  else if(why === 'busy') banner(G.rockOnly ? '🪸 That rock already has a coral — tap the coral to grow it' : '🚶 Someone is walking there — wait a moment');
   else if(why === 'locked') banner('🔒 ' + K.name + ' opens in chapter ' + K.ch);
   else if(why === 'nocanal') banner('🌉 Bridges go on a canal — dig one first with 🌊', 'bad'); }
 function fdOpenCard(P){
   fdCloseCard(); FDP.pick = null; const sp = FD.plantSpec(P), K = FD.PLANTS[P.kind], box = document.createElement('div'); box.className = 'fd-card'; box.id = 'fd-card';
-  const cost = FD.growCost(P, G), wet = FD.nearWater(G, P.i, P.j), mv = FD.moveCost(G), next = P.st === 3 ? null : P.st < 5 ? (P.st >= 4 ? K.b[P.br].name : K.name) : null;
+  const cost = FD.growCost(P, G), wet = FD.nearWater(G, P.i, P.j), mv = FD.moveCost(G), cu = fdCur(), next = P.st === 3 ? null : P.st < 5 ? (P.st >= 4 ? K.b[P.br].name : K.name) : null;
   let grow = '';
-  if(P.st === 3) grow = K.b.map((b, i) => '<button class="sp-btn sp-primary" data-g="' + i + '" style="background:' + COLORS[b.col].hex + '">' + ['①', '②'][i] + ' ' + b.icon + ' ' + UI.esc(b.name) + ' · ' + cost + '🌰' + (wet ? ' 💧' : '') + '<br><small>' + UI.esc(b.does) + '</small></button>').join('');
-  else if(P.st < 5) grow = '<button class="sp-btn sp-primary" data-g="x">🌱 Grow → stage ' + (P.st + 1) + (P.st + 1 === 5 ? ' ⭐' : '') + ' · ' + cost + '🌰' + (wet ? ' 💧' : '') + '<br><small>' + UI.esc(next) + ' gets bigger + stronger</small></button>';
+  if(P.st === 3) grow = K.b.map((b, i) => '<button class="sp-btn sp-primary" data-g="' + i + '" style="background:' + COLORS[b.col].hex + '">' + ['①', '②'][i] + ' ' + b.icon + ' ' + UI.esc(b.name) + ' · ' + cost + cu + (wet ? ' 💧' : '') + '<br><small>' + UI.esc(b.does) + '</small></button>').join('');
+  else if(P.st < 5) grow = '<button class="sp-btn sp-primary" data-g="x">🌱 Grow → stage ' + (P.st + 1) + (P.st + 1 === 5 ? ' ⭐' : '') + ' · ' + cost + cu + (wet ? ' 💧' : '') + '<br><small>' + UI.esc(next) + ' gets bigger + stronger</small></button>';
   else grow = '<div style="text-align:center;font-weight:800;color:#22A867">⭐ Fully grown!</div>';
+  if(G.rockOnly) grow = grow.replace('🌱 Grow', '🪸 Grow');
   box.innerHTML = '<button class="x" data-sound="tap" aria-label="Close">✖</button><div class="hd"><span class="ic">' + sp.icon + '</span><div>' + UI.esc(sp.name) + ' · stage ' + P.st + '<small>' + UI.esc(sp.does) + '</small></div></div>' +
     '<div class="st">' + [1, 2, 3, 4, 5].map(n => '<i class="' + (n <= P.st ? 'on' : '') + '"></i>').join('') + '</div><div class="row">' + grow + '</div>' +
-    '<div class="row"><button class="sp-btn sp-secondary" data-a="move">🚚 Move · ' + (mv ? mv + '🌰' : 'FREE') + '</button><button class="sp-btn sp-secondary" data-a="pull">♻️ Pull up · +' + Math.floor(P.spent / 2) + '🌰</button></div>';
+    '<div class="row"><button class="sp-btn sp-secondary" data-a="move">🚚 Move · ' + (mv ? mv + cu : 'FREE') + '</button><button class="sp-btn sp-secondary" data-a="pull">♻️ ' + (G.rockOnly ? 'Let it go' : 'Pull up') + ' · +' + Math.floor(P.spent / 2) + cu + '</button></div>';
   $('arena').appendChild(box); FDP.card = P.id; FDP.selP = P.id;
-  if(fdHasProps()){ const ic = box.querySelector('.hd .ic'); if(ic){ ic.textContent = ''; ic.appendChild(fdPlantCanvas(P.kind, P.st, P.br, 46)); }   // 🌱 fd-1c: the plant now
+  if(G.rockOnly && window.CPG){ const ic = box.querySelector('.hd .ic'); if(ic){ ic.textContent = ''; ic.appendChild(CPG.plantCanvas(P.kind, P.st, P.br, 46)); }   // 🪸 cp-1a: the coral now + what it becomes
+    box.querySelectorAll('[data-g]').forEach(b => { const br = b.dataset.g === 'x' ? P.br : Number(b.dataset.g); b.prepend(CPG.plantCanvas(P.kind, P.st + 1, br, 40)); b.classList.add('fd-gp'); }); }
+  else if(fdHasProps()){ const ic = box.querySelector('.hd .ic'); if(ic){ ic.textContent = ''; ic.appendChild(fdPlantCanvas(P.kind, P.st, P.br, 46)); }   // 🌱 fd-1c: the plant now
     box.querySelectorAll('[data-g]').forEach(b => { const br = b.dataset.g === 'x' ? P.br : Number(b.dataset.g); b.prepend(fdPlantCanvas(P.kind, P.st + 1, br, 40)); b.classList.add('fd-gp'); }); }   // + what it becomes
   box.querySelector('.x').onclick = () => fdCloseCard();
   box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const br = b.dataset.g === 'x' ? undefined : Number(b.dataset.g); if(FD.grow(G, P.id, br)){ UISound.play('unlock'); fdOpenCard(P); } else UISound.play('error'); });
   box.querySelector('[data-a="pull"]').onclick = () => { FD.pull(G, P.id); UISound.play('pop'); fdCloseCard(); fdHints(); };
-  box.querySelector('[data-a="move"]').onclick = () => { if(G.seeds < FD.moveCost(G)){ UISound.play('error'); banner('🌰 Moving costs 1 seed', 'bad'); return; } FDP.mode = 'move'; FDP.moveId = P.id; fdCloseCard(); banner('🚚 Tap an empty spot to move the ' + sp.name + ' (it keeps its stage)'); };
+  box.querySelector('[data-a="move"]').onclick = () => { if(G.seeds < FD.moveCost(G)){ UISound.play('error'); banner(G.rockOnly ? '🫧 Moving costs 1 pearl' : '🌰 Moving costs 1 seed', 'bad'); return; } FDP.mode = 'move'; FDP.moveId = P.id; fdCloseCard(); banner('🚚 Tap an empty ' + (G.rockOnly ? 'rock' : 'spot') + ' to move the ' + sp.name + ' (it keeps its stage)'); };
 }
 /* 🌊 ✦ fd-2b the pond chapter's taps: a bridge lifts / lowers at once (timing is the fun), the lever swaps the corn gates, a canal opens its card */
 function fdPondTap(c){ if(G.C.n < 4) return false;   // 🌊 fd-2b · from ch 4 on (fd-3a)
@@ -1128,7 +1134,8 @@ function fdTallExt(){ if(G._ext) return G._ext; let du = 0, dv = 0;   // half ex
 function fdTallFit(px, ph){ const E = fdTallExt(), wide = ((FDR.k | 0) % 2) === 1, A1 = Math.SQRT1_2, B1 = A1 / 2, hx = (wide ? E.du : E.dv) * A1, hy = (wide ? E.dv : E.du) * B1, top = 1.15, bot = 0.35, mx = 0.12;
   const s = Math.min(px / (2 * (hx + mx)), ph / (2 * hy + top + bot)); return {s, cx: px / 2, cy: ph / 2 + s * (top - bot) / 2, tile: s * Math.SQRT2}; }
 // 👆 the cells a tap can mean: a plant · a free tile · a pond / pit thing
-function fdTapOk(i, j){ return !!(FD.plantAt(G, i, j) || FD.buildable(G, i, j) || (G.C.n >= 4 && (FD.pitAt(G, i, j) || FD.bridgeAt(G, i, j) || FD.switchAt(G, i, j) || FD.canalAt(G, i, j)))); }
+function fdTapOk(i, j){ if(G.rockOnly) return !!(FD.plantAt(G, i, j) || FD.spotAt(G, i, j));   // 🪸 cp-1a: a reef taps only rocks
+  return !!(FD.plantAt(G, i, j) || FD.buildable(G, i, j) || (G.C.n >= 4 && (FD.pitAt(G, i, j) || FD.bridgeAt(G, i, j) || FD.switchAt(G, i, j) || FD.canalAt(G, i, j)))); }
 const fdFinger = () => Math.max(26, ISO.A * 1.2);   // a fingertip's reach in px (a 46 px tile → ≈ 28 px: the next tile over is ≈ 26 px away)
 function fdCellPx(i, j){ const x = FD.wx(i), y = FD.wx(j); return {x: IX(x, y), y: IY(x, y, 0)}; }
 function fdSnap(px, py){ const c = fdCellAt(px, py); if(!fdTall() || fdTapOk(c.i, c.j)) return c; const R = fdFinger(); let best = null, bd = R;
@@ -1465,7 +1472,7 @@ const GO_LEAD = 0.24, GO_TOTAL = 0.71;   // ready 60 + anticipation 180 ms → c
 const GOX = {run: null, raf: 0, size: 0, n: 0, log: []};
 window.GO_LOG = GOX.log;
 function goEl(){ return $('go-btn'); }
-function goTheme(){ if(G && G.fd) return G.C && G.C.n >= 2 ? 'bellRain' : 'bell'; return ({draprincess: 'horn', coral: 'conch', market: 'lantern'})[S.book] || 'horn'; }
+function goTheme(){ if(G && G.fd && G.book === 'coral') return 'conch'; if(G && G.fd) return G.C && G.C.n >= 2 ? 'bellRain' : 'bell'; return ({draprincess: 'horn', coral: 'conch', market: 'lantern'})[S.book] || 'horn'; }
 function goLimit(){ if(!G) return 0; const bl = G.goHold != null ? G.goHold : G.breakLen;
   return G.fd ? (bl > 0 ? bl + (G.freeMoveT > 0 ? 10 : 0) : 0) : (bl != null ? bl : 2.6); }
 function goOpts(){ const o = {}; if(G && G.fd && G.C){ o.raining = !!(G.C.rain && G.C.rain.includes(G.wave + 1)); o.backGate = !!(G.C.newGate && G.routeDone); }
@@ -1545,7 +1552,7 @@ function boot(){
   UI.loading('tdstories');
   google.script.run.withSuccessHandler(d => {
       UI.loaded();
-      S.players = d.players || []; S.progress = d.progress || {}; S.progressFarmer = d.progressFarmer || {}; S.settings = d.settings || {}; S.avatars = d.avatars || {};
+      S.players = d.players || []; S.progress = d.progress || {}; S.progressFarmer = d.progressFarmer || {}; S.progressCoral = d.progressCoral || {}; S.settings = d.settings || {}; S.avatars = d.avatars || {};
       UISound.applySettings(S.settings);
       const lockOn = !(S.settings.ScreenTimeLockEnabled === 'FALSE' || S.settings.ScreenTimeLockEnabled === false);
       lockHandle = UI.screenTimeLock({sessionStart: SESSION_START, durationMin: DURATION_MIN, enabled: lockOn, homeUrl: WEBAPP_URL + '?page=home', onLock: pauseGame});
@@ -1559,7 +1566,8 @@ boot();   // 📏 s-td: window.TD = TD now comes with TDBook_dragon
 <script src="inc/TDStoriesParts.js"></script>
 <script src="inc/TDBook_dragon.js"></script>
 <script src="inc/TDBook_farmer.js"></script>
-<script src="inc/TDBook_farmer2.js"></script>   <!-- 📏 s-td: the book loader + (offline app / tests) both books inline, after the page script -->
+<script src="inc/TDBook_farmer2.js"></script>
+<script src="inc/TDBook_coral.js"></script>   <!-- 📏 s-td: the book loader + (offline app / tests) both books inline, after the page script -->
 <script>/* 🏷️ TD LOGO (td-logo) START — Aowu's TD Stories picture as the style guide, drawn in code (no picture file) */
 /* 🏷️ TdLogo (td-logo) — the TD-Stories logo, DRAWN IN CODE (Aowu's picture 2026-11-16 14:03 = the style guide, no picture file).
    TdLogo.pic(kind, look, px) → cached canvas · TdLogo.url(kind, look, px) → data URL for <img> · TdLogo.draw(g, kind, x, y, px, look) (x, y = centre, px = width)
@@ -1835,4 +1843,4 @@ function tdResultBadge(){
 /* 🏷️ TD LOGO END */</script>
 </body>
 </html>
-<!-- (td-2+td-logo+iso2-b+act-2+td-scenes+fd-1a+fd-1a2+fd-1b+fd-1c+fd-1d+fd-1e+fd-2a+wr-1+fd-2b+td-wear+mo-td+td-turn+s-td+iso-turn+fd-3a+fd-3c+fd-5) END OF TDStories.html -->
+<!-- (td-2+td-logo+iso2-b+act-2+td-scenes+fd-1a+fd-1a2+fd-1b+fd-1c+fd-1d+fd-1e+fd-2a+wr-1+fd-2b+td-wear+mo-td+td-turn+s-td+iso-turn+fd-3a+fd-3c+fd-5+cp-1a) END OF TDStories.html -->
