@@ -3879,6 +3879,7 @@ const MODES_ = [
   { game: 'gopalm', id: 'capture', icon: '🎯', name: 'GOpalm Capture Go', pitch: 'First to palm the stones wins!', route: 'gopalm', tried: null },   // ⚫⚪ gp-r3 (the ModesTried ledger)
   { game: 'gopalm', id: 'hidden', icon: '🫣', name: 'GOpalm Hidden Stone', pitch: 'Hide stones only you can see — ta-da!', route: 'gopalm', added: '2026-11-29', tried: { feat: [['gopalm', 'hiddenGames']] } },   // ⚫⚪ gp-r3 🎩
   { game: 'gopalm', id: 'cards', icon: '🃏', name: 'GOpalm Trick Cards', pitch: 'Dove · Double · Shield · Smoke tricks!', route: 'gopalm', added: '2026-11-29', tried: { feat: [['gopalm', 'cardGames']] } },   // ⚫⚪ gp-r3 🎩
+  { game: 'gopalm', id: 'pair', icon: '👨‍👩‍👧', name: 'GOpalm Pair Go', pitch: '2 v 2 — family team-mates take turns!', route: 'gopalm', added: '2026-12-04', tried: { feat: [['gopalm', 'pairGames']] } },   // ⚫⚪ gp-r4 👨‍👩‍👧
 ];
 
 /* ============ 📏 MODE_GROUPS_ (from Code.gs) ============ */
@@ -3906,7 +3907,7 @@ const MODE_GROUPS_ = {
   'imaword': [{k: 'classic', icon: '🧩', en: 'Classic', th: 'คลาสสิก', modes: ['plus', 'four']}, {k: 'play', icon: '🔤', en: 'Word play', th: 'เล่นคำ', modes: ['sound', 'chain']}, {k: 'make', icon: '✏️', en: 'Make', th: 'ประดิษฐ์', modes: ['lab']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'รายวัน', modes: ['daily']}],   // 🖼️ iw-r3
   'spellspin': [{k: 'classic', icon: '🌀', en: 'Classic', th: 'คลาสสิก', modes: ['journey', 'free']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', modes: ['daily']}, {k: 'make', icon: '✏️', en: 'Make', th: 'สร้างเอง', modes: ['set']}],   // 🌀 ss-r2
   'paintpult': [{k: 'classic', icon: '🏝️', en: 'Classic', th: 'คลาสสิก', modes: ['classic', 'salvo']}, {k: 'island', icon: '🗺️', en: 'Island', th: 'เกาะ', modes: ['terrain']}, {k: 'party', icon: '🎉', en: 'Party', th: 'ปาร์ตี้', modes: ['power', 'ffa']}, {k: 'puzzle', icon: '🧩', en: 'Puzzle', th: 'ปริศนา', modes: ['puzzle', 'daily']}],   // 🏝️ pp-r1
-  'gopalm': [{k: 'classic', icon: '🏛️', en: 'Classic Go', th: 'โกะแบบดั้งเดิม', modes: ['classic', 'capture']}, {k: 'magic', icon: '🎩', en: 'Magic Show', th: 'มายากลโชว์', modes: ['hidden', 'cards']}],   // ⚫⚪ gp-r3
+  'gopalm': [{k: 'classic', icon: '🏛️', en: 'Classic Go', th: 'โกะแบบดั้งเดิม', modes: ['classic', 'capture']}, {k: 'magic', icon: '🎩', en: 'Magic Show', th: 'มายากลโชว์', modes: ['hidden', 'cards']}, {k: 'family', icon: '👨‍👩‍👧', en: 'Family', th: 'ครอบครัว', modes: ['pair']}],   // ⚫⚪ gp-r3 + gp-r4
 };
 
 /* ============ 📏 BUILT_IN_GAMES (from Code.gs) ============ */
@@ -4302,6 +4303,8 @@ const FEAT_DEFS = {
     reveals: { name: 'Ta-da Finder', icon: '🫣', kind: 'sum', tiers: [5, 25, 100] },   // gp-r3 hidden stones found
     tricks: { name: 'Trick Master', icon: '🃏', kind: 'sum', tiers: [10, 50, 200] },   // gp-r3 trick cards played
     magicWins: { name: 'Magic Show wins', icon: '🎩', kind: 'sum', tiers: [3, 15, 50] },   // gp-r3
+    pairGames: { name: 'Pair Go games', icon: '👨‍👩‍👧', kind: 'sum', hidden: true },   // ⚫⚪ gp-r4 👨‍👩‍👧 Pair Go (feats only — never the level records)
+    pairWins: { name: 'Team wins', icon: '🤝', kind: 'sum', tiers: [3, 15, 50] },   // gp-r4
   },
   'avatarealm': {   // 🏰⚔️ AvataRealm (ar-r1c)
     games: { name: 'AvataRealm battles played', icon: '🎮', kind: 'sum', hidden: true },
@@ -5045,6 +5048,7 @@ const TITLE_DEFS = [
   { id: 'cc_sniff', name: 'Sniff Master', icon: '🐶', hint: 'Find 100 secrets in 🌡️ Closecret', rule: f => featVal_(f, 'closecret', 'found') >= 100 },   // cc-r0
   { id: 'gopalm_palmer', name: 'Stone Palmer', icon: '🎩', hint: 'Palm 100 stones in ⚫⚪ GOpalm', rule: f => featVal_(f, 'gopalm', 'captured') >= 100 },   // gp-r0
   { id: 'gopalm_showman', name: 'Showman', icon: '🎩', hint: 'Win 5 🎩 Magic Show games in ⚫⚪ GOpalm', rule: f => featVal_(f, 'gopalm', 'magicWins') >= 5 },   // gp-r3
+  { id: 'gopalm_team', name: 'Team Captain', icon: '🤝', hint: 'Win 5 👨‍👩‍👧 Pair Go games in ⚫⚪ GOpalm', rule: f => featVal_(f, 'gopalm', 'pairWins') >= 5 },   // gp-r4
   { id: 'ar_builder', name: 'Town Builder', icon: '🏰', hint: 'Build 100 town buildings in ⚔️ AvataRealm', rule: f => featVal_(f, 'avatarealm', 'buildings') >= 100 },   // 🏰⚔️ ar-r1c
   { id: 'ar_warden', name: 'Realm Warden', icon: '⚔️', hint: 'Land 300 counter-wheel hits in ⚔️ AvataRealm', rule: f => featVal_(f, 'avatarealm', 'counterHits') >= 300 },
   { id: 'ar_ruler', name: 'Realm Ruler', icon: '👑', hint: 'Win 25 ⚔️ AvataRealm battles', rule: f => featVal_(f, 'avatarealm', 'wins') >= 25 },
