@@ -264,6 +264,10 @@
   .load-chip{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px 2px;padding:7px 14px;border-radius:999px;
     background:var(--card);color:var(--ink-soft);font-weight:800;font-size:0.85rem;box-shadow:0 3px 0 rgba(0,0,0,0.08);}
   .load-chip .ui-spin{font-size:1.1rem;}
+  /* 🧘 gr-22: the chip FLOATS — showing / hiding it never moves the cards (it was 45 px above the grid → the page jumped when scores landed) */
+  .load-chip{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:880;margin:0;pointer-events:none;
+    box-shadow:0 6px 18px rgba(0,0,0,.18),0 0 0 2px rgba(55,71,79,.06);white-space:nowrap;}
+  .load-chip.hidden{display:none;}
   .skel{pointer-events:none;position:relative;overflow:hidden;}
   .skel .art{background:var(--panel) !important;}
   .skel .sk{display:block;border-radius:8px;background:var(--panel);height:14px;margin:6px 0;}
@@ -626,7 +630,10 @@
   .station-chip{--game-a:#3A1F86;--game-b:#FF4D8D;background:linear-gradient(135deg,#3A1F86,#FF4D8D);color:#fff;border:0;font-weight:800;cursor:pointer;}   /* 🔘 24g-3: 📺 keeps today's pair, the look = UiKit BUTTONS v2 */   /* 📺 st-1 */
   .wait-strip{margin:14px 0 0;padding:10px 14px;border-radius:20px;border:2px solid #0E9F8E;background:color-mix(in srgb, var(--card) 88%, transparent);box-shadow:0 4px 0 rgba(0,0,0,0.06);}
   .wait-strip .lkb-h{font-size:1.05rem;}
-  .wait-strip .lkb-empty .lkb-msg{padding:0;font-size:13px;}   /* 📺 st-3: the board is #wait-panel INSIDE the box now */
+  .wait-strip .lkb-empty .lkb-msg{padding:0;font-size:13px;}
+  .wait-strip .lkb-msg.lkb-load{padding:0;font-size:13px;}   /* 🧘 gr-22: the loading line = the same size as the empty line → the box keeps its height */
+  .wait-strip .lkb:has(> .lkb-load) .lkb-h{font-size:.95rem;}
+  @media (max-width:560px){ .wait-strip .lkb-empty .lkb-msg, .wait-strip .lkb-msg.lkb-load{min-height:2.9em;} }   /* the empty line wraps to 2 lines on phones */   /* 📺 st-3: the board is #wait-panel INSIDE the box now */
   .wb-tv{display:flex;justify-content:center;}
   .wb-tv-btn{font:inherit;font-weight:800;font-size:1.05rem;min-height:46px;padding:10px 26px;border-radius:999px;box-shadow:0 4px 0 #24125A;touch-action:manipulation;transition:transform .12s;}
   .wb-tv-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #24125A;}
@@ -1140,7 +1147,7 @@ function loadGameroom(){
 function onGames(games){
   allGames = games.filter(g => g.Status === 'Live' && g.PageRoute !== 'workshop');   // Furniture craft lives in My Room (Family Room) now
   renderFilters();
-  render();
+  render(true);   // 🧘 gr-22: data refresh → update in place, never collapse the page
 }
 
 // A PageRoute shared by several games = one file of mini-games.
@@ -1275,7 +1282,7 @@ function renderSearch(){
   const grid = document.getElementById('game-grid'), mg = document.getElementById('mini-grid');
   grid.innerHTML = ''; mg.innerHTML = ''; ++renderSeq;
   if(big.length) grid.appendChild(groupHead({k: 'search', icon: '🔍', en: 'Best match first', th: '“' + SEARCH.q + '”'}, big.length));
-  gridView(grid, 'search');   /* 🗂 gr-21 */
+  gridView(grid, 'search'); grid.dataset.list = '';   /* 🗂 gr-21 · 🧘 gr-22 */
   big.forEach(g => grid.appendChild(cardOf(g)));
   mini.forEach(g => mg.appendChild(miniTile(g)));
   document.getElementById('big-sec').classList.toggle('hidden', !big.length);
@@ -1290,7 +1297,7 @@ function searchMount(){
   SEARCH.bar = GSearch.bar(host, {onChange: searchSet});
 }
 
-function render(){
+function render(fresh){
   if(SEARCH.q) return renderSearch();
   searchEmpty(false);
   const shown = allGames.filter(matches);
@@ -1302,18 +1309,32 @@ function render(){
   const big = shown.filter(g => !isMini(g)).sort(pick ? (a, b) => (gi(a) - gi(b)) || (order(a) - order(b)) : cmp);
   const mini = shown.filter(isMini).sort(pick ? (a, b) => order(a) - order(b) : cmp);
   const grid = document.getElementById('game-grid'), mg = document.getElementById('mini-grid');
-  grid.innerHTML = ''; mg.innerHTML = ''; gridView(grid, VIEW.s);
   const items = []; let last = null;   // one header row per group, then its cards
   if(pick) big.forEach(g => { const k = groupOf(g); if(k !== last){ last = k; const grp = GROUPS.find(x => x.k === k); items.push({head: grp, n: big.filter(x => groupOf(x) === k).length}); } items.push({g}); });
   else sortHeads(big).forEach(it => items.push(it));
+  // 🧘 gr-22: same list as on screen (the usual case when the scores land) → swap only the cards whose data changed, in place
+  const listKey = VIEW.v + '|' + VIEW.s + '|' + filter + '|' + items.map(it => it.head ? '#' + it.head.k + ':' + it.head.en + ':' + it.n : it.g.GameID).join(',') + '|' + mini.map(g => g.GameID).join(',');
+  const same = grid.dataset.list === listKey && grid.firstChild && !grid.querySelector('.skel');
+  if(same) refreshCards(grid, mg);
+  else {
+    if(fresh){ [grid, mg].forEach(el => { const h = el.offsetHeight; if(h) el.style.minHeight = h + 'px'; }); }   // keep the page tall until the cards are back
+    grid.innerHTML = ''; mg.innerHTML = ''; grid.dataset.list = listKey;
+  }
+  gridView(grid, VIEW.s);
+  const unlock = () => { grid.style.minHeight = ''; mg.style.minHeight = ''; };
   const put = it => grid.appendChild(it.head ? groupHead(it.head, it.n) : cardOf(it.g));
+  if(same){ ++renderSeq; unlock(); RENDER_PENDING.forEach(f => f()); RENDER_PENDING = []; }   // a half-done first paint finishes with the new data
+  else {
   // Speed: the first cards (what fits the screen) paint at once, the rest follow in small batches — never all together.
   const seq = ++renderSeq, FIRST = (innerWidth >= 900 ? 6 : 4) * (VIEW.v === 'small' ? 3 : 1), STEP = VIEW.v === 'small' ? 10 : 4;
   let cut = 0, cards = 0; while(cut < items.length && cards < FIRST){ if(!items[cut].head) cards++; cut++; }
   items.slice(0, cut).forEach(put);
   const rest = items.slice(cut);
-  const more = () => { if(seq !== renderSeq) return; const part = rest.splice(0, STEP); part.forEach(put); if(rest.length) requestAnimationFrame(more); else mini.forEach(g => mg.appendChild(miniTile(g))); };
-  if(rest.length) requestAnimationFrame(more); else mini.forEach(g => mg.appendChild(miniTile(g)));
+  const minis = () => { mini.forEach(g => mg.appendChild(miniOf(g))); unlock(); RENDER_PENDING = []; };
+  RENDER_PENDING = [() => { rest.splice(0).forEach(put); minis(); }];   // 🧘 gr-22: what is still to paint (finished at once if new data lands mid-way)
+  const more = () => { if(seq !== renderSeq) return; const part = rest.splice(0, STEP); part.forEach(put); if(rest.length) requestAnimationFrame(more); else minis(); };
+  if(rest.length) requestAnimationFrame(more); else minis();
+  }
   document.getElementById('big-sec').classList.toggle('hidden', !big.length);
   const tip = document.getElementById('fav-tip'); if(tip) tip.classList.toggle('hidden', !CURRENT_PLAYER || favs.length > 0 || !pick);   /* 🗂 gr-21: "moves to the top" = ⭐ Our pick only */
   document.getElementById('mini-sec').classList.toggle('hidden', !mini.length);
@@ -1360,7 +1381,21 @@ function gridView(grid, sort){
   const sub = document.getElementById('big-sub'), s = SORTS.find(x => x[0] === VIEW.s);
   if(sub) sub.textContent = sort === 'search' ? '🔍 best match first' : sort === 'pick' ? 'by kind — ❤️ yours first' : s[1] + ' ' + s[2] + ' · ' + s[3];
 }
-function cardOf(g){ return VIEW.v === 'small' ? watchTile(smallTile(g)) : VIEW.v === 'list' ? watchTile(listRow(g)) : sizeArt(bigCard(g)); }
+function cardOf(g){ return markCard(g, VIEW.v === 'small' ? watchTile(smallTile(g)) : VIEW.v === 'list' ? watchTile(listRow(g)) : sizeArt(bigCard(g))); }
+/* 🧘 gr-22 IN-PLACE REFRESH: each card remembers what it was drawn from (cardSig); when the server answer lands with the same list,
+   only cards whose data changed are swapped — no wipe, no page collapse, no jump (Aowu 2026-12-04 16:20 "not bounce back and forth") */
+let RENDER_PENDING = [];
+function cardSig(g){
+  const id = g.GameID, f = favs.indexOf(id);
+  return JSON.stringify([progress[id] || 0, badges[id] || 0, (records[id] || []).map(r => r ? [r.name, r.timeSec, r.score] : 0), f >= 0 ? favs.join() : -1,
+    isAgeMatch(g), modesOf(g).map(m => m.key + (modeFresh(m) ? '*' : '')), nameOf(g), g.Icon, g.Description, g.SkillLevel, VIEW.v]);
+}
+function markCard(g, el){ el.dataset.id = g.GameID; el.dataset.sig = cardSig(g); return el; }
+function miniOf(g){ return markCard(g, miniTile(g)); }
+function refreshCards(grid, mg){
+  const swap = (box, make) => box.querySelectorAll(':scope > [data-id]').forEach(el => { const g = allGames.find(x => x.GameID === el.dataset.id); if(g && el.dataset.sig !== cardSig(g)) el.replaceWith(make(g)); });
+  swap(grid, cardOf); swap(mg, miniOf);
+}
 function watchTile(el){ if(cardIO) cardIO.observe(el); return el; }
 function tileArt(g, a){
   const scene = (window.CardArt && CardArt.has(g.GameID)) ? CardArt.html(g.GameID, a.c1, a.c2) : '';
