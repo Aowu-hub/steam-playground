@@ -3559,6 +3559,18 @@ function saveImaDaily(name, rec) {
   }
   return out;
 }
+// 👥 ImaWord 1 v 1 on one device (iw-r12): ONE call saves BOTH players' game rows (Scores — logged, never a level clear: a duel does not open
+// levels) + their feats (words · games · 👥 duels · 🏆 duelWins). The solved ids + word journal go through saveImaWord per player, as solo.
+function saveImaDuel(p) {
+  const o = p || {}, rows = Array.isArray(o.rows) ? o.rows.slice(0, 2) : [], g = levelGame_('imaword');
+  if (rows.length !== 2 || rows[0].name === rows[1].name) throw new Error('A duel needs 2 different players.');
+  rows.forEach(r => checkPlayer_(r.name));
+  const way = o.way === 'race' ? 'race' : 'turns', theme = String(o.theme || '👥 1 v 1').replace(/[<>`$\\{}]/g, '').slice(0, 60), secs = Math.max(1, Math.min(7200, Math.round(Number(o.timeSec) || 1)));
+  return { ok: true, way: way, rows: rows.map(r => { const lv = Math.max(0, Math.min(g.badges.length - 1, Math.round(Number(r.level) || 0))), n = x => Math.max(0, Math.min(1e6, Math.round(Number(x) || 0)));
+    const res = saveLevelResult('imaword', r.name, lv, { cleared: false, timeSec: secs, score: n(r.score), stars: Math.max(0, Math.min(3, n(r.stars))), theme: theme,
+      stats: { words: Math.min(40, n(r.words)), games: 1, duels: 1, duelWins: r.won ? 1 : 0 } });
+    return { name: r.name, feats: res.feats || null }; }) };
+}
 // ✏️ ImaWord Inventor Lab (iw-r3): the family's inventions (2 pictures clapped into a new thing + a name + what it does), newest 60 kept in
 // Settings ImaLab. ⭐ one vote per player: voting again MOVES it (the same one again = take it back); nobody votes for their own.
 function imaLabList_(st) { const L = jsonSetting_(st || getSettings(), 'ImaLab', []); return Array.isArray(L) ? L : []; }
@@ -3787,7 +3799,7 @@ function saveSkillTree(name, game, json) {
   saveSetting(key, JSON.stringify(d));
   return { ok: true, ch: d.ch };
 }
-// (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2+iw-r3+paintpult-r0+wp-1+ss-r2+cw-r1+pp-r1+fbm-1+cc-r3a+wp-5+cc-r3b+gp-r5+iw-r6b+cw-r3a+ip-18+cw-r3b+pb-r0+cw-r3c+gp-r6+iw-r8b+fd-3c+iw-r9b+fl-c1+ss-r4+iw-r10b+gp-r9+iw-r11b+cc-r5+ck-sp1+cc-r6+db-r0a+pp-r3b) END OF Code.gs
+// (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2+iw-r3+paintpult-r0+wp-1+ss-r2+cw-r1+pp-r1+fbm-1+cc-r3a+wp-5+cc-r3b+gp-r5+iw-r6b+cw-r3a+ip-18+cw-r3b+pb-r0+cw-r3c+gp-r6+iw-r8b+fd-3c+iw-r9b+fl-c1+ss-r4+iw-r10b+gp-r9+iw-r11b+cc-r5+ck-sp1+cc-r6+db-r0a+pp-r3b+iw-r12) END OF Code.gs
 
 ;
 /* ===== GameData.gs ===== */
@@ -3981,6 +3993,7 @@ const MODES_ = [
   { game: 'imaword', id: 'chain', icon: '🔗', name: 'ImaWord Word Chain', pitch: 'The 2nd picture starts the next word', route: 'imaword', added: '2026-11-29', tried: { board: 'imaword', themeStart: '🔗 Word Chain', feat: [['imaword', 'chain']] } },   // 🖼️ iw-r3
   { game: 'imaword', id: 'lab', icon: '✏️', name: 'ImaWord Inventor Lab', pitch: 'Invent a word — the family votes ⭐', route: 'imaword', added: '2026-11-29', tried: { feat: [['imaword', 'inventions']] } },   // 🖼️ iw-r3
   { game: 'imaword', id: 'daily', icon: '🌟', name: 'Daily ImaWord', pitch: 'One word a day for the whole family', route: 'imaword', added: '2026-11-29', tried: { feat: [['imaword', 'daily']] } },   // 🖼️ iw-r3
+  { game: 'imaword', id: 'duel', icon: '👥', name: 'ImaWord 1 v 1', pitch: 'Take turns or race on one device — steal a missed word!', route: 'imaword', added: '2026-12-04', tried: { feat: [['imaword', 'duels']] } },   // 👥 iw-r12
   { game: 'spellspin', id: 'journey', icon: '🗺️', name: 'SpellSpin Journey', pitch: 'Stop after stop — the lands bloom!', route: 'spellspin', added: '2026-11-29', tried: { board: 'spellspin', themeStart: 'Journey' } },   // 🌀 ss-r2
   { game: 'spellspin', id: 'free', icon: '🌀', name: 'SpellSpin Free Spin', pitch: 'A fresh letter wheel every time', route: 'spellspin', added: '2026-11-29', tried: { board: 'spellspin' } },   // 🌀 ss-r2
   { game: 'spellspin', id: 'daily', icon: '🌟', name: 'Daily Spell', pitch: 'One spell a day for the whole family', route: 'spellspin', added: '2026-11-29', tried: { board: 'spellspin', themeStart: '🌟 Daily' } },   // 🌀 ss-r2
@@ -4038,7 +4051,7 @@ const MODE_GROUPS_ = {
   'brawl-buddies': [{k: 'battle', icon: '🥊', en: 'Battle', th: 'ต่อสู้', modes: ['battle']}, {k: 'adv', icon: '🗺️', en: 'Brawenture', th: 'ผจญภัย', modes: ['brawenture']}],
   'georead': [{k: 'sounds', icon: '🔊', en: 'Sounds', th: 'เสียง', modes: ['phonics', 'rhyme', 'say']}, {k: 'words', icon: '🧱', en: 'Words', th: 'คำ', modes: ['build', 'sight', 'case', 'trace']}, {k: 'reading', icon: '📖', en: 'Reading', th: 'อ่าน', modes: ['story', 'types']}, {k: 'journey', icon: '🗺️', en: 'Journey', th: 'ผจญภัย', modes: ['journey']}],
   'pose-party': [{k: 'pose', icon: '🎯', en: 'Pose', th: 'ท่าโพส', modes: ['classic', 'speed', 'copy']}, {k: 'move', icon: '💃', en: 'Move', th: 'ขยับตัว', modes: ['dance', 'statue', 'freeze']}, {k: 'together', icon: '🧑‍🤝‍🧑', en: 'Together', th: 'เล่นด้วยกัน', modes: ['group', 'mirror', 'letters']}, {k: 'calm', icon: '🧘', en: 'Calm', th: 'ยืดเหยียด', modes: ['yoga']}],
-  'imaword': [{k: 'classic', icon: '🧩', en: 'Classic', th: 'คลาสสิก', modes: ['plus', 'tri', 'four', 'six']}, {k: 'play', icon: '🔤', en: 'Word play', th: 'เล่นคำ', modes: ['sound', 'chain']}, {k: 'make', icon: '✏️', en: 'Make', th: 'ประดิษฐ์', modes: ['lab']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'รายวัน', modes: ['daily']}],   // 🖼️ iw-r3
+  'imaword': [{k: 'classic', icon: '🧩', en: 'Classic', th: 'คลาสสิก', modes: ['plus', 'tri', 'four', 'six']}, {k: 'play', icon: '🔤', en: 'Word play', th: 'เล่นคำ', modes: ['sound', 'chain']}, {k: 'make', icon: '✏️', en: 'Make', th: 'ประดิษฐ์', modes: ['lab']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'รายวัน', modes: ['daily']}, {k: 'duo', icon: '👥', en: '1 v 1', th: 'ตัวต่อตัว', modes: ['duel']}],   // 🖼️ iw-r3 · 👥 iw-r12
   'spellspin': [{k: 'classic', icon: '🌀', en: 'Classic', th: 'คลาสสิก', modes: ['journey', 'free']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', modes: ['daily']}, {k: 'speed', icon: '⚡', en: 'Speed', th: 'ความเร็ว', modes: ['storm']}, {k: 'make', icon: '✏️', en: 'Make', th: 'สร้างเอง', modes: ['set']}],   // 🌀 ss-r2 · ⚡ ss-r3d
   'paintpult': [{k: 'classic', icon: '🏝️', en: 'Classic', th: 'คลาสสิก', modes: ['classic', 'salvo', 'aim']}, {k: 'island', icon: '🗺️', en: 'Island', th: 'เกาะ', modes: ['terrain']}, {k: 'party', icon: '🎉', en: 'Party', th: 'ปาร์ตี้', modes: ['power', 'ffa']}, {k: 'puzzle', icon: '🧩', en: 'Puzzle', th: 'ปริศนา', modes: ['puzzle', 'daily', 'book']}],   // 🏝️ pp-r1 + pp-r3a 🏹 aim
   'gopalm': [{k: 'classic', icon: '🏛️', en: 'Classic Go', th: 'โกะแบบดั้งเดิม', modes: ['classic', 'capture', 'blitz']}, {k: 'magic', icon: '🎩', en: 'Magic Show', th: 'มายากลโชว์', modes: ['hidden', 'cards']}, {k: 'family', icon: '👨‍👩‍👧', en: 'Family', th: 'ครอบครัว', modes: ['pair']}, {k: 'puzzles', icon: '🧩', en: 'Puzzles', th: 'ปริศนา', modes: ['tricks']}],   // ⚫⚪ gp-r3 + gp-r4 + gp-r5 🧩 + gp-r6 ⏱️ (Blitz in 🏛️)
@@ -5782,7 +5795,7 @@ const DAILY_GOALS = [
   { id: 'ccdaily', icon: '🌡️', how: 'Find today\'s 🌟 Daily Secret in Closecret', r: d => d.rows.some(r => r.game === 'closecret' && String(r.theme || '').indexOf('🌟 Daily Secret') === 0 && r.stars > 0) },   // 🌡️ cc-r5
 ];
 
-// (s1+ar-r1c+ar-r1c-b+pk-7b+ar-r2-6b+24ink-x3+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+iw-r3+paintpult-r0+ss-r2+pp-r1+gp-r3+pp-r3a+pb-r0+cw-r3c+iw-r9b+ss-r3d+ss-r4+cc-r5+cc-r6+db-r0a+gp-r10+pp-r3b) END OF GameData.gs
+// (s1+ar-r1c+ar-r1c-b+pk-7b+ar-r2-6b+24ink-x3+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+iw-r3+paintpult-r0+ss-r2+pp-r1+gp-r3+pp-r3a+pb-r0+cw-r3c+iw-r9b+ss-r3d+ss-r4+cc-r5+cc-r6+db-r0a+gp-r10+pp-r3b+iw-r12) END OF GameData.gs
 
 ;
 /* ===== PosePartyCode.gs ===== */
@@ -7755,6 +7768,7 @@ return {"include": typeof include === 'function' ? include : undefined,
 "saveWordJournal": typeof saveWordJournal === 'function' ? saveWordJournal : undefined,
 "saveImaWord": typeof saveImaWord === 'function' ? saveImaWord : undefined,
 "saveImaDaily": typeof saveImaDaily === 'function' ? saveImaDaily : undefined,
+"saveImaDuel": typeof saveImaDuel === 'function' ? saveImaDuel : undefined,
 "saveImaLab": typeof saveImaLab === 'function' ? saveImaLab : undefined,
 "voteImaLab": typeof voteImaLab === 'function' ? voteImaLab : undefined,
 "saveCrackaword": typeof saveCrackaword === 'function' ? saveCrackaword : undefined,

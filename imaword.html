@@ -529,7 +529,8 @@ const MODE_GROUPS = [
   {k: 'classic', icon: '🧩', en: 'Classic', th: 'คลาสสิก', c: '#FF9A2E'},
   {k: 'play', icon: '🔤', en: 'Word play', th: 'เล่นคำ', c: '#3FA9E0'},
   {k: 'make', icon: '✏️', en: 'Make', th: 'ประดิษฐ์', c: '#9B6BFF'},
-  {k: 'daily', icon: '🌟', en: 'Daily', th: 'รายวัน', c: '#2EB872'}
+  {k: 'daily', icon: '🌟', en: 'Daily', th: 'รายวัน', c: '#2EB872'},
+  {k: 'duo', icon: '👥', en: '1 v 1', th: 'ตัวต่อตัว', c: '#FF5A7A'}   // 👥 iw-r12: two players, one device (ImaWordDuel.html)
 ];
 const MODES = [
   {k: 'plus', g: 'classic', icon: '☀️', name: 'Picture Plus', short: 'Picture Plus', type: 'A picture-word puzzle', sub: '☀️ + 🌸 = SUNFLOWER — 2 pictures make 1 word'},
@@ -539,12 +540,15 @@ const MODES = [
   {k: 'sound', g: 'play', icon: '🔊', name: 'Sound Alike', short: 'Sound Alike', type: 'A say-it-out-loud puzzle', sub: '🥧 + 🐀 sounds like PIRATE!'},
   {k: 'chain', g: 'play', icon: '🔗', name: 'Word Chain', short: 'Word Chain', type: 'A keep-it-going puzzle', sub: 'SEA·HORSE → HORSE·SHOE → …'},
   {k: 'lab', g: 'make', icon: '✏️', name: 'Inventor Lab', short: 'Inventor Lab', type: 'A make-your-own game', sub: '🐱 + 🚀 = ? Invent it — family votes ⭐'},
-  {k: 'daily', g: 'daily', icon: '🌟', name: 'Daily ImaWord', short: 'Daily', type: 'A one-a-day puzzle', sub: 'One word a day for the whole family'}
+  {k: 'daily', g: 'daily', icon: '🌟', name: 'Daily ImaWord', short: 'Daily', type: 'A one-a-day puzzle', sub: 'One word a day for the whole family'},
+  {k: 'duel', g: 'duo', icon: '👥', name: '1 v 1 · one device', short: '1 v 1', type: 'A two-player puzzle', sub: 'Take turns or race — steal a missed word! 🥷'}   // 👥 iw-r12
 ];
 window.MODE_TYPE = {}; MODES.forEach(m => { window.MODE_TYPE[m.k] = m.type; });
-const LEVEL_MODES = {plus: 1, tri: 1, four: 1, six: 1, sound: 1, chain: 1};   // modes that use the 🗺️ pack + 🎚️ level picks (lab + daily have their own box)
+const LEVEL_MODES = {plus: 1, tri: 1, four: 1, six: 1, sound: 1, chain: 1, duel: 1};   // modes that use the 🗺️ pack + 🎚️ level picks (lab + daily have their own box)
 const modeOf = k => MODES.find(m => m.k === k) || MODES[0];
 const modeLocked = k => !canPlay(ENG.MODE_MIN[k] || 0);
+// 👥 iw-r12: 1 v 1 plays one of the puzzle modes (Picture Plus · Triple Plus · 4 Pics · Sound Alike) — the level + pack picks follow THAT mode
+const dmode = () => PICK.mode === 'duel' && window.IwDuel ? IwDuel.mode() : PICK.mode;
 const minLevelName = k => { const L = LEVELS[ENG.MODE_MIN[k] || 0]; return L.emoji + ' ' + L.name; };
 const pad2 = n => String(n).padStart(2, '0');
 const todayStr = () => { if(S.today) return S.today; const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };   // the server's day (getLevelGameData out.today), else this device's
@@ -671,7 +675,7 @@ function openCover(){
   Cover.show(); titleFlip(null);
 }
 // a mode keeps the level inside what it opens (🔊 Sound Alike starts at ⚡ Hard …)
-function fitLevel(){ const mn = ENG.MODE_MIN[PICK.mode] || 0; if(PICK.lvl < mn && canPlay(mn)) PICK.lvl = mn; }
+function fitLevel(){ const mn = ENG.MODE_MIN[dmode()] || 0; if(PICK.lvl < mn && canPlay(mn)) PICK.lvl = mn; }
 function pickMode(k){
   if(!MODES.some(m => m.k === k)) return 'stop';
   if(modeLocked(k)){ UISound.play('error'); UI.toast(modeOf(k).icon + ' ' + modeOf(k).name + ' opens at ' + minLevelName(k) + ' — clear the level before it 🔓'); return 'stop'; }
@@ -683,13 +687,13 @@ function msOpen(id){ pickMode(id); }
 function renderSetup(){
   // 🎮 1. ways to play — 6 modes in 4 groups (🔒 = opens with a later level)
   UI.modeGroups($('mode-box'), MODE_GROUPS, MODES.map(m => { const lock = modeLocked(m.k); return Object.assign({}, m, {on: m.k === PICK.mode, soon: lock, sub: lock ? '🔒 Opens at ' + minLevelName(m.k) : m.sub}); }), {onPick: k => pickMode(k), next: () => LEVEL_MODES[PICK.mode] ? $('level-head') : $('mode-extra'), moreText: '👇 More below'});
-  const lvlMode = !!LEVEL_MODES[PICK.mode], mn = ENG.MODE_MIN[PICK.mode] || 0, M0 = modeOf(PICK.mode);
+  const lvlMode = !!LEVEL_MODES[PICK.mode], mn = ENG.MODE_MIN[dmode()] || 0, M0 = modeOf(dmode());
   ['map-head', 'map-list', 'level-head', 'level-list'].forEach(id => $(id).classList.toggle('hidden', !lvlMode));
   $('opt-head').textContent = lvlMode ? '⚙️ 4. Options' : '⚙️ 3. Options'; renderExtra();
   // 🗺️ 2. picture pack
   const mb = $('map-list'); mb.innerHTML = '';
   PACKS.forEach(m => { const b = document.createElement('button'); b.className = 'pick card map'; b.dataset.k = m.k; b.setAttribute('data-sound', 'pop');
-    const n = ENG.packCount(PUZZLES, m.k, PICK.lvl, PICK.mode), run = LEVELS[PICK.lvl].run;
+    const n = ENG.packCount(PUZZLES, m.k, PICK.lvl, dmode()), run = PICK.mode === 'duel' ? ENG.DUEL_TURNS * 2 : LEVELS[PICK.lvl].run;
     b.innerHTML = '<div class="big">' + m.icon + '</div><div class="nm">' + m.name + '</div><div class="sub">' + (m.k === 'mixed' ? 'Every pack · ' + n + ' puzzles' : n >= run ? n + ' puzzles' : n ? n + ' + some mixed in' : 'Mixed in for now · 🆕 soon') + '</div>';
     b.onclick = () => { PICK.pack = m.k; ls.set('pack', m.k); markPicks(); }; mb.appendChild(b); });
   // 🎚️ 3. levels
@@ -697,8 +701,8 @@ function renderSetup(){
   LEVELS.forEach((L, i) => { const below = i < mn, open = canPlay(i) && !below, done = (pr.unlocked || 0) > i, b = document.createElement('button');
     b.className = 'pick card lvl' + (open ? '' : ' locked') + (L.hardcore ? ' hardcore' : ''); b.dataset.i = i; b.setAttribute('data-sound', open ? 'pop' : 'none');
     b.innerHTML = '<span class="num">' + (i + 1) + '</span>' + (done ? '<span class="badge">🏅</span>' : open ? '' : '<span class="badge">🔒</span>') +
-      '<div class="big">' + L.emoji + '</div><div class="nm">' + L.name + '</div><div class="goal">🧩 ' + L.run + ' words' + (L.timer ? ' · ⏱ ' + L.timer + ' s' : '') + '</div><div class="sub">' + (below ? M0.icon + ' ' + M0.short + ' starts at ' + minLevelName(PICK.mode) : L.hardcore && !open ? 'Beat Extreme to open 💀' : L.blurb) + '</div>';
-    b.onclick = () => { if(below){ UISound.play('error'); UI.toast(M0.icon + ' ' + M0.name + ' starts at ' + minLevelName(PICK.mode)); return; }
+      '<div class="big">' + L.emoji + '</div><div class="nm">' + L.name + '</div><div class="goal">🧩 ' + L.run + ' words' + (L.timer ? ' · ⏱ ' + L.timer + ' s' : '') + '</div><div class="sub">' + (below ? M0.icon + ' ' + M0.short + ' starts at ' + minLevelName(dmode()) : L.hardcore && !open ? 'Beat Extreme to open 💀' : L.blurb) + '</div>';
+    b.onclick = () => { if(below){ UISound.play('error'); UI.toast(M0.icon + ' ' + M0.name + ' starts at ' + minLevelName(dmode())); return; }
       if(!open){ UISound.play('error'); UI.toast(i === 5 ? 'Beat Extreme to open 💀 Hardcore!' : 'Clear the level before to unlock it 🔓'); return; } PICK.lvl = i; ls.set('lvl', i); renderSetup(); };
     lb.appendChild(b); });
   // ⚙️ 4. options: 🔤 tile look (shared LetterSkins) · 🏷️ picture names (🐣 Junior only — Basic always shows them, harder levels never)
@@ -715,13 +719,14 @@ function markPicks(){
   document.querySelectorAll('#level-list .lvl').forEach(b => gfPick(b, Number(b.dataset.i) === PICK.lvl));
   const nb = $('opt-labels'); if(nb){ nb.textContent = '🏷️ Picture names: ' + (PICK.labels ? 'On' : 'Off'); gfPick(nb, PICK.labels); }
   const L = LEVELS[PICK.lvl], M = modeOf(PICK.mode), P = PACKS.find(p => p.k === PICK.pack);
-  $('btn-start').textContent = PICK.mode === 'lab' ? '▶ Start · ✏️ Inventor Lab' : PICK.mode === 'daily' ? (dailyMine() ? '▶ Play again · 🌟 ' : '▶ Start · 🌟 ') + dayLabel()
+  $('btn-start').textContent = PICK.mode === 'duel' && window.IwDuel ? IwDuel.startText() : PICK.mode === 'lab' ? '▶ Start · ✏️ Inventor Lab' : PICK.mode === 'daily' ? (dailyMine() ? '▶ Play again · 🌟 ' : '▶ Start · 🌟 ') + dayLabel()
     : '▶ Start · ' + M.icon + ' ' + M.short + ' · ' + P.icon + ' ' + P.name + ' · ' + L.emoji + ' ' + L.name;
 }
 function startSetup(){ closeBook(); closeLab();
   if(modeLocked(PICK.mode)){ UISound.play('error'); UI.toast(modeOf(PICK.mode).name + ' opens at ' + minLevelName(PICK.mode)); return; }
   if(PICK.mode === 'lab') return startLab();
   if(PICK.mode === 'daily') return startGame(ENG.DAILY_LEVEL);
+  if(PICK.mode === 'duel'){ if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; } return window.IwDuel && IwDuel.start(); }   // 👥 iw-r12
   if(!canPlay(PICK.lvl) || PICK.lvl < (ENG.MODE_MIN[PICK.mode] || 0)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; } startGame(PICK.lvl); }
 // 🌟 the family's daily word (Settings ImaDaily = {date, who: {name: {secs, hints}}}) — the box on the setup page + the result card
 function dailyData(){ let d = {}; try{ d = JSON.parse(S.settings.ImaDaily || '{}') || {}; }catch(e){ d = {}; } return d.date === todayStr() && d.who ? d.who : {}; }
@@ -731,7 +736,8 @@ function dailyBoardHtml(){ const who = dailyData(), names = Object.keys(who).sor
 // ✏️ the family's inventions (Settings ImaLab = [{id, by, t, word, what, a, b, aw, bw, votes}])
 function labList(){ let L = []; try{ L = JSON.parse(S.settings.ImaLab || '[]') || []; }catch(e){ L = []; } return Array.isArray(L) ? L : []; }
 function renderExtra(){
-  const box = $('mode-extra'), k = PICK.mode; box.classList.toggle('hidden', k !== 'daily' && k !== 'lab'); if(box.classList.contains('hidden')) return;
+  const box = $('mode-extra'), k = PICK.mode; box.classList.toggle('hidden', k !== 'daily' && k !== 'lab' && k !== 'duel'); box.classList.remove('iw-duo'); if(box.classList.contains('hidden')) return;
+  if(k === 'duel'){ if(window.IwDuel) IwDuel.box(box); return; }   // 👥 iw-r12: who plays with you · puzzle · how · levels · steal
   if(k === 'daily'){ const p = ENG.dailyPuzzle(PUZZLES, todayStr());
     box.innerHTML = '<h3>🌟 2. Today\'s family word · ' + UI.esc(dayLabel()) + '</h3><p>' + (p ? 'Everyone in the family gets the SAME ' + p.word.length + '-letter word today. A new one comes tomorrow!' : 'No word today.') + '</p>'
       + '<div class="iw-board" id="daily-board">' + dailyBoardHtml() + '</div>' + (dailyMine() ? '<p>✅ You made today\'s word! Play it again just for fun, or come back tomorrow.</p>' : '');
@@ -750,11 +756,11 @@ const cv = $('cv'), g = cv.getContext('2d');
 const V = {w: 1, h: 1, dpr: 1, side: false, cs: 80, k: 1, ax: 0, feet: 0, A: [0, 0], B: [0, 0], plus: [0, 0], ts: 52, tb: 52, bg: null};
 function layout(){
   if(!G) return; const st = $('stage'), sr = st.getBoundingClientRect(), r = G.r, n = G.lab ? 1 : r ? r.p.word.length + (ENG.gapOf(r.p) > 0 ? 0.42 : 0) : 8, m = G.lab ? LAB_N : r ? r.bank.length : 8;
-  const side = sr.width > sr.height * 1.3 && sr.height < 620; st.classList.toggle('side', side); V.side = side;
+  const race = !!(G.duel && G.duel.way === 'race'), side = !race && sr.width > sr.height * 1.3 && sr.height < 620; st.classList.toggle('side', side); V.side = side; const wide = race && sr.width > sr.height; st.classList.toggle('wide', wide);   // 👥 ⚡ race: 2 halves — face to face (portrait) · side by side (landscape)
   const tight = sr.width < 420 || sr.height < 440; st.classList.toggle('tight', tight);
-  const PW = side ? Math.min(sr.width * 0.56, Math.max(sr.width * 0.46, 420)) : sr.width, gap = stClamp(Math.round(Math.min(PW, sr.height) / 90), 4, 8);
+  const PW = side ? Math.min(sr.width * 0.56, Math.max(sr.width * 0.46, 420)) : wide ? sr.width / 2 : sr.width, gap = stClamp(Math.round(Math.min(PW, sr.height) / 90), 4, 8);
   if(side) st.style.setProperty('--pw', Math.round(PW) + 'px');
-  const inner = PW - 16, maxH = side ? sr.height - 16 : sr.height * (sr.height < 560 ? 0.62 : 0.54), toolH = 46, goalH = 22;
+  const inner = PW - 16, maxH = side ? sr.height - 16 : race ? sr.height * (wide ? 0.42 : 0.27) : sr.height * (sr.height < 560 ? 0.62 : 0.54), toolH = 46, goalH = race ? 26 : 22;
   const TMAX = stClamp(Math.round(Math.min(sr.width, sr.height) / 6), 56, 84);   // big tiles on tablets, ≥ 30 px on the smallest phone
   let ts = Math.floor(Math.min(TMAX, (inner - 4 - gap * (n - 1)) / n)), tb = TMAX, rows = 1;
   for(tb = TMAX; tb >= 30; tb -= 2){ const cols = Math.max(1, Math.floor((inner + gap) / (tb + gap))); rows = Math.ceil(m / cols); const sl = Math.min(ts, tb + 6);
@@ -821,6 +827,7 @@ function renderPanel(){
   $('btn-skip').classList.toggle('hidden', !L.skip || md === 'daily'); $('tools').classList.remove('hidden'); $('tools').classList.toggle('hidden', !L.hints && (!L.skip || md === 'daily'));
   $('tools').classList.toggle('many', [...$('tools').children].filter(b => !b.classList.contains('hidden')).length >= 4);
   $('h-letter').disabled = busy; $('h-sweep').disabled = busy || !r.bank.some(b => b.fake && !b.gone && b.used < 0); $('h-first').disabled = busy || G.first; $('btn-skip').disabled = busy;
+  if(G.duel && window.IwDuel) IwDuel.panel();   // 👥 iw-r12: ⏭ = Pass · ⚡ race: the top half too
   guide();
 }
 const labelsOn = () => !!(G && G.r && !MULTI(G.r.p.mode) && (G.r.L.labels || (G.lvl === 1 && PICK.labels)));
@@ -889,6 +896,7 @@ function useHint(kind){
   scStart(G.me, 'think', G.t + 0.3);
 }
 function skipWord(){
+  if(G && G.duel && window.IwDuel) return IwDuel.pass(0);   // 👥 iw-r12: a pass → the other player can steal it
   if(!G || G.busy || G.paused || G.r.state !== 'play' || !G.L.skip || G.run.mode === 'daily') return;
   UI.confirm({icon: '⏭', title: 'Skip this word?', body: 'It was ' + wordOf(G.r.p) + '. A skipped word gets no ⭐.', okText: 'Skip', cancelText: 'Keep trying'}).then(ok => { if(!ok || !G || G.busy) return;
     ENG.runSkip(G.run, G.r); UISound.play('whoosh'); say('It was ' + wordOf(G.r.p) + '!', 'small'); nextPuzzle(0.5); });
@@ -928,7 +936,7 @@ function onContact(kind){
     const hf = ENG.halfOf(r.p), at = handsMid(); G.half = {t: G.t, from: at}; puff(at[0], at[1], 12, true); UISound.play('unlock');
     speak(hf.w || hf.words.join(' ')); return; }
   if(kind === 'clap'){   // ✔ the MERGE: points + streak land now, the new picture pops, the word is spoken
-    const pts = ENG.runSolved(G.run, r, G.solveSec); G.merge = {t: G.t, pts}; BAR.score(G.run.score); hud();
+    const pts = G.duel && window.IwDuel ? IwDuel.solved(r, G.solveSec) : ENG.runSolved(G.run, r, G.solveSec); G.merge = {t: G.t, pts}; if(!G.duel) BAR.score(G.run.score); hud();   // 👥 iw-r12: the duel scores it
     meaningOf(r.p, mn => { if(!G || G.r !== r) return; G.meanTxt = mn ? (r.p.trick && ENG.trickLine ? ENG.trickLine(r.p, mn) : '📖 ' + wordOf(r.p) + ' — ' + mn) : ''; if(G.merged) renderPanel(); });   // 📖 the dictionary line (📚 WordPool)
     const at = handsMid(); puff(at[0], at[1], 22, true); G.pops.push({x: V.w / 2 + V.cs * 0.95, y: V.plus[1], t: G.t, text: '+' + pts});
     UISound.play('success'); if(G.mood && G.mood.lift) G.mood.lift(); speak(wordOf(r.p)); G.mixCheer = G.t; G.sulk = G.t;
@@ -1012,7 +1020,7 @@ function startGame(lvl){
   });
 }
 function startRun(lvl, met){
-  cancelAnimationFrame(rafId); hideResult(); if(Cover) Cover.hide();
+  cancelAnimationFrame(rafId); hideResult(); if(Cover) Cover.hide(); if(window.IwDuel) IwDuel.leave();
   const L = LEVELS[lvl], seed = ((Date.now() >>> 0) ^ 0x1a2b3c) >>> 0;
   const run = ENG.newRun(PUZZLES, {level: lvl, pack: PICK.pack, mode: PICK.mode, seed, done: doneIds(S.player), date: todayStr(), met: met || null});
   if(!run.list.length){ UISound.play('error'); UI.toast('No puzzles here yet — pick another pack 🗺️'); return; }
@@ -1028,6 +1036,7 @@ function startRun(lvl, met){
   G.last = performance.now(); rafId = requestAnimationFrame(loop);
 }
 function nextPuzzle(delay){
+  if(G && G.duel && window.IwDuel) return IwDuel.next(delay);   // 👥 iw-r12: whose turn · the turn card · ⚡ both rounds
   const go = () => { if(!G) return;
     if(G.run.over){ G.busy = 'cheer'; G.r.state = G.r.state === 'play' ? 'done' : G.r.state; scStart(G.me, 'cheer', G.t + 0.2); return; }
     const prev = G.r && G.r.p; G.meanTxt = ''; G.r = ENG.runRound(G.run); G.tp = G.t; G.busy = null; G.hold = null; G.first = false; G.merged = false; G.merge = null; G.half = null; G.left = G.L.timer || 0; G.born = G.t;
@@ -1048,7 +1057,7 @@ function loop(now){
   }
   draw(now / 1000); rafId = requestAnimationFrame(loop);
 }
-function timeUp(){ UISound.play('error'); ENG.runTimeout(G.run, G.r); say('Time! It was ' + wordOf(G.r.p), 'big'); G.busy = 'end'; renderPanel(); setTimeout(() => finishGame(), 1200); }
+function timeUp(){ if(G.duel && window.IwDuel) return IwDuel.timeout(); UISound.play('error'); ENG.runTimeout(G.run, G.r); say('Time! It was ' + wordOf(G.r.p), 'big'); G.busy = 'end'; renderPanel(); setTimeout(() => finishGame(), 1200); }
 // 🤖 tests: tap the right letter every 0.2 s (window.IW_AUTO = true; IW_AUTO = 'wrong' tries one wrong word first)
 function autoStep(){
   const r = G.r; if(!r || G.busy || r.state !== 'play' || G.t - (G.autoT || 0) < 0.2) return; G.autoT = G.t;
@@ -1167,6 +1176,7 @@ function draw(tt){
   // the avatar (its act frame, else breathing idle)
   const F = A && A.run && A.run.last, k = V.k;
   g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(V.ax, V.feet - 1, 18 * k, 4 * k, 0, 0, 7); g.fill();
+  if(G.duel && window.IwDuel) IwDuel.drawOther(g);   // 👥 the waiting player, small at the side
   try { if(F && !F.done) Acting.draw(g, G.me.who, V.ax, V.feet, k, F, {t: G.t, keep: true}); else drawAvatar(g, G.me.who, V.ax, V.feet, k, {t: G.t}); } catch(e){ try{ drawAvatar(g, G.me.who, V.ax, V.feet, k, {t: G.t}); }catch(x){} }
   // ✨ the NEW picture in FRONT of the avatar (it rises out of the clapped hands)
   if(r){ const p = r.p, clap = A && (A.kind === 'clap' || A.kind === 'fumble');
@@ -1182,6 +1192,7 @@ function draw(tt){
   // 💀 the clock ring on the hardcore timer
   if(G.L.timer && r && r.state === 'play'){ const q = G.left / G.L.timer, R2 = Math.max(14, V.cs * 0.18); g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.arc(V.w - R2 - 10, R2 + 10, R2, 0, 7); g.stroke();
     g.strokeStyle = q < 0.25 ? '#FF5A5A' : '#FFD45E'; g.beginPath(); g.arc(V.w - R2 - 10, R2 + 10, R2, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2); g.stroke(); }
+  if(G.duel && window.IwDuel) IwDuel.drawTop();   // 👥 ⚡ race: the finished scene → player 2's half (turned to face them)
 }
 // 🎵 mood: tension = how far into the run (24u rules)
 function startMood(){ try{ if(!(window.UISound && UISound.mood)) return null; const known = UISound.MOODS && Object.prototype.hasOwnProperty.call(UISound.MOODS, GAME_ID);
@@ -1200,9 +1211,10 @@ function leavePlay(){
   setPaused(true, 'leave');
   UI.confirm({icon: '◀', title: 'Leave this game?', body: 'The words you made so far will be saved.', okText: 'Leave', cancelText: 'Keep playing'}).then(ok => { if(!G) return; setPaused(false, 'leave'); if(ok){ finishGame(true); backToMenu(); } });
 }
-function backToMenu(){ closeBook(); closeLab(); stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} cancelAnimationFrame(rafId); G = null; $('guide-hand').classList.add('hidden'); hideResult(); renderSetup(); showScreen('menu'); }
+function backToMenu(){ if(window.IwDuel) IwDuel.leave(); closeBook(); closeLab(); stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} cancelAnimationFrame(rafId); G = null; $('guide-hand').classList.add('hidden'); hideResult(); renderSetup(); showScreen('menu'); }
 function pauseGame(){ setPaused(true, 'lock'); }
 function finishGame(quiet){
+  if(G && G.duel && window.IwDuel) return IwDuel.finish(quiet);   // 👥 iw-r12: both players' journals + the winner's card
   if(!G || G.done) return; G.done = true; const thisGame = G, run = G.run, L = G.L, cleared = run.cleared, stars = ENG.runStars(run);
   const words = run.res.filter(x => !x.skipped && !x.timeout), secs = Math.max(1, Math.round(G.t));
   const firstClear = cleared && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
@@ -1372,6 +1384,7 @@ function boot(){
 boot();
 </script>
 <script src="inc/ImaWordArt.js"></script>   <!-- 🖼️ iw-r2: 🤖 Mixo · 🦝 Jumbles · 🎯 centred pictures (📏 born split, a plain include) -->
+<script src="inc/ImaWordDuel.js"></script>   <!-- 👥 iw-r12: 1 v 1 on one device — 🔄 take turns · ⚡ split race (📏 born split, a plain include) -->
 </body>
 </html>
-<!-- (iw-r0+iw-r1+iw-r2+iw-r3+iw-r3b+iw-r4b+iw-r6b+iw-r9+iw-r9b+iw-r10+iw-r11b) END OF ImaWord.html -->
+<!-- (iw-r0+iw-r1+iw-r2+iw-r3+iw-r3b+iw-r4b+iw-r6b+iw-r9+iw-r9b+iw-r10+iw-r11b+iw-r12) END OF ImaWord.html -->
