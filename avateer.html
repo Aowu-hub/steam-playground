@@ -21,6 +21,7 @@
 
 <base target="_top">
 <meta charset="UTF-8">
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js", "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js"}}</script>   <!-- 🧊 av-3d2a: three.js for the 3D view (nothing loads until 🧊) -->
 <link href="fonts/fonts.css" rel="stylesheet">
 <script src="inc/Themes.js"></script>
 <style>
@@ -106,6 +107,10 @@
   #av-files .avf-card{width:min(720px,100%);max-height:100%;overflow:auto;background:#FFFDF6;border-radius:20px;padding:10px 14px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3);}
   #av-files .avf-hd{display:flex;align-items:center;gap:8px;margin-bottom:6px;} #av-files .avf-hd b{flex:1;font-size:1.15rem;}
 .arr-skip{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:60;background:rgba(43,45,66,.74);color:#fff;font:700 14px SPThai,Fredoka,var(--th,Sarabun),sans-serif;padding:8px 16px;border-radius:999px;pointer-events:none;animation:arrIn .4s ease-out both}@keyframes arrIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}   /* 🛶 av-boat */
+  /* 🧊 av-3d2a: the 3D view inside the game — its overlay sits under the top bar (#top z 30) + talk (60); the 2.5D pads hide · ThreeKit styles #toast with a top → ours stays at the bottom */
+  #scr-play #toast{top:auto;}
+  body.v3on #stick, body.v3on #btns, body.v3on #goal, body.v3on #hand, body.v3on #emotes{visibility:hidden !important;}
+  #b-3d.on{background:#2EC4B6;color:#fff;}
 </style>
 </head>
 <body ontouchstart="">
@@ -114,7 +119,7 @@
   <canvas id="cone"></canvas>
   <canvas id="iso"></canvas>
   <div id="top"><button class="candy" id="back-btn" data-sound="none">◀ <span class="bl">Back</span></button><div id="trk"></div>
-    <div id="right"><div id="lv" class="lvchip" aria-label="Level"></div><button class="candy" id="b-bag" data-sound="none" aria-label="Bag and my look">🎒</button><button class="candy" id="b-lang" data-sound="tap" aria-label="Language"></button></div></div>
+    <div id="right"><div id="lv" class="lvchip" aria-label="Level"></div><button class="candy hidden" id="b-3d" data-sound="tap" aria-label="3D view">🧊</button><button class="candy" id="b-bag" data-sound="none" aria-label="Bag and my look">🎒</button><button class="candy" id="b-lang" data-sound="tap" aria-label="Language"></button></div></div>
   <div id="goal" class="hidden"></div>
   <div id="stick" aria-label="move"><i class="knob"></i></div>
   <div id="btns"><button id="b-jump" data-sound="none"></button><button id="b-emote" data-sound="none"></button><button id="b-swing" data-sound="none" class="locked"></button><button id="b-act" data-sound="none" class="int-off"></button></div>
@@ -222,6 +227,8 @@
 <script src="inc/AvatarWear.js"></script>
 <script src="inc/LootWear.js"></script>
 <script src="inc/StoryKit.js"></script>
+<script src="inc/ThreeKit.js"></script>   <!-- 🧊 av-3d2a: the 3D view (AvateerView3D, lazy '3d.view') builds on these; three.js itself loads only on 🧊 -->
+<script src="inc/ThreeChibi.js"></script>
 <script src="inc/GameFrame.js"></script>
 <script src="inc/EventKit.js"></script>
 <script src="inc/EventUi.js"></script>
@@ -284,6 +291,7 @@
 <script src="inc/AvateerIsle1_shrine.js"></script>
 <script src="inc/AvateerIsle1_lotus.js"></script>
 <script src="inc/AvateerStory_il1.js"></script>
+<script src="inc/AvateerView3D.js"></script>
 <script src="inc/AvateerBattle.js"></script>
 <script src="inc/AvateerMake.js"></script>
 <script src="inc/AvateerVillage.js"></script>
@@ -427,7 +435,7 @@ async function boot(){ const lb = (p, txt) => { $('load-bar').style.width = Math
   lb(0.7);
   const tall = G.V.H > G.V.W * 1.2, d = G.V.dpr || 1; G.V.zoom = Iso.stepFor((tall ? 1 : G.V.W > 1000 ? 1.5 : 1) * d) / d; G.V.follow(G.H.it); G.V.centerOn(G.H.x, G.H.y);
   controls(); lwStart(); setLang(G.lang);
-  G.ready = true; G.loop = Iso.loop({update: step, render, idle: () => !!G.battle});
+  G.ready = true; G.loop = Iso.loop({update: step, render, idle: () => !!G.battle || !!G.v3on});
   if(!G.save.name){ const n = await askName(); G.save.name = n; saveLocal(); }
   Story.vars({name: G.save.name});
   if(!G.save.job) await create();   /* 🧑 av-s1b: weapon · pet · help (an S1a save gets it once, the quest stays where it was) */
@@ -436,6 +444,7 @@ async function boot(){ const lb = (p, txt) => { $('load-bar').style.width = Math
   setupS1b(); VIL = AvVillage.install(villageApi()); VIL.boot(); if(PETS) PETS.boot();
   if(G.ST.status('il1.m1') === 'open') intro(); else { drawTracker(); updateGoal(); }
   if(DEV.isle){ const go = () => { if(G.arr || G.talking){ setTimeout(go, 300); return; } goIsle(DEV.isle); }; go(); }   /* 🚪 il1-shell dev door &isle=<id> */
+  if(DEV.v3){ const go3 = () => { if(G.arr || G.talking || (G.W && G.W.zoneAt(G.H.x, G.H.y) !== 'temple')){ setTimeout(go3, 300); return; } v3Toggle(true); }; setTimeout(go3, 400); }   /* 🧊 av-3d2a &view=3d = ④ in 3D inside the game */
 }
 /* ---------- 🎬 av-s1c: the cover (GF.cover) — the Landing islet as the art (baked from the real map), ▶ Play = your last file · ⏩ Continue · 📂 3 files ---------- */
 function coverShot(){ try { const c = $('iso'); G.V.follow(null); const cs = AvWorld.fromV1(G.W.I, {x: 15.5, y: 41.5}); G.V.centerOn(cs.x, cs.y);
@@ -891,7 +900,7 @@ function actLabel(t){ const b = $('b-act'); if(!b) return; const ic = b.querySel
   if(nm){ nm.textContent = t ? w('a_' + t.k) : w('act'); keyCap(b, 'E'); }
   b.classList.toggle('int-on', !!t); b.classList.toggle('int-off', !t); b.setAttribute('aria-label', t ? w('a_' + t.k) + ' · ' + t.name : w('act')); }
 /* ⏱️ 10 × a second: what is in reach (✋) + is a monster in reach (⚔️) */
-function stepInt(dt){ G.intT = (G.intT || 0) - dt; if(G.intT > 0) return; G.intT = 0.1;
+function stepInt(dt){ G.intT = (G.intT || 0) - dt; if(G.intT > 0) return; G.intT = 0.1; v3Chip();
   const busy = G.talking || G.battle || G.arr || G.reveal || (G.J && G.J.on); G.reach = busy ? null : pickReach(); actLabel(G.reach);
   const m = busy || !G.save.job ? null : fightTarget(); G.fightNear = m; const sw = $('b-swing'); if(sw) sw.classList.toggle('int-on', !!m && m.tag !== 'T'); }
 function interactPress(){ if(G.talking || G.battle || G.arr) return; closeEmotes(); const t = G.reach || pickReach();
@@ -911,7 +920,7 @@ function reachName(g, V){ const t = G.reach; if(!t || !t.name || G.talking || G.
   g.fillStyle = '#FFF'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, p.x, y + h / 2 + 1); g.restore(); }
 
 /* ---------- 🦴 il1-shell: the joined Island 1 — locks by flag · 🔗 links (⛴️ rides · 🚧 signs) · 🚪 dev door (&isle=<id> · &open=all · &hooks=1, for chats + tests + Aowu's tries) ---------- */
-const DEV = (() => { try { const q = new URLSearchParams(location.search); return {open: q.get('open') === 'all', isle: q.get('isle') || null, hooks: q.get('hooks') === '1', cones: q.get('cones') !== '0'}; } catch(e){ return {}; } })();
+const DEV = (() => { try { const q = new URLSearchParams(location.search); return {open: q.get('open') === 'all', v3: q.get('view') === '3d', isle: q.get('isle') || (q.get('view') === '3d' ? 'temple' : null), hooks: q.get('hooks') === '1', cones: q.get('cones') !== '0'}; } catch(e){ return {}; } })();
 function shellFlags(){ const W = G.W; if(!W) return; (W.locks || []).forEach(L => { if(G.flags[L.flag]) W.unlock(L.id); });
   const cs = W.gate && W.gate('cloudstones'); if(cs && G.flags['il1.m6.open'] && cs.state !== 'ready') Props.setGate(cs, true, W.M, {fx: false});   /* ☁️ Main 6 wakes the cloud stones */
   if(DEV.open && AvWorld.openAll) AvWorld.openAll(W); }
@@ -938,13 +947,37 @@ function hookPins(g, V){ if(!DEV.hooks || !G.W.hooks) return; g.save(); g.font =
 
 /* ---------- 🔑 av-s1c: the village (AvateerVillage) gets the page's helpers once ---------- */
 let VIL = null, PETS = null;   /* 🐾 av-pet1: AvateerPets glue */
+/* ---------- 🧊 av-3d2a: the 3D VIEW inside Avateer (⭐ av-3d2p Q1 — one save, one story state). The 🧊 chip shows on islets that have 3D (④ River Temple); the view = AvateerView3D (lazy '3d.view').
+   Same game underneath: talk = talkTo (Story.meet) · ❗ = G.ST.markerFor · 🪝 hooks = the shell's ids · leaving 3D puts the 2.5D hero where the 3D one stood. ---------- */
+const V3 = {api: null, busy: false, isles: ['temple']};
+function v3Can(){ return !!(G.W && G.H && V3.isles.indexOf(G.W.zoneAt(G.H.x, G.H.y)) >= 0); }
+function v3Chip(){ const b = $('b-3d'); if(!b) return; const show = G.v3on || (v3Can() && !G.battle); b.classList.toggle('hidden', !show); b.classList.toggle('on', !!G.v3on); }
+function v3Has(id){ return !!(G.flags && G.flags[id]) || !!(G.ST && G.ST.status(id) === 'done'); }
+function v3Game(){ return {
+  state: () => v3Has('il1.m7') || v3Has('il1.t3') ? 'alive' : v3Has('il1.m5') ? 'waking' : 'asleep',
+  heroAv: () => G.heroAv, lang: () => G.lang, pos: () => ({x: G.H.x, y: G.H.y}), pudding: () => !!(G.P && G.P.on),
+  people: () => G.people.filter(p => !p.hidden && G.W.zoneAt(p.x, p.y) === 'temple').map(p => ({pid: p.pid, id: p.id, x: p.x, y: p.y})),
+  talk: id => talkTo(id), marker: pid => (G.ST ? G.ST.markerFor(pid) : null), busy: () => !!(G.talking || G.battle),
+  hook: id => { G.flags['v3.' + id] = 1; if(G.ST && id === 't.bell') G.ST.event({do: 'collect', what: 'templebell'}); drawTracker(); updateGoal(); saveLocal(); },   /* 🪝 the same hook ids as 2.5D (④ quests: av-3d2b) */
+  exit: () => v3Toggle(false)}; }
+async function v3Toggle(on){ if(V3.busy || !!on === !!G.v3on || G.talking || G.battle) return; V3.busy = true; G.H.stop(); closeEmotes();
+  try {
+    if(on){ if(!V3.api){ toast('🧊 ' + (G.lang === 'th' ? 'กำลังสร้างโลก 3 มิติ…' : 'Building the 3D world…'), 2500);
+        const ok = await AvWorld.need(['3d.view']); if(!window.Av3D || !window.ThreeKit || !ok){ toast('😢 3D could not load'); return; }
+        V3.api = await Av3D.start({host: $('scr-play'), player: CURRENT_PLAYER, game: v3Game()}); }
+      else { V3.api.placeAt(G.H.x, G.H.y); V3.api.show(); }
+      G.v3on = true; document.body.classList.add('v3on'); }
+    else { const p = V3.api && V3.api.pos(); if(V3.api) V3.api.hide(); G.v3on = false; document.body.classList.remove('v3on');
+      if(p){ const f = G.W.freeNear(p.x, p.y, 2); if(f){ G.H.x = f.x; G.H.y = f.y; } } saveLocal(); }
+  } catch(e){ console.warn('🧊 3D', e); toast('😢 3D could not start'); G.v3on = false; document.body.classList.remove('v3on'); }
+  finally { V3.busy = false; v3Chip(); } }
 function petApi(){ return {G, toast, sticker, sound, tone, talkTo, talkP, gainXp, pAct, qStep, freeSpot, near, drawTracker, updateGoal, saveLocal, saveServer, drawLv, closeEmotes, syncMobs, petFollow, mangoItem, cleanName, okName,
   dropTag: tag => G.mobs.filter(m => m.tag === tag).forEach(dropMob)}; }
 function villageApi(){ return {G, toast, sticker, sound, tone, talkP, talkTo, gainXp, pAct, qStep, freeSpot, near, drawTracker, updateGoal, saveLocal, saveServer, drawLv, closeEmotes, setMob, syncMobs,
   dropTag: tag => G.mobs.filter(m => m.tag === tag).forEach(dropMob), bag: () => LW ? LW.bag : null, lwSave: () => { if(LW) lwSave(); }}; }
 
 /* ---------- ⏱️ loop ---------- */
-function step(dt){ if(!G.ready || G.battle) return; G.playSec += dt; stepS1b(dt); if(VIL) VIL.step(dt); if(PETS) PETS.step(dt); G.H.step(dt); G.J.step(dt); if(G.pending === 'hop' && G.J.on && !G.J.busy){ G.pending = null; G.J.press(); }
+function step(dt){ if(!G.ready || G.battle || G.v3on) return; G.playSec += dt; stepS1b(dt); if(VIL) VIL.step(dt); if(PETS) PETS.step(dt); G.H.step(dt); G.J.step(dt); if(G.pending === 'hop' && G.J.on && !G.J.busy){ G.pending = null; G.J.press(); }
   if(G.H.hop >= 0){ G.H.hop += dt; if(G.H.hop > 0.5) G.H.hop = -1; }
   G.P.step(dt); if(G.act && G.act.run.done) G.act = null;
   G.footT -= dt; if(G.footT <= 0){ G.footT = 0.5; footsteps(); }
@@ -1001,8 +1034,9 @@ function controls(){
   if(UI.stickZone) UI.stickZone(st, null);   // 🕹️ 24js-r: the shared stick zone — lands under the thumb (off the edges + home bar), follows a little past the rim, 👆 on a lost touch
   const press = (b, fn) => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if(!G.talking) fn(); });
   press($('b-jump'), jumpPress); press($('b-emote'), openEmotes); press($('b-swing'), swingPress); press($('b-act'), interactPress);   /* ✋ av-int1 */
+  $('b-3d').onclick = () => v3Toggle(!G.v3on);   /* 🧊 av-3d2a */
   $('b-lang').onclick = () => { setLang(G.lang === 'th' ? 'en' : 'th'); saveLocal(); };
-  addEventListener('keydown', e => { if(G.talking || G.battle || e.repeat || e.target.tagName === 'INPUT') return; if(e.code === 'Space'){ jumpPress(); e.preventDefault(); } if(e.code === 'KeyE'){ interactPress(); e.preventDefault(); } if(e.code === 'KeyQ') openEmotes(); if(e.code === 'KeyF') swingPress(); });   /* ✋ av-int1: E interact · Q emote · F fight · Space jump */
+  addEventListener('keydown', e => { if(G.v3on || G.talking || G.battle || e.repeat || e.target.tagName === 'INPUT') return; if(e.code === 'Space'){ jumpPress(); e.preventDefault(); } if(e.code === 'KeyE'){ interactPress(); e.preventDefault(); } if(e.code === 'KeyQ') openEmotes(); if(e.code === 'KeyF') swingPress(); });   /* ✋ av-int1: E interact · Q emote · F fight · Space jump */
   const keys = {}; const kv = () => { const x = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), y = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
     if(!x && !y){ if(on == null){ G.H.vx = G.H.vy = 0; } return; } const wx = x / 2 + y, wy = y - x / 2, L = Math.hypot(wx, wy); G.H.vx = wx / L; G.H.vy = wy / L; };
   addEventListener('keydown', e => { if(e.target.tagName === 'INPUT') return; if(/^(Arrow|Key[WASD])/.test(e.code)){ keys[e.code] = 1; if(!G.talking) kv(); } }); addEventListener('keyup', e => { if(keys[e.code]){ delete keys[e.code]; kv(); } });
@@ -1072,7 +1106,7 @@ function lwStart(){ if(!LW){ $('b-bag').classList.add('hidden'); G.redress = () 
     LootWear.bagSheet($('scr-play'), LW.bag, {av: G.heroBase, look: LW.look, jobs: {}, theme: 'gold', basic: true, ...dollOpts(),
       onLook: l => { LW.look = l; dress(); lwSave(); }, onChange: () => { dress(); lwSave(); }, onClose: () => document.body.classList.remove('lw-open')}); }; }
 
-window.AVATEER = {DEV, goIsle, shellFlags, linkTargets, rideLink, AGG, aggSet, aggBold, aggFirst, aggro, partyAllies, ALLY, interactPress, reachList, pickReach, heroMove, fightTarget, reach: () => G.reach, setMob, dropMob, pets: () => PETS, petFollow, placePeople, spawnWin, syncSpawns, isleReveal, G, WORDS, setLang, talkTo, jumpPress, doEmote, openEmotes, cleanName, okName, saveLocal, saveServer, snapshot, goalNow, stepIs, fight, swingPress, phoneCap, gainXp, xpNeed, qStep, village: () => VIL, bag: () => LW ? LW.bag : null};
+window.AVATEER = {DEV, v3: () => V3, v3Toggle, goIsle, shellFlags, linkTargets, rideLink, AGG, aggSet, aggBold, aggFirst, aggro, partyAllies, ALLY, interactPress, reachList, pickReach, heroMove, fightTarget, reach: () => G.reach, setMob, dropMob, pets: () => PETS, petFollow, placePeople, spawnWin, syncSpawns, isleReveal, G, WORDS, setLang, talkTo, jumpPress, doEmote, openEmotes, cleanName, okName, saveLocal, saveServer, snapshot, goalNow, stepIs, fight, swingPress, phoneCap, gainXp, xpNeed, qStep, village: () => VIL, bag: () => LW ? LW.bag : null};
 boot().catch(e => { if(window.console) console.error(e); $('load-text').textContent = '⚠️ ' + (e && e.message || e); });
 })();
 </script>
