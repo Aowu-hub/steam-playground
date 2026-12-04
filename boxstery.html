@@ -34,7 +34,7 @@
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   html{height:100%;background:#FBF4EA;}
-  body{margin:0;min-height:100%;min-height:100dvh;background:#FBF4EA;color:var(--ink);font-family:SPThai,'Nunito',sans-serif;-webkit-user-select:none;user-select:none;
+  body{margin:0;min-height:100%;min-height:100dvh;background:#FBF4EA;color:var(--ink);font-family:SPThai,'Nunito',sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
     padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overscroll-behavior:none;}
   .hidden{display:none !important;}
   h1,h2,h3{font-family:SPThai,'Fredoka',sans-serif;margin:0;}
@@ -73,7 +73,8 @@
   /* ---------- play screen: fixed to the window, never scrolls (📏 rule) — the attic workshop: warm lamp light behind the table ---------- */
   #scr-play{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;
     background:radial-gradient(ellipse 70% 55% at 26% 22%, #FFE6B8 0%, #E7A865 20%, #9A5F35 46%, #4A2A1A 74%, #24140D 100%);}
-  .stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:none;}
+  .stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:none;-webkit-touch-callout:none;}
+  #cv{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;}   /* 🐞 pb-r1d-b: no iOS long-press magnifier / callout on the box */
   .stage::before{content:'';position:absolute;left:0;right:0;top:0;height:46%;pointer-events:none;opacity:.22;   /* shelves + beams far behind (soft, no detail = no focus pull) */
     background:repeating-linear-gradient(90deg, transparent 0 22%, rgba(40,20,10,.55) 22% 23.5%, transparent 23.5% 48%),
       linear-gradient(180deg, transparent 0 30%, rgba(40,20,10,.5) 30% 32%, transparent 32% 62%, rgba(40,20,10,.5) 62% 64%, transparent 64%);}
@@ -263,7 +264,7 @@
 const GAME_ID = 'boxstery';            // GameID (Games tab · LEVEL_GAMES · boards · UI.KINDS · GameCovers block · 🎭 block)
 const GAME_NAME = 'Boxstery';
 const GAME_ICON = '🗝️';
-const GAME_VERSION = '0.3';            // pb-r1d-a · bump each round
+const GAME_VERSION = '0.3.1';          // pb-r1d-b · bump each round
 const GAME_GOAL = 'Turn the box, find the locks, open them in order!';
 const GAME_STEPS = ['explore', 'understand', 'rules', 'plan'];   // 🌟 b6b: the 11 Steps of Creation it trains (pitch §1)
 const MOOD_FAMILY = 'think';           // 🎵 UiKit mood family
@@ -586,20 +587,23 @@ const PT = new Map(); let pinch0 = 0, zoom0 = 0, lastTap = 0;
 function screenOf(obj, local){ const v = (local || new K.T.Vector3()).clone(); obj.localToWorld(v); v.project(W.cam); const r = cv.getBoundingClientRect(); return {x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, z: v.z}; }
 function pick(e){ const r = cv.getBoundingClientRect(), {T} = K; const p = new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
   W.ray.setFromCamera(p, W.cam); const hits = W.ray.intersectObjects(W.parts, true);
-  const shown = o => { for(let x = o; x; x = x.parent) if(!x.visible) return false; return true; };   // a raycast also hits hidden things (slid-open covers) — skip them
+  const shown = o => { for(let x = o; x; x = x.parent) if(!x.visible) return false; return true; }; let fb = null;   // a raycast also hits hidden things (slid-open covers) — skip them
   for(const h of hits){ if(!shown(h.object)) continue; let o = h.object; while(o && o.userData.part === undefined && o.userData.lock === undefined) o = o.parent; if(!o) continue;
     const id = o.userData.lockId !== undefined ? o.userData.lockId : o.userData.lock; let part = o.userData.part || 'pod';
     const direct = part !== 'pod';
+    if(!direct && !lockActive(id)){ if(!fb){ fb = {id, part, direct}; fb.d = h.distance; } continue; }
+    if(fb && h.distance - fb.d > 0.35) return fb;   // only a pad JUST in front is skipped — never reach through the box to a lock on the far side   // 🐞 pb-r1d-b: another lock's invisible plate (an open neighbour, a pad poking out at a slant) never steals the finger from the lock you're working on
     if(part === 'pod' && W.locks[id] && lockActive(id)){ const P = W.locks[id];   // a finger NEAR the part (on its plate) works it too — small fingers miss small knobs
-      if(P.sg) part = sightPod(P, P.g.worldToLocal(h.point.clone())) || 'pod';   // 🔬 the nearest key · the sight device
+      if(P.sg) part = sightPod(P, localAt(P, e.clientX, e.clientY) || P.g.worldToLocal(h.point.clone())) || 'pod';   // measured on the key tops (a slanted view hit the plate BESIDE the key)   // 🔬 the nearest key · the sight device
       else if(P.l.mod === 'levers' || (P.l.mod === 'twin' && !P.pose.twin)){ const loc = P.g.worldToLocal(h.point.clone()), n = ENG.LEVERS;   // 🎚️ the whole column under a lamp = that lever · ✌️ each half = its button
         part = P.l.mod === 'levers' ? 'lever' + Math.max(0, Math.min(n - 1, Math.round(loc.x / (P.l.r * 0.45) + (n - 1) / 2))) : loc.x < 0 ? 'twinA' : 'twinB'; }
       else part = mainPart(P) || 'pod'; }
     else if(W.locks[id] && lockActive(id)){ const P = W.locks[id], pz = P.pose;   // a SPENT part (plate held · twin pressed · drawer out) → the finger works what comes next
-      if((part === 'plate' && pz.held) || ((part === 'twinA' || part === 'twinB') && pz.twin) || (part === 'drawer' && pz.out) || (part === 'maze' && pz.tilted) || (part === 'torch' && pz.shone) || (part === 'goggles' && pz.gog) || (part === 'cam' && pz.heat)) part = mainPart(P) || 'pod';
+      if((part === 'plate' && pz.held) || ((part === 'twinA' || part === 'twinB') && pz.twin) || (part === 'drawer' && pz.out) || (part === 'maze' && pz.tilted) ) part = mainPart(P) || 'pod';
+      if((part === 'torch' && pz.shone) || (part === 'goggles' && pz.gog) || (part === 'cam' && pz.heat)) part = sightPod(P, localAt(P, e.clientX, e.clientY) || P.g.worldToLocal(h.point.clone())) || 'pod';   // 🔬 a spent sight device → the key under the finger
       if(part === 'gearM' || part === 'gearB') part = 'crank'; }   // ⚙️ any gear = the train
     return {id, part, direct}; }
-  return null; }
+  return fb; }
 const MAIN_PART = {button: 'button', switch: 'switch', slider: 'slider', dial: 'dial', safe: 'dial', knob: 'knob', bolt: 'knob'};
 function mainPart(P){ const m = P.l.mod, p = P.pose; if(P.sg) return sightMain(P); if(m === 'plate') return p.held ? 'knob' : 'plate'; if(m === 'twin') return p.twin ? 'knob' : null;
   if(m === 'drawer') return p.out ? (P.parts.button ? 'button' : null) : 'drawer'; if(m === 'levers') return null;
@@ -647,6 +651,7 @@ function bindInput(){
     if(!p.mode){ const now = performance.now(); if(p.hit) tapPart(p.hit); else if(now - lastTap < 320) focusActive(); lastTap = now; if(p.hit && now - (p.hit.tapAt || 0) < 0) return; }
     else if(p.mode !== 'orbit') endDrag(p); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { const p = PT.get(e.pointerId); if(p){ dropDrag(p); if(isTwin(p.hit)) twinUp(p); if(p.hold) endHold(p); PT.delete(e.pointerId); } });
+  cv.addEventListener('contextmenu', e => e.preventDefault());   // 🐞 pb-r1d-b: a long press never opens a menu
   cv.addEventListener('wheel', e => { e.preventDefault(); W.zoom = Math.max(0, Math.min(1, W.zoom + (e.deltaY < 0 ? 0.25 : -0.25))); }, {passive: false});
   cv.addEventListener('dblclick', e => { const h = pick(e); if(h) focusLock(h.id); });
   addEventListener('keydown', e => { if(!G || G.M.over) return; if(e.code === 'KeyQ' || e.code === 'KeyE'){ rollBox(e.code === 'KeyQ' ? 0.26 : -0.26); return; } if(e.code === 'KeyH') doHint(); else if(e.code === 'KeyN') focusActive(); else if(e.code === 'KeyR') resetView();
@@ -656,7 +661,8 @@ function bindInput(){
 }
 function lockActive(id){ return G && !G.M.over && G.M.active === id && !G.M.locks[id].open; }
 function decide(p, dx, dy){   // what a finger that started on a part means
-  const h = p.hit; if(!h || !lockActive(h.id) || h.part === 'cover' || h.part === 'pod') return 'orbit';
+  const h = p.hit; if(h && lockActive(h.id) && W.locks[h.id].sg && W.locks[h.id].l.mod === 'uv' && !W.locks[h.id].pose.shone && (h.part === 'pod' || /^key/.test(h.part) || h.part === 'torch')) return 'sweep';   // 🟣 pb-r1d-b: ANY drag on the UV lock = sweep the torch (it jumps to the finger)
+  if(!h || !lockActive(h.id) || h.part === 'cover' || h.part === 'pod') return 'orbit';
   const P = W.locks[h.id], part = h.part;
   if(part === 'plate' || isTwin(h)) return 'stay';   // ✊ ✌️ a finger resting on it never turns the box
   if(part === 'drawer') return 'pull';
