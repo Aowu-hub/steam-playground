@@ -27,6 +27,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
 <link href="fonts/fonts.css" rel="stylesheet">
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js", "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js"}}</script>   <!-- 🧊 pp-r2a: three.js for the 3D view (same pin as ThreeLab) -->
 <script src="inc/Themes.js"></script>
 <style>
   :root{
@@ -197,8 +198,11 @@
 <script src="inc/Cover_imaword.js"></script>
 <script src="inc/Cover_crackaword.js"></script>
 <script src="inc/Cover_paintpult.js"></script>   <!-- 🧱 🎬 cover + 🏁 result card + 💾 saves (GameFrame + GameCovers + CardArt + GameLogos) -->
+<script src="inc/ThreeKit.js"></script>   <!-- 🧊 pp-r2a: the 3D view (ThreeKit + ThreeChibi from the 🧊 3DKit chat · Paintpult3DPieces + Paintpult3D at the end) -->
+<script src="inc/ThreeChibi.js"></script>
 </head>
 <body ontouchstart="">
+<canvas id="gl"></canvas>   <!-- 🧊 the 3D islands (Paintpult3D) — under every screen, shown only while a 3D battle / the 🏝️ lab is on -->
 <button class="top-btn" id="back-btn" data-sound="none" onclick="goGameroom()">◀ Back</button>
 
 <section class="screen hidden" id="scr-player">
@@ -328,7 +332,7 @@ UI.navBar($('back-btn'), {onclick: false});
 const pickKey = k => 'sp_' + GAME_ID + '_' + k + ':' + (S.player || '');
 const ls = {get: k => { try{ return localStorage.getItem(pickKey(k)); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(pickKey(k), String(v)); }catch(e){} }};
 const gfPick = (el, on) => { if(window.GF && GF.pick) GF.pick(el, on); };
-const PICK = {mode: 'classic', size: 'std', lvl: 0, help: 'auto', noTouch: false, players: 3};
+const PICK = {mode: 'classic', size: 'std', lvl: 0, help: 'auto', noTouch: false, players: 3, view3d: true};
 function myAvatar(name){ const a = S.avatars[name || S.player]; return a ? fixAv(a) : defaultAvatar(name || S.player || GAME_ID); }
 function paintOf(av){ try{ const c = OUTFIT_COLS[av.outfitColor]; if(typeof c === 'string' && c !== '#F4F4F4' && c !== '#2B2D42') return c; }catch(e){} return '#FF4FA3'; }   // 🎨 your splats = your outfit colour (too pale / too dark → pink)
 function showScreen(name){
@@ -349,7 +353,7 @@ function choosePlayer(name){
   UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true}));
   const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
   PICK.mode = MODES.some(m => m.k === ls.get('mode')) ? ls.get('mode') : 'classic'; PICK.size = MAP_SIZES.some(m => m.k === ls.get('size')) ? ls.get('size') : 'std';
-  PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.help = ls.get('help') || 'auto'; PICK.noTouch = ls.get('noTouch') === '1';
+  PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.help = ls.get('help') || 'auto'; PICK.noTouch = ls.get('noTouch') === '1'; PICK.view3d = ls.get('view3d') !== '0';
   PICK.players = ls.get('players') === '4' ? 4 : 3;
   const link = UI.modeLink ? UI.modeLink(MODE_LINK) : MODE_LINK;   // ✨ ?mode= deep link — used ONCE (a later player switch doesn't jump again)
   if(link && MODES.some(m => m.k === link)) PICK.mode = link;
@@ -402,6 +406,11 @@ function renderSetup(){
   hp.onclick = () => { PICK.help = {auto: 'on', on: 'off', off: 'auto'}[PICK.help] || 'auto'; ls.set('help', PICK.help); markPicks(); }; ob.appendChild(hp);
   if(!puz){ const nt = document.createElement('button'); nt.className = 'sp-btn sp-secondary chip'; nt.id = 'opt-touch'; nt.setAttribute('data-sound', 'pop');
     nt.onclick = () => { PICK.noTouch = !PICK.noTouch; ls.set('noTouch', PICK.noTouch ? 1 : 0); markPicks(); }; ob.appendChild(nt); }
+  if(PP3_MODES.includes(mode) && !PP3_OFF()){   // 🧊 pp-r2a: the 3D view (⭐ on) + a look at every 3D piece
+    const v3 = document.createElement('button'); v3.className = 'sp-btn sp-secondary chip'; v3.id = 'opt-3d'; v3.setAttribute('data-sound', 'pop');
+    v3.onclick = () => { PICK.view3d = !PICK.view3d; ls.set('view3d', PICK.view3d ? 1 : 0); markPicks(); }; ob.appendChild(v3);
+    const lb3 = document.createElement('button'); lb3.className = 'sp-btn sp-secondary chip'; lb3.id = 'opt-3dlab'; lb3.setAttribute('data-sound', 'pop'); lb3.textContent = '🔍 See the 3D pieces';
+    lb3.onclick = () => open3dLab(); ob.appendChild(lb3); }
   markPicks();
 }
 const PPE_FOES = () => window.PPE ? PPE.FOES : [PINCHY];
@@ -418,6 +427,7 @@ function markPicks(){
   const L = levelFor(PICK.mode === 'daily' ? 1 : PICK.lvl, PICK.size), puz = IS_PUZZLE(PICK.mode);
   const hp = $('opt-help'); if(hp) hp.textContent = (puz ? '🌱 Kid help (water fills in): ' : '🌱 Kid help (glow): ') + (L.hardcore ? 'Off in 💀' : PICK.help === 'auto' ? 'Auto · ' + (L.help ? 'On' : 'Off') : PICK.help === 'on' ? 'On' : 'Off');
   const nt = $('opt-touch'); if(nt) nt.textContent = '🧱 Pieces never touch: ' + (PICK.noTouch ? 'On' : 'Off');
+  const v3 = $('opt-3d'); if(v3) v3.textContent = PICK.view3d ? '🧊 3D islands: On' : '📋 Flat board (3D off)';
   $('btn-start').textContent = startText(); contButton();
 }
 // 🗂️ MODE GROUPS (mg-1) · pp-r1: 7 ways to play in 4 groups (same groups + order as GameData MODE_GROUPS_.paintpult · the ids = MODES_ rows)
@@ -468,7 +478,7 @@ function layout(){
     V.foe = {x: Math.round(left + wm + gx + cf * lab), y: Math.round(top + cf * lab + Math.max(0, (availH - cf * (n + lab + 0.9)) / 2)), s: cf, n, dx: 0};
     V.crew = {x: left + Math.max(crew * 0.3, wm * 0.3), feet: V.h - 12, h: Math.min(crew * 0.9, 200)};
   }
-  V.band = band; V.touch = touch;
+  V.band = band; V.touch = touch; V.sideW = side;
   if(G.phase === 'battle' && !!$('tab-me') !== (V.upright || !ffa)) buildTabs();   // 📱 turned the phone → the tab row changes (upright: 🏝️ Mine is a stop too)
   const tabs = G.phase === 'battle' && (V.upright || ffa); $('pp-tabs').classList.toggle('hidden', !tabs);
   if(tabs && !V.upright){ const F = boardRect(V.foe), tb = $('pp-tabs'); tb.style.left = Math.round((F.l + F.r) / 2) + 'px'; tb.style.top = '6px'; } else { $('pp-tabs').style.left = ''; $('pp-tabs').style.top = ''; }
@@ -477,9 +487,12 @@ function layout(){
 const camX = () => V.upright ? -V.cam * V.w : 0;
 // whose-turn pill: top centre · 👥 wide screens: over YOUR island (the tabs sit over the rival's)
 function pillAt(){ if(!V.upright && G && G.M && G.M.sides.length > 2 && V.me){ const R0 = boardRect(V.me); return {x: Math.max(130, (R0.l + R0.r) / 2), y: 18}; } return {x: V.w / 2, y: V.upright ? 62 : 14}; }
-function boardRect(B){ const ox = B.dx + camX(); return {l: B.x + ox, t: B.y, r: B.x + ox + B.s * B.n, b: B.y + B.s * B.n}; }
-function cellAt(B, px, py){ const R0 = boardRect(B), c = Math.floor((px - R0.l) / B.s), r = Math.floor((py - R0.t) / B.s); return r >= 0 && c >= 0 && r < B.n && c < B.n ? [r, c] : null; }
-function cellCentre(B, r, c){ const R0 = boardRect(B); return {x: R0.l + (c + 0.5) * B.s, y: R0.t + (r + 0.5) * B.s}; }
+// 🧊 pp-r2a: while the 3D view draws the battle, these 4 answer from the 3D islands (stage pixels) — input, dock, flag + hand need no other change
+const P3 = () => !!(window.PP3D && PP3D.live && G && !G.pz);
+const p3side = B => B === V.me ? 'me' : 'foe';
+function boardRect(B){ if(P3()) return PP3D.rect(p3side(B)); const ox = B.dx + camX(); return {l: B.x + ox, t: B.y, r: B.x + ox + B.s * B.n, b: B.y + B.s * B.n}; }
+function cellAt(B, px, py){ if(P3()) return PP3D.cellAt(p3side(B), px, py); const R0 = boardRect(B), c = Math.floor((px - R0.l) / B.s), r = Math.floor((py - R0.t) / B.s); return r >= 0 && c >= 0 && r < B.n && c < B.n ? [r, c] : null; }
+function cellCentre(B, r, c){ if(P3()) return PP3D.toScreen(p3side(B), c + 0.5, r + 0.5); const R0 = boardRect(B); return {x: R0.l + (c + 0.5) * B.s, y: R0.t + (r + 0.5) * B.s}; }
 function setPaused(on, why){ if(!G) return; G.pz_[why] = on; G.paused = Object.values(G.pz_).some(Boolean); if(G.mood && G.mood.pause) G.mood.pause(G.paused); }
 function peek(side){   // 'me' · 'foe' (the island you aim at) · a rival id (👥 pick that island)
   if(!G || G.pz) return;
@@ -572,7 +585,7 @@ cv.addEventListener('pointermove', e => { const d = G && G.drag; if(!d || d.id !
   if(d.moved){ const k = aimGain(); G.aimPt = clampAim(d.a0.x - (d.x - d.sx) * k, d.a0.y - (d.y - d.sy) * k); G.aimed = true; } });
 cv.addEventListener('pointerup', e => { const d = G && G.drag; if(!d || d.id !== e.pointerId) return; G.drag = null;
   if(d.moved){ tryAim(G.aimPt.x, G.aimPt.y); return; }
-  const R0 = boardRect(V.foe), x = (d.sx - R0.l) / V.foe.s, y = (d.sy - R0.t) / V.foe.s, n = G.M.n; if(x < -0.5 || y < -0.5 || x > n + 0.5 || y > n + 0.5) return;
+  const q3 = P3() ? PP3D.ptAt('foe', d.sx, d.sy) : null; if(P3() && !q3) return; const R0 = boardRect(V.foe), x = q3 ? q3.x : (d.sx - R0.l) / V.foe.s, y = q3 ? q3.y : (d.sy - R0.t) / V.foe.s, n = G.M.n; if(x < -0.5 || y < -0.5 || x > n + 0.5 || y > n + 0.5) return;
   if(G.aimed && Math.hypot(x - G.aimPt.x, y - G.aimPt.y) < 0.6){ tryAim(G.aimPt.x, G.aimPt.y); return; }   // tap the aim again = throw
   G.aimPt = clampAim(x, y); G.aimed = true; UISound.play('tap'); });
 cv.addEventListener('pointercancel', () => { if(G) G.drag = null; });
@@ -616,6 +629,13 @@ const moment = (kind, t) => { window.PP_MOMENTS.push({kind, t}); if(window.PP_MO
 
 /* ================= the battle ================= */
 const FLIGHT = 0.95, WIND_UP = 0.46;   // seconds: ball in the air · tap → lever contact
+// 🧊 pp-r2a 3D view: 🎯 Classic + 🏹 Aim are the ✨ look test (the other ways keep the 📋 board until R2b) · ⚙️ "🧊 3D islands" switch · no WebGL / no engine → 📋 by itself
+const PP3_MODES = ['classic', 'aim'];
+const PP3_OFF = () => !window.PP3D || PP3D.state === 'failed' || /[?&]pp3d=0/.test(location.search);
+const want3d = mode => PP3_MODES.includes(mode) && PICK.view3d && !PP3_OFF();
+const PP3_HOOKS = {G: () => G, V, get player(){ return CURRENT_PLAYER; }, avatar: () => myAvatar(), paint: () => G ? G.me.paint : paintOf(myAvatar()), paintOf: i => paintOfIdx(i),
+  rival: id => rivalOf(id), rivalState: id => rivalState(id), stage: () => $('stage'), get WIND_UP(){ return WIND_UP; }, built: () => { if(G) layout(); }};
+function open3dLab(){ if(!window.PP3D){ return; } UI.loading(GAME_ID); PP3D.lab(() => { showScreen('menu'); }, PP3_HOOKS).then(ok => { UI.loaded(); if(!ok){ UI.toast('📋 3D could not start on this device'); renderSetup(); } }); }
 function newG(lvl, L, mode){
   const av = myAvatar();
   return {lvl, L, mode, phase: 'hide', t: 0, last: performance.now(), pz_: {}, paused: false, ended: false, done: false, help: helpOn(L), lvlHard: lvl >= 3,
@@ -627,7 +647,9 @@ function startGame(lvl, from){
   if(!partReady(PICK.mode)) return partNeed(PICK.mode, () => startGame(lvl, from));
   cancelAnimationFrame(rafId); hideResult(); if(Cover) Cover.hide(); saveStop();
   if(UI.modeTried) try{ UI.modeTried(S.player, GAME_ID, PICK.mode); }catch(e){}
-  if(IS_PUZZLE(PICK.mode)) return startPuzzle(lvl, from);
+  if(IS_PUZZLE(PICK.mode)){ if(window.PP3D) PP3D.leave(); return startPuzzle(lvl, from); }
+  if(want3d(PICK.mode) && PP3D.state === 'idle')   // 🧊 first 3D battle: the game starts on the 📋 board at once; three.js + the islands load behind the kit's loader, then the view swaps in · can't = stays 📋
+    PP3D.boot(PP3_HOOKS).then(ok => { if(!ok){ UI.toast('📋 This device shows the flat board (3D could not start)'); return; } if(G && !G.pz && want3d(G.mode) && !PP3D.live){ PP3D.enter(); layout(); } });
   const L = levelFor(lvl, PICK.size), mode = PICK.mode;
   let M = from && from.M ? PPE.unpack(from.M) : null;
   if(!M) M = PPE.newMatch({n: L.n, mode, level: lvl, seed: (Date.now() >>> 0) ^ 0x5eed, noTouch: PICK.noTouch, players: PICK.players, first: lvl === 5 ? 'bot' : 'me'});
@@ -640,6 +662,7 @@ function startGame(lvl, from){
   if(from){ $('pp-hide').classList.add('hidden'); }
   else { $('pp-hide').classList.remove('hidden'); $('pp-tip').textContent = L.guided ? '🏝️ These are YOUR pieces. Pinchy can’t see them — tap 🎯 Battle!'
     : G.M.terrain ? '🗺️ Boats sit on the water, buildings on the land. 🎲 Shuffle until you like it, then 🎯 Battle!' : '🏝️ Your pieces are hidden on your island. 🎲 Shuffle until you like it, then 🎯 Battle!'; }
+  if(want3d(mode) && PP3D.state === 'ready') PP3D.enter(); else if(window.PP3D) PP3D.leave();
   showScreen('play'); BAR.fit(); stageBox(); buildTabs(); layout();
   G.mood = startMood(); calloutSetup();
   if(from){ layout(); peek(M.turn === 'me' ? 'foe' : 'me'); dockBalls(); G.wait = 0.8; saveWatch();
@@ -674,7 +697,7 @@ function tryThrow(r, c){
 function aimDefault(){ const n = G.M.n; G.aimPt = {x: n / 2, y: n / 2}; }
 function aimGain(){ return (G.M.n * 0.5) / Math.max(60, 0.3 * Math.min(V.w, V.h)); }
 function clampAim(x, y){ const n = G.M.n; return {x: ppClamp(x, -0.9, n + 0.9), y: ppClamp(y, -0.9, n + 0.9)}; }
-function boardPt(B, x, y){ const R0 = boardRect(B); return {x: R0.l + x * B.s, y: R0.t + y * B.s}; }
+function boardPt(B, x, y){ if(P3()) return PP3D.toScreen(p3side(B), x, y); const R0 = boardRect(B); return {x: R0.l + x * B.s, y: R0.t + y * B.s}; }
 function shownBoard(tgt){ return tgt === 'me' ? V.me : tgt === G.tgt ? V.foe : null; }
 function tryAim(x, y){
   if(!G || G.pz || G.phase !== 'battle' || G.M.over || G.paused || G.busy || G.M.turn !== 'me') return;
@@ -935,7 +958,9 @@ function drawFx(){
     else { const tt = G.t - f.t; g.fillStyle = f.col; g.globalAlpha = 1 - a; g.beginPath(); g.arc(f.x + f.vx * tt, f.y + f.vy * tt + 300 * tt * tt * ((V.foe || V.me).s / 40), f.r, 0, 7); g.fill(); } g.globalAlpha = 1; });
 }
 function draw(){
-  if(!G) return; g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); sky();
+  if(!G) return; g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+  if(P3()) return draw3dTop();
+  sky();
   drawIsland('me'); drawIsland(G.tgt);
   // 🦀 the rival you aim at by his island + his catapult
   const RF = boardRect(V.foe), P0 = pinchyAt(), ps = P0.ps, RV = rivalOf(G.tgt);
@@ -946,7 +971,18 @@ function draw(){
     else if(typeof emo === 'function') emo(g, PPE.sideOf(G.M, G.tgt).out ? '🏳️' : RV.icon, P0.x, P0.feet - ps * 0.5 - hop, Math.round(ps)); }
   drawAimGuide();
   drawCrew();
-  G.balls.forEach(drawBall); drawFx();
+  G.balls.forEach(drawBall); drawFx(); drawTop();
+}
+// 🧊 the 3D view draws islands, pieces, balls + cast — this 2D layer only keeps the words: whose turn · who → who · 👆 the 🌱 hand · 💨 flag · island tags
+function draw3dTop(){
+  g.clearRect(0, 0, V.w, V.h); G.fx = G.fx.filter(f => G.t - f.t < f.life + 0.3); G.flash = G.flash.filter(f => G.t - f.t < 1);
+  if(G.M.aim && G.phase === 'battle' && !G.M.over) drawWind();
+  if(!V.upright){ const fs = 14; g.font = '700 ' + fs + 'px Fredoka, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    [['me', V.me], [G.tgt, V.foe]].forEach(([id, B]) => { const R0 = boardRect(B), foe = id !== 'me', R = rivalOf(id), tag = foe ? R.name + '’s island' : 'Your island · ' + (G.leftTxt || ''), tw = g.measureText(tag).width + fs * 1.6 + 16, tx = (R0.l + R0.r) / 2 - tw / 2, ty = Math.min(V.h - 14, R0.b + 14);
+      g.fillStyle = 'rgba(15,46,74,.6)'; g.beginPath(); roundRect(tx, ty - fs * 0.8, tw, fs * 1.6, fs * 0.6); g.fill(); if(typeof emo === 'function') emo(g, foe ? '☁️' : '🏝️', tx + 8 + fs * 0.6, ty, fs + 2); g.fillStyle = '#fff'; g.fillText(tag, tx + 12 + fs * 1.3, ty + 1); }); }
+  drawTop();
+}
+function drawTop(){
   // whose turn (emoji through emo(), words with fillText)
   if(G.phase === 'battle' && !G.M.over){ const mine = G.M.turn === 'me', R = rivalOf(G.M.turn), txt = mine ? (G.mode === 'salvo' ? 'Your turn · ' + G.M.left + ' throw' + (G.M.left > 1 ? 's' : '') : G.armed ? PPE.POWERS[G.armed].name + ' ready' : 'Your turn') : R.name + ' is aiming…';
     g.font = '700 15px Fredoka, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; const tw = g.measureText(txt).width + 46, pr = pillAt(), tx = pr.x - tw / 2, ty = pr.y;
@@ -1140,7 +1176,7 @@ function leavePlay(){
   UI.confirm({icon: '◀', title: G.pz ? 'Leave this puzzle?' : 'Leave this battle?', body: kept ? '⏩ It is kept — tap Continue next time (on any device).' : G.pz && G.pz.daily ? 'You can start today’s puzzle again any time today.' : 'Nothing has been thrown yet — nothing to keep.',
     okText: 'Leave', cancelText: 'Keep playing'}).then(ok => { if(!G) return; setPaused(false, 'leave'); if(ok){ saveStop(); backToMenu(); readSaves(); } });
 }
-function backToMenu(){ stopMood(); saveStop(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} cancelAnimationFrame(rafId); G = null; hideResult();
+function backToMenu(){ if(window.PP3D) PP3D.leave(); stopMood(); saveStop(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} cancelAnimationFrame(rafId); G = null; hideResult();
   ['pp-hide', 'pp-tabs', 'pp-dock'].forEach(id => $(id).classList.add('hidden')); renderSetup(); showScreen('menu'); }
 function pauseGame(){ setPaused(true, 'lock'); }
 function finishGame(quiet){
@@ -1338,6 +1374,8 @@ boot();
 </script>
 <script src="inc/PaintpultEngine.js"></script>
 <script src="inc/PaintpultArt.js"></script>
+<script src="inc/Paintpult3DPieces.js"></script>
+<script src="inc/Paintpult3D.js"></script>
 </body>
 </html>
 <!-- (paintpult-r0+pp-r1+pp-r3a) END OF Paintpult.html -->
