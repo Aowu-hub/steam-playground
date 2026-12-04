@@ -645,7 +645,8 @@ function choosePlayer(name){
   const link = UI.modeLink ? UI.modeLink(MODE_LINK) : MODE_LINK;
   if(link && MODES.some(m => m.k === link) && !modeLocked(link)){ PICK.mode = link; fitLevel(); }   // ✨ ?mode= deep link (a locked one stays on the setup page)
   $('who-name').textContent = name; renderSetup(); showScreen('menu'); bookCount();
-  if(devIds(name).length) saveJournal(name, [], []);   // ids from an earlier offline / iw-r1 game reach the server now
+  if(devIds(name).length) saveJournal(name, [], []);
+  try{ if(window.WordPool && WordPool.seen) WordPool.seen(name); }catch(e){}   // 🧠 iw-r6b: the words-seen list loads now, so ▶ Start picks never-met words at once   // ids from an earlier offline / iw-r1 game reach the server now
   if(link && PICK.mode === link) startSetup(); else openCover();
   if(UI.alsoTry) UI.alsoTry({game: GAME_ID, player: name, current: () => PICK.mode, at: () => document.querySelector('#scr-menu .title'), skip: id => !MODES.some(m => m.k === id) || modeLocked(id), open: id => pickMode(id)});
   if(UI.guideOnce) UI.guideOnce(GAME_ID, [{icon: GAME_ICON, title: GAME_NAME, text: GAME_GOAL}], {btn: '.gf-cover:not(.gf-hide) .gf-help'});
@@ -907,7 +908,7 @@ function onContact(kind){
     speak(r.p.parts[0].w + ' ' + r.p.parts[1].w); G.mixCheer = G.t; G.merged = true; say(['Ta-da! A new invention!', 'What IS it?! 🤩', 'Never seen before!'][Math.floor(Math.random() * 3)], 'good'); renderPanel(); return; }
   if(kind === 'clap'){   // ✔ the MERGE: points + streak land now, the new picture pops, the word is spoken
     const pts = ENG.runSolved(G.run, r, G.solveSec); G.merge = {t: G.t, pts}; BAR.score(G.run.score); hud();
-    meaningOf(r.p, mn => { if(!G || G.r !== r) return; G.meanTxt = mn ? '📖 ' + wordOf(r.p) + ' — ' + mn : ''; if(G.merged) renderPanel(); });   // 📖 the dictionary line (📚 WordPool)
+    meaningOf(r.p, mn => { if(!G || G.r !== r) return; G.meanTxt = mn ? (r.p.trick && ENG.trickLine ? ENG.trickLine(r.p, mn) : '📖 ' + wordOf(r.p) + ' — ' + mn) : ''; if(G.merged) renderPanel(); });   // 📖 the dictionary line (📚 WordPool)
     const at = handsMid(); puff(at[0], at[1], 22, true); G.pops.push({x: V.w / 2 + V.cs * 0.95, y: V.plus[1], t: G.t, text: '+' + pts});
     UISound.play('success'); if(G.mood && G.mood.lift) G.mood.lift(); speak(wordOf(r.p)); G.mixCheer = G.t; G.sulk = G.t;
     if(G.run.mode === 'chain' && G.run.chain >= 2){ BAR.count('chain', '🔗', G.run.chain, 'Chain'); say('🔗 Chain ×' + G.run.chain + '!' + (G.run.chain >= 4 ? ' 🔥' : ''), G.run.chain >= 4 ? 'good' : 'small'); }
@@ -927,7 +928,7 @@ function onContact(kind){
 function actDone(kind){
   if(!G) return;
   if(kind === 'clap' && G.lab){ G.busy = 'shown'; renderPanel(); setTimeout(() => { if(G && G.lab && G.merged) openNameSheet(); }, 450); return; }
-  if(kind === 'clap'){ G.busy = 'shown'; nextPuzzle(G.meanTxt && !G.L.timer ? (G.L.guided ? 2.6 : 2.0) : G.L.guided ? 1.0 : 0.75); }   // 📖 longer to read the meaning (💀 stays quick)
+  if(kind === 'clap'){ G.busy = 'shown'; nextPuzzle(G.meanTxt && G.r && G.r.p.trick ? 2.6 : G.meanTxt && !G.L.timer ? (G.L.guided ? 2.6 : 2.0) : G.L.guided ? 1.0 : 0.75); }   // 📖 longer to read the meaning (💀 stays quick — a 🎭 trick line gets time to read, iw-r6b)
   else if(kind === 'fumble' || kind === 'think'){ G.busy = null; if(G.r.state === 'solved') afterMove(); else renderPanel(); }
   else if(kind === 'cheer'){ G.busy = 'end'; setTimeout(() => finishGame(), 350); }
 }
@@ -974,10 +975,24 @@ function handsAt(P){
 function handsMid(){ const F = G.me.act && G.me.act.run && G.me.act.run.last, H = handsAt(F ? F.pose : null); return [(H[0][0] + H[1][0]) / 2, (H[0][1] + H[1][1]) / 2]; }
 
 /* ================= the game loop ================= */
+// 🧠 iw-r6b (📚 wp-5): before a run, ask WordPool.fresh which words this player never met → those come first (inside the level band).
+// 🌟 Daily stays the family's word · no WordPool / no server / slow (> 0.9 s) = the run is picked like before. Returns a Promise (tests await it).
+let STARTING = 0;
 function startGame(lvl){
+  const wp = window.WordPool, mode = PICK.mode, tok = ++STARTING;
+  return new Promise(done => {
+    const go = met => { if(tok !== STARTING) return done(false); STARTING++; startRun(lvl, met); done(true); };
+    if(mode === 'daily' || !wp || !wp.fresh || !S.player) return go(null);
+    let words = []; try{ words = ENG.runWords(PUZZLES, mode, lvl); }catch(e){}
+    const t = setTimeout(() => go(null), 900);
+    wp.fresh(S.player, words, 0).then(order => { clearTimeout(t); let met = null; try{ met = ENG.metMap(order, w => wp.isSeen(w, S.player)); }catch(e){} go(met && met.size ? met : null); },
+      () => { clearTimeout(t); go(null); });
+  });
+}
+function startRun(lvl, met){
   cancelAnimationFrame(rafId); hideResult(); if(Cover) Cover.hide();
   const L = LEVELS[lvl], seed = ((Date.now() >>> 0) ^ 0x1a2b3c) >>> 0;
-  const run = ENG.newRun(PUZZLES, {level: lvl, pack: PICK.pack, mode: PICK.mode, seed, done: doneIds(S.player), date: todayStr()});
+  const run = ENG.newRun(PUZZLES, {level: lvl, pack: PICK.pack, mode: PICK.mode, seed, done: doneIds(S.player), date: todayStr(), met: met || null});
   if(!run.list.length){ UISound.play('error'); UI.toast('No puzzles here yet — pick another pack 🗺️'); return; }
   if(UI.modeTried) try{ UI.modeTried(S.player, GAME_ID, PICK.mode); }catch(e){}
   if(window.WordPool) try{ WordPool.prefetch(run.list.map(p => p.word)); }catch(e){}   // 📚 the round's meanings are here before the first clap
@@ -1298,4 +1313,4 @@ boot();
 <script src="inc/ImaWordArt.js"></script>   <!-- 🖼️ iw-r2: 🤖 Mixo · 🦝 Jumbles · 🎯 centred pictures (📏 born split, a plain include) -->
 </body>
 </html>
-<!-- (iw-r0+iw-r1+iw-r2+iw-r3+iw-r3b+iw-r4b) END OF ImaWord.html -->
+<!-- (iw-r0+iw-r1+iw-r2+iw-r3+iw-r3b+iw-r4b+iw-r6b) END OF ImaWord.html -->
