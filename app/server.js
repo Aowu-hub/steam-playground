@@ -1890,6 +1890,7 @@ function recordFeats_(name, gameId, stats) {
   if (gameId === 'eyes-brain' && stats) ebrDaily_(name, stats);   // 👀🧠 🎁 daily treasure counters   // ⬛ 📖 field journal + 🎁 daily counters
   if (gameId === 'georead' && stats) grDaily_(name, stats);   // 🔤 🎁 daily treasure counters
   if (gameId === 'geoscout' && stats) gsDaily_(name, stats);   // 🔢 🎁 daily treasure counters
+  if (gameId === 'crackaword' && stats && stats.daily > 0) cwDaily_(name, stats);   // 🔐 cw-r3c 🌟 Daily Vault streak → stats.dailyStreak
   const defs = FEAT_DEFS[gameId];
   if (!defs || !stats) return { newBadges: [], newTitles: [] };
   const players = activePlayers_(listProfilesFull());
@@ -3588,6 +3589,18 @@ function voteImaLab(name, id) {
 // skin = the 🔤 tile look ('wordle' = Crackaword's colour tiles, else a LetterSkins key) · done = every secret word met (newest 1 500 kept,
 // so new 🏭 WordMaker batches feel new on every device) · won = the ones cracked (newest 1 500). The 📖 journal = the page's WordPool.journal (📚 wp-1).
 function cwList_(a, n) { return (Array.isArray(a) ? a : []).map(x => String(x).toUpperCase()).filter(x => /^[A-Z]{3,7}$/.test(x)).slice(-n); }
+// 🔐 cw-r3c 🌟 Daily streak: Settings Crackaword_<Name> also keeps dLast (last Daily Vault cracked, yyyy-MM-dd) + dRun (days in a row).
+// Called from recordFeats_ (inside saveLevelResult's lock) when the page sends stats.daily = 1; same day again = no change, a gap = 1.
+function cwDayBefore_(day) { const d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
+function cwDaily_(name, stats) {
+  try {
+    let row = {}; try { row = JSON.parse(getSettings()['Crackaword_' + name] || '{}') || {}; } catch (e) { row = {}; }
+    const day = today_();
+    if (row.dLast !== day) { row.dRun = row.dLast && row.dLast === cwDayBefore_(day) ? (Number(row.dRun) || 0) + 1 : 1; row.dLast = day; saveSetting('Crackaword_' + name, JSON.stringify(row)); }
+    stats.dailyStreak = Number(row.dRun) || 1;
+  } catch (e) {}
+  return stats;
+}
 function saveCrackaword(name, d) {
   checkPlayer_(name); d = d || {};
   const lock = LockService.getScriptLock(); lock.waitLock(10000); let row = {};
@@ -3734,7 +3747,7 @@ function saveSkillTree(name, game, json) {
   saveSetting(key, JSON.stringify(d));
   return { ok: true, ch: d.ch };
 }
-// (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2+iw-r3+paintpult-r0+wp-1+ss-r2+cw-r1+pp-r1+fbm-1+cc-r3a+wp-5+cc-r3b+gp-r5+iw-r6b+cw-r3a+ip-18+cw-r3b+pb-r0) END OF Code.gs
+// (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2+iw-r3+paintpult-r0+wp-1+ss-r2+cw-r1+pp-r1+fbm-1+cc-r3a+wp-5+cc-r3b+gp-r5+iw-r6b+cw-r3a+ip-18+cw-r3b+pb-r0+cw-r3c) END OF Code.gs
 
 ;
 /* ===== GameData.gs ===== */
@@ -3944,6 +3957,15 @@ const MODES_ = [
   { game: 'gopalm', id: 'cards', icon: '🃏', name: 'GOpalm Trick Cards', pitch: 'Dove · Double · Shield · Smoke tricks!', route: 'gopalm', added: '2026-11-29', tried: { feat: [['gopalm', 'cardGames']] } },   // ⚫⚪ gp-r3 🎩
   { game: 'gopalm', id: 'pair', icon: '👨‍👩‍👧', name: 'GOpalm Pair Go', pitch: '2 v 2 — family team-mates take turns!', route: 'gopalm', added: '2026-12-04', tried: { feat: [['gopalm', 'pairGames']] } },   // ⚫⚪ gp-r4 👨‍👩‍👧
   { game: 'gopalm', id: 'tricks', icon: '🧩', name: 'GOpalm Magic Tricks', pitch: 'Go puzzles — take · save · two eyes!', route: 'gopalm', added: '2026-12-04', tried: { feat: [['gopalm', 'trickGames']] } },   // ⚫⚪ gp-r5 🧩
+  { game: 'crackaword', id: 'classic', icon: '🔐', name: 'Crackaword Classic Crack', pitch: '5 letters · 6 tries · real rules', route: 'crackaword', added: '2026-11-29', tried: { board: 'crackaword', themeStart: '🔐 Classic Crack' } },   // 🔐 cw-r3c
+  { game: 'crackaword', id: 'any', icon: '📏', name: 'Crackaword Any Size', pitch: '3 to 7 letters · tries by level', route: 'crackaword', added: '2026-11-29', tried: { board: 'crackaword', themeStart: '📏 Any Size' } },   // 🔐 cw-r3c
+  { game: 'crackaword', id: 'corner', icon: '🏦', name: 'Crackaword Corner Bank', pitch: '3 doors · catch Lockjaw!', route: 'crackaword', added: '2026-12-04', tried: { board: 'crackaword', themeStart: '🏦 Corner Bank' } },   // 🔐 cw-r3c
+  { game: 'crackaword', id: 'grand', icon: '🏛️', name: 'Crackaword Grand Vault', pitch: '5 doors · harder each 2', route: 'crackaword', added: '2026-12-04', tried: { board: 'crackaword', themeStart: '🏛️ Grand Vault' } },   // 🔐 cw-r3c
+  { game: 'crackaword', id: 'endless', icon: '♾️', name: 'Crackaword Endless Chase', pitch: 'Chase until a door beats you', route: 'crackaword', added: '2026-12-04', tried: { board: 'crackaword', themeStart: '♾️ Endless Chase' } },   // 🔐 cw-r3c
+  { game: 'crackaword', id: 'double', icon: '🗝️', name: 'Crackaword Double Vault', pitch: '2 words · 1 keypad · ⚡ Hard+', route: 'crackaword', added: '2026-12-04', tried: { board: 'crackaword', themeStart: '🗝️ Double Vault' } },   // 🔐 cw-r3c
+  { game: 'crackaword', id: 'rush', icon: '⚡', name: 'Crackaword Vault Rush', pitch: 'Most vaults in 3 minutes', route: 'crackaword', added: '2026-12-04', tried: { board: 'crackaword', themeStart: '⚡ Vault Rush' } },   // 🔐 cw-r3c
+  { game: 'crackaword', id: 'daily', icon: '🌟', name: 'Daily Vault', pitch: 'One word a day · share the grid', route: 'crackaword', added: '2026-12-04', tried: { board: 'crackaword', themeStart: '🌟 Daily Vault' } },   // 🔐 cw-r3c
+  { game: 'crackaword', id: 'setcode', icon: '👥', name: 'Crackaword Set a Code', pitch: 'Hide a word · the family cracks it', route: 'crackaword', added: '2026-12-04', tried: { board: 'crackaword', themeStart: '👥 Set a Code' } },   // 🔐 cw-r3c
 ];
 
 /* ============ 📏 MODE_GROUPS_ (from Code.gs) ============ */
@@ -3972,6 +3994,7 @@ const MODE_GROUPS_ = {
   'spellspin': [{k: 'classic', icon: '🌀', en: 'Classic', th: 'คลาสสิก', modes: ['journey', 'free']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', modes: ['daily']}, {k: 'make', icon: '✏️', en: 'Make', th: 'สร้างเอง', modes: ['set']}],   // 🌀 ss-r2
   'paintpult': [{k: 'classic', icon: '🏝️', en: 'Classic', th: 'คลาสสิก', modes: ['classic', 'salvo', 'aim']}, {k: 'island', icon: '🗺️', en: 'Island', th: 'เกาะ', modes: ['terrain']}, {k: 'party', icon: '🎉', en: 'Party', th: 'ปาร์ตี้', modes: ['power', 'ffa']}, {k: 'puzzle', icon: '🧩', en: 'Puzzle', th: 'ปริศนา', modes: ['puzzle', 'daily']}],   // 🏝️ pp-r1 + pp-r3a 🏹 aim
   'gopalm': [{k: 'classic', icon: '🏛️', en: 'Classic Go', th: 'โกะแบบดั้งเดิม', modes: ['classic', 'capture']}, {k: 'magic', icon: '🎩', en: 'Magic Show', th: 'มายากลโชว์', modes: ['hidden', 'cards']}, {k: 'family', icon: '👨‍👩‍👧', en: 'Family', th: 'ครอบครัว', modes: ['pair']}, {k: 'puzzles', icon: '🧩', en: 'Puzzles', th: 'ปริศนา', modes: ['tricks']}],   // ⚫⚪ gp-r3 + gp-r4 + gp-r5 🧩
+  'crackaword': [{k: 'classic', icon: '🔐', en: 'Classic', th: 'คลาสสิก', modes: ['classic', 'any']}, {k: 'chase', icon: '🏦', en: 'Chase', th: 'ไล่จับ', modes: ['corner', 'grand', 'endless']}, {k: 'speed', icon: '⚡', en: 'Challenge', th: 'ท้าทาย', modes: ['double', 'rush']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', modes: ['daily']}, {k: 'family', icon: '👥', en: 'Family', th: 'ครอบครัว', modes: ['setcode']}],   // 🔐 cw-r3c
 };
 
 /* ============ 📏 BUILT_IN_GAMES (from Code.gs) ============ */
@@ -4344,6 +4367,14 @@ const FEAT_DEFS = {
     fewest: { name: 'Fewest Tries', icon: '🎯', kind: 'min', tiers: [4, 3, 2] },
     reveals: { name: 'Letters peeked', icon: '💡', kind: 'sum', hidden: true },
     games: { name: 'Vaults tried', icon: '🔐', kind: 'sum', hidden: true },
+    dailyStreak: { name: 'Daily Streak', icon: '🌟', kind: 'max', unit: 'days', tiers: [3, 7, 30] },   // 🔐 cw-r3c (worked out by Code.gs cwDaily_)
+    rushBest: { name: 'Rush Best', icon: '⚡', kind: 'max', unit: 'vaults', tiers: [3, 6, 10] },   // cw-r3c ⚡ vaults in one Vault Rush
+    chaseDoors: { name: 'Doors in One Chase', icon: '🚪', kind: 'max', unit: 'doors', tiers: [3, 5, 15] },   // cw-r3c 🏦 doors opened in one chase
+    daily: { name: 'Daily Vaults', icon: '🌟', kind: 'sum', hidden: true },   // cw-r3c
+    chases: { name: 'Chases', icon: '🏦', kind: 'sum', hidden: true },   // cw-r3c
+    rushes: { name: 'Rushes', icon: '⚡', kind: 'sum', hidden: true },   // cw-r3c
+    doubleWins: { name: 'Double Vaults opened', icon: '🗝️', kind: 'sum', hidden: true },   // cw-r3c
+    codes: { name: 'Codes set', icon: '👥', kind: 'sum', hidden: true },   // cw-r3c
   },
   'imaword': {   // 🖼️ iw-r1 — the stats ImaWord sends with saveLevelResult
     words: { name: 'Word Maker', icon: '🖼️', kind: 'sum', tiers: [25, 100, 400] },
@@ -5118,6 +5149,7 @@ const TITLE_DEFS = [
   { id: 'cw_safecracker', name: 'Safe Cracker', icon: '🔐', hint: 'Crack 25 vaults in 🔐 Crackaword', rule: f => featVal_(f, 'crackaword', 'cracked') >= 25 },   // cw-r0
   { id: 'cw_whisperer', name: 'Lock Whisperer', icon: '🩺', hint: 'Crack 10 🔐 Crackaword vaults in a row', rule: f => featVal_(f, 'crackaword', 'bestStreak') >= 10 },   // cw-r0
   { id: 'cw_oneshot', name: 'One-Shot Wonder', icon: '🎯', hint: 'Crack a 🔐 Crackaword vault in 1 or 2 tries', rule: f => { const v = featVal_(f, 'crackaword', 'fewest'); return v > 0 && v <= 2; } },   // cw-r0
+  { id: 'cw_thief', name: 'Thief Catcher', icon: '🦹', hint: 'Open 15 doors in one ♾️ Endless Chase in 🔐 Crackaword', rule: f => featVal_(f, 'crackaword', 'chaseDoors') >= 15 },   // 🔐 cw-r3c
   { id: 'imaword_star', name: 'Picture Puzzler', icon: '🖼️', hint: 'Make 100 words in 🖼️ ImaWord', rule: f => featVal_(f, 'imaword', 'words') >= 100 },   // iw-r1
   { id: 'imaword_chain', name: 'Chain Champ', icon: '🔗', hint: 'Make a 5-word 🔗 Word Chain in 🖼️ ImaWord', rule: f => featVal_(f, 'imaword', 'chain') >= 5 },   // iw-r3
   { id: 'imaword_inventor', name: 'Word Inventor', icon: '✏️', hint: 'Invent 10 things in ✏️ ImaWord Inventor Lab', rule: f => featVal_(f, 'imaword', 'inventions') >= 10 },   // iw-r3
@@ -5452,6 +5484,9 @@ const ITEM_LINES = [
   { id: 'wand', name: 'Magic wand', icon: '🪄', slot: 'hand', game: 'color-match', steps: ['Stick wand', 'Star wand', 'Crystal wand', 'Wizard staff', 'Rainbow staff'], ways: [1, 2, 3, 4, 5].map(n => W_.mini('color-match', n, 'Color Match')) },
   { id: 'petegg', name: 'Pet egg', icon: '🥚', slot: 'pet', game: 'count-match', steps: ['Mystery egg', 'Cracking egg', 'Hatchling', 'Growing pet', 'Pet with a collar', 'Pet with a hat'], ways: [1, 2, 3, 4, 5].map(n => W_.mini('count-match', n, 'Count & Match')).concat([W_.days(5)]) },
   { id: 'music', name: 'Music', icon: '🎸', slot: 'hand', game: 'room', steps: ['Maracas', 'Guitar', 'Keytar', 'Drum'], ways: [10, 30, 60, 100].map(n => W_.feat('room', 'gestures', n, 'Do ' + n + ' moves in the Family Room')) },
+  // 🔐 Crackaword 🗝️ Vault explorer set (cw-r3c; held items — AvatarKit drawHeldItem 'vaultkey')
+  { id: 'vaultkey', name: 'Vault explorer', icon: '🗝️', slot: 'hand', game: 'crackaword', steps: ['Safe stethoscope', 'Explorer hat', 'Treasure gloves', 'Golden master key'],
+    ways: [W_.feat('crackaword', 'cracked', 10, 'Crack 10 vaults in 🔐 Crackaword'), W_.feat('crackaword', 'chaseDoors', 5, 'Open 5 doors in one 🏦 Crackaword chase'), W_.feat('crackaword', 'rushBest', 5, 'Crack 5 vaults in one ⚡ Vault Rush'), W_.feat('crackaword', 'chaseDoors', 15, 'Catch Lockjaw: 15 doors in one ♾️ Endless Chase')] },
   { id: 'monster', name: 'Monster', icon: '👾', slot: 'costume', game: 'any', steps: ['Monster horns', 'Furry hood', 'Furry suit', 'Big friendly monster'], ways: [1, 2, 3, 4].map(W_.extreme) },
   { id: 'snakeskin', name: 'Snake skins', icon: '🐍', slot: 'snakeskin', game: 'snakeast', computed: true, steps: ['Plain', 'Pattern', 'Light stripes', 'Armor', 'Fuel', 'Glow', 'Shadow colour'],   // 🐍 Snakize: each world evolves on its own — this line shows the best world
     ways: [0, 1, 2, 3, 4, 5, 6].map(k => ({ how: (k ? SNAKE_STEP_HOW_[k] : 'Free') + ' (any world)', r: x => snakeSkinsFor_(x.f).best > k })) },
@@ -5649,9 +5684,10 @@ const DAILY_GOALS = [
   { id: 'avarealm', icon: '🏰', how: 'Win an AvataRealm battle today', r: d => d.rows.some(r => r.game === 'avatarealm' && r.stars > 0) },   // 🏰⚔️ ar-r1c-b
   { id: 'iwdaily', icon: '🌟', how: 'Make today\'s 🌟 Daily ImaWord word', r: d => !!d.room.iwDaily },   // 🖼️ iw-r3
   { id: 'ppdaily', icon: '🧩', how: 'Solve today\'s 🌟 Daily Paint Puzzle in Paintpult', r: d => d.rows.some(r => r.game === 'paintpult' && String(r.theme || '').indexOf('🌟 Daily') === 0 && r.stars > 0) },   // 🏝️ pp-r1
+  { id: 'cwdaily', icon: '🌟', how: 'Crack today\'s 🌟 Daily Vault in Crackaword', r: d => d.rows.some(r => r.game === 'crackaword' && String(r.theme || '').indexOf('🌟 Daily Vault') === 0 && r.stars > 0) },   // 🔐 cw-r3c
 ];
 
-// (s1+ar-r1c+ar-r1c-b+pk-7b+ar-r2-6b+24ink-x3+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+iw-r3+paintpult-r0+ss-r2+pp-r1+gp-r3+pp-r3a+pb-r0) END OF GameData.gs
+// (s1+ar-r1c+ar-r1c-b+pk-7b+ar-r2-6b+24ink-x3+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+iw-r3+paintpult-r0+ss-r2+pp-r1+gp-r3+pp-r3a+pb-r0+cw-r3c) END OF GameData.gs
 ;
 /* ===== PosePartyCode.gs ===== */
 // PosePartyCode.gs — 📷 Pose Party server (plan 11j S2). Separate file so it doesn't clash with other chats in Code.gs.
