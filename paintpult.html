@@ -99,6 +99,9 @@
   .pp-hide{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom, 0px));display:flex;gap:10px;z-index:6;flex-wrap:wrap;justify-content:center;width:min(560px,94%);}
   .pp-hide .sp-btn{flex:1 1 150px;min-height:52px;font-size:1.02rem;}
   .pp-hide .pp-tip{flex:1 1 100%;text-align:center;font-weight:800;color:#0F2E4A;background:rgba(255,255,255,.85);border-radius:12px;padding:6px 10px;font-size:0.88rem;}
+  /* 🧊 pp-r2b: a sideways phone in 3D — the hide panel is a slim column on the LEFT, so your island gets the whole height */
+  @media (orientation: landscape) and (max-height: 520px){ body.pp3d .pp-hide{left:calc(10px + env(safe-area-inset-left, 0px));transform:none;width:184px;flex-direction:column;flex-wrap:nowrap;gap:7px;}
+    body.pp3d .pp-hide .sp-btn{flex:0 0 auto;min-height:46px;font-size:.95rem;} body.pp3d .pp-hide .pp-tip{flex:0 0 auto;font-size:.8rem;padding:5px 8px;} }
   /* 🕹️ pads (pad rule §11c): a tap game — the field is the main control; 👉 the 🌸 ring = 🎯 Throw (main) + 🏝️ Switch island */
   .pads{display:none;} body.touchy .pads{display:block;}
   #pad-r{position:absolute;right:0;bottom:0;z-index:4;}
@@ -447,7 +450,7 @@ const BAR = UI.gameBar($('gbar'), {game: GAME_ID, icon: GAME_ICON, name: GAME_NA
 const cv = $('cv'), g = cv.getContext('2d');
 // view: two islands. Wide screens = side by side (yours smaller on the left). Upright = ONE island fills the width and the view FLIES between them.
 // 👥 Free-for-All: the right island = the one you aim at (G.tgt) — tabs pick it; 🧩 puzzles: ONE island (V.me) + its row / column numbers.
-const V = {w: 0, h: 0, dpr: 1, upright: false, me: null, foe: null, cam: 1, camTo: 1, crew: null, band: 0, pill: 0};
+const V = {w: 0, h: 0, dpr: 1, upright: false, fly: false, me: null, foe: null, cam: 1, camTo: 1, crew: null, band: 0, pill: 0};
 function stageBox(){ const r = $('stage').getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
   V.w = Math.max(1, Math.round(r.width)); V.h = Math.max(1, Math.round(r.height)); V.dpr = dpr; cv.width = Math.round(V.w * dpr); cv.height = Math.round(V.h * dpr);
   V.upright = V.h > V.w * 1.05; return r; }
@@ -461,7 +464,8 @@ function thumbs(r){   // the thumbs' real footprint (measured, the ring is talle
 function layout(){
   if(!G) return; const r = stageBox(); let {touch, band, side} = thumbs(r); const gap = 8;
   if(G.pz) return layoutPuzzle(r, touch, band, side);
-  const hb = $('pp-hide'); if(G.phase === 'hide' && !hb.classList.contains('hidden')){ const q = hb.getBoundingClientRect(); band = Math.max(band, r.bottom - q.top + gap); }
+  const hb = $('pp-hide'); V.hideL = 0; if(G.phase === 'hide' && !hb.classList.contains('hidden')){ const q = hb.getBoundingClientRect();
+    if(P3() && q.height > q.width * 0.8) V.hideL = q.right - r.left + gap; else band = Math.max(band, r.bottom - q.top + gap); }   // 🧊 sideways phone: the panel is a left column
   const n = G.M.n, lab = 0.62, ffa = G.M.sides.length > 2;   // coordinate labels take 0.62 of a cell on the top + left edges
   if(V.upright){
     const crew = Math.max(70, Math.min(140, V.h * 0.17)), top = 46, avail = V.h - top - Math.max(band, crew) - 10;
@@ -480,14 +484,15 @@ function layout(){
     V.crew = {x: left + Math.max(crew * 0.3, wm * 0.3), feet: V.h - 12, h: Math.min(crew * 0.9, 200)};
   }
   V.band = band; V.touch = touch; V.sideW = side;
-  if(G.phase === 'battle' && !!$('tab-me') !== (V.upright || !ffa)) buildTabs();   // 📱 turned the phone → the tab row changes (upright: 🏝️ Mine is a stop too)
-  const tabs = G.phase === 'battle' && (V.upright || ffa); $('pp-tabs').classList.toggle('hidden', !tabs);
-  if(tabs && !V.upright){ const F = boardRect(V.foe), tb = $('pp-tabs'); tb.style.left = Math.round((F.l + F.r) / 2) + 'px'; tb.style.top = '6px'; } else { $('pp-tabs').style.left = ''; $('pp-tabs').style.top = ''; }
+  V.fly = V.upright || (P3() && touch && V.h <= 520);   // 🧊 pp-r2b (Aowu 12:43 "the island in mobile landscape is too small"): a sideways phone flies between the islands too (each one fills the screen)
+  if(G.phase === 'battle' && !!$('tab-me') !== (V.fly || !ffa)) buildTabs();   // 📱 turned the phone → the tab row changes (upright: 🏝️ Mine is a stop too)
+  const tabs = G.phase === 'battle' && (V.fly || ffa); $('pp-tabs').classList.toggle('hidden', !tabs);
+  if(tabs && !V.fly){ const F = boardRect(V.foe), tb = $('pp-tabs'); tb.style.left = Math.round((F.l + F.r) / 2) + 'px'; tb.style.top = '6px'; } else { $('pp-tabs').style.left = ''; $('pp-tabs').style.top = ''; }
   placeDock();
 }
 const camX = () => V.upright ? -V.cam * V.w : 0;
 // whose-turn pill: top centre · 👥 wide screens: over YOUR island (the tabs sit over the rival's)
-function pillAt(){ if(!V.upright && G && G.M && G.M.sides.length > 2 && V.me){ const R0 = boardRect(V.me); return {x: Math.max(130, (R0.l + R0.r) / 2), y: 18}; } return {x: V.w / 2, y: V.upright ? 62 : 14}; }
+function pillAt(){ if(!V.fly && G && G.M && G.M.sides.length > 2 && V.me){ const R0 = boardRect(V.me); return {x: Math.max(130, (R0.l + R0.r) / 2), y: 18}; } return {x: V.w / 2, y: V.upright ? 62 : V.fly ? 46 : 14}; }
 // 🧊 pp-r2a: while the 3D view draws the battle, these 4 answer from the 3D islands (stage pixels) — input, dock, flag + hand need no other change
 const P3 = () => !!(window.PP3D && PP3D.live && G && !G.pz);
 const p3side = B => B === V.me ? 'me' : 'foe';
@@ -502,7 +507,7 @@ function peek(side){   // 'me' · 'foe' (the island you aim at) · a rival id (�
 }
 function buildTabs(){
   const tb = $('pp-tabs'), M = G.M, foes = M.sides.slice(1), ffa = foes.length > 1; let h = '';
-  if(V.upright || !ffa) h += '<button data-sound="none" id="tab-me">🏝️ Mine</button>';
+  if(V.fly || !ffa) h += '<button data-sound="none" id="tab-me">🏝️ Mine</button>';
   foes.forEach(F => { h += '<button data-sound="none" id="' + (ffa ? 'tab-' + F.id : 'tab-foe') + '" data-id="' + F.id + '"' + (ffa ? ' class="rv" style="--pc:' + rivalOf(F.id).paint + '"' : '') + '>' + (ffa ? rivalOf(F.id).icon : '🌫️ Theirs') + '</button>'; });
   tb.innerHTML = h;
   tb.querySelectorAll('button').forEach(b => { b.onclick = () => { if(b.id === 'tab-me') peek('me'); else peek(ffa ? b.dataset.id : 'foe'); }; });
@@ -566,14 +571,15 @@ addEventListener('keydown', e => { if(!G || G.paused) return; const k = e.code, 
 function nextView(){   // 🏝️ button / Tab: 2 islands = mine ↔ theirs · 👥 = the next island still in (upright: mine is one stop of the round)
   if(!G || !G.M) return; const foes = G.M.sides.slice(1).filter(s => !s.out);
   if(foes.length <= 1 || G.M.sides.length === 2){ peek(V.camTo < 0.5 ? 'foe' : 'me'); return; }
-  if(V.upright && V.camTo < 0.5){ peek(G.tgt); return; }
-  const i = foes.findIndex(s => s.id === G.tgt); if(V.upright && i === foes.length - 1){ peek('me'); return; } peek(foes[(i + 1) % foes.length].id);
+  if(V.fly && V.camTo < 0.5){ peek(G.tgt); return; }
+  const i = foes.findIndex(s => s.id === G.tgt); if(V.fly && i === foes.length - 1){ peek('me'); return; } peek(foes[(i + 1) % foes.length].id);
 }
 cv.addEventListener('pointerdown', e => {
   if(!G || G.paused) return; const rr = cv.getBoundingClientRect(), px = e.clientX - rr.left, py = e.clientY - rr.top;
   if(G.pz){ if(G.pz.done) return; const at = cellAt(V.me, px, py); if(!at) return; G.cursor = at; puzzleTap(at[0], at[1]); return; }
+  if(G.phase === 'hide' && !G.M.over) return placeDown(e, px, py);   // ✋ pp-r2b: drag a piece to move it · tap it to turn
   if(G.M.over || G.phase !== 'battle') return;
-  if(V.upright && V.camTo < 0.5){ peek('foe'); return; }   // looking at your own island → a tap flies back to theirs
+  if(V.fly && V.camTo < 0.5){ peek('foe'); return; }   // looking at your own island → a tap flies back to theirs
   if(G.M.aim){ if(G.M.turn !== 'me' || G.busy) return; if(!G.aimPt) aimDefault();
     G.drag = {id: e.pointerId, sx: px, sy: py, x: px, y: py, a0: {x: G.aimPt.x, y: G.aimPt.y}, moved: false}; try { cv.setPointerCapture(e.pointerId); } catch(_){} return; }
   const at = cellAt(V.foe, px, py); if(!at) return;
@@ -589,7 +595,18 @@ cv.addEventListener('pointerup', e => { const d = G && G.drag; if(!d || d.id !==
   const q3 = P3() ? PP3D.ptAt('foe', d.sx, d.sy) : null; if(P3() && !q3) return; const R0 = boardRect(V.foe), x = q3 ? q3.x : (d.sx - R0.l) / V.foe.s, y = q3 ? q3.y : (d.sy - R0.t) / V.foe.s, n = G.M.n; if(x < -0.5 || y < -0.5 || x > n + 0.5 || y > n + 0.5) return;
   if(G.aimed && Math.hypot(x - G.aimPt.x, y - G.aimPt.y) < 0.6){ tryAim(G.aimPt.x, G.aimPt.y); return; }   // tap the aim again = throw
   G.aimPt = clampAim(x, y); G.aimed = true; UISound.play('tap'); });
-cv.addEventListener('pointercancel', () => { if(G) G.drag = null; });
+cv.addEventListener('pointercancel', () => { if(G){ G.drag = null; G.place = null; } });
+// ✋ pp-r2b placing (Aowu pick C ⭐): grab a piece on YOUR island → it floats and follows your finger square by square (only where it fits) · a tap = turn it
+function placeDown(e, px, py){ if(V.fly && V.camTo > 0.5){ peek('me'); return; } const at = cellAt(V.me, px, py); if(!at) return; const n = G.M.n, B = G.M.me.board, id = B.who[at[0] * n + at[1]]; if(id < 0) return;
+  const p = B.pieces[id]; G.place = {id, pid: e.pointerId, gr: at[0] - p.r, gc: at[1] - p.c, sx: px, sy: py, moved: false, t: G.t}; try { cv.setPointerCapture(e.pointerId); } catch(_){} UISound.play('tap'); }
+cv.addEventListener('pointermove', e => { const q = G && G.place; if(!q || q.pid !== e.pointerId) return; const rr = cv.getBoundingClientRect(), x = e.clientX - rr.left, y = e.clientY - rr.top;
+  if(Math.hypot(x - q.sx, y - q.sy) > 10) q.moved = true; if(!q.moved) return; const at = cellAt(V.me, x, y); if(!at) return;
+  const p = G.M.me.board.pieces[q.id], r = ppClamp(at[0] - (p.dir === 'v' ? q.gr : 0), 0, G.M.n - 1), c = ppClamp(at[1] - (p.dir === 'h' ? q.gc : 0), 0, G.M.n - 1);
+  if(PPE.movePiece(G.M, 'me', q.id, r, c, p.dir)){ UISound.play('tap'); G.flash.push({side: 'me', piece: q.id, t: G.t}); } });
+cv.addEventListener('pointerup', e => { const q = G && G.place; if(!q || q.pid !== e.pointerId) return; G.place = null;
+  if(q.moved){ moment('place', G.t); actNow(G.me, 'place'); UISound.play('pop'); return; }
+  if(PPE.turnPiece(G.M, 'me', q.id)){ UISound.play('pop'); G.flash.push({side: 'me', piece: q.id, t: G.t}); moment('place', G.t); }
+  else { UISound.play('error'); say('No room to turn it there — drag it first!', 'small'); } });
 addEventListener('touchstart', () => { if(!document.body.classList.contains('touchy')){ document.body.classList.add('touchy'); if(G) layout(); } }, {passive: true});
 if(window.matchMedia && matchMedia('(pointer: coarse)').matches) document.body.classList.add('touchy');
 function dressPads(puz){ $('btn-throw').classList.remove('pp-on'); $('btn-switch').classList.remove('pp-on'); if(!UI.pad) return;
@@ -598,7 +615,7 @@ function dressPads(puz){ $('btn-throw').classList.remove('pp-on'); $('btn-switch
 if(UI.pad){ dressPads(false); UI.pad.fan($('pad-r'), $('btn-throw'), [$('btn-switch')]); }
 $('btn-throw').addEventListener('pointerdown', e => { e.preventDefault(); if(!G) return;
   if(G.pz){ if(!G.pz.done){ setTool('paint'); UISound.play('tap'); } return; }   // 🧩 the thumbs pick the tool, a tap on the island does it
-  if(G.phase === 'battle'){ if(V.upright && V.camTo < 0.5){ peek('foe'); return; } tryThrow(G.cursor[0], G.cursor[1]); } });
+  if(G.phase === 'battle'){ if(V.fly && V.camTo < 0.5){ peek('foe'); return; } tryThrow(G.cursor[0], G.cursor[1]); } });
 $('btn-switch').addEventListener('pointerdown', e => { e.preventDefault(); if(!G) return; if(G.pz){ if(!G.pz.done){ setTool('water'); UISound.play('tap'); } return; } nextView(); });
 if(window.ResizeObserver) new ResizeObserver(() => { if(G) layout(); }).observe($('stage')); addEventListener('resize', () => { if(G) layout(); });
 
@@ -630,8 +647,8 @@ const moment = (kind, t) => { window.PP_MOMENTS.push({kind, t}); if(window.PP_MO
 
 /* ================= the battle ================= */
 const FLIGHT = 0.95, WIND_UP = 0.46;   // seconds: ball in the air · tap → lever contact
-// 🧊 pp-r2a 3D view: 🎯 Classic + 🏹 Aim are the ✨ look test (the other ways keep the 📋 board until R2b) · ⚙️ "🧊 3D islands" switch · no WebGL / no engine → 📋 by itself
-const PP3_MODES = ['classic', 'aim'];
+// 🧊 pp-r2a 3D view (R2b: every battle way) · ⚙️ "🧊 3D islands" switch · no WebGL / no engine → 📋 by itself
+const PP3_MODES = ['classic', 'salvo', 'aim', 'terrain', 'power', 'ffa'];   // pp-r2b: every battle way is 3D (🧩 puzzles keep their 📋 grid)
 const PP3_OFF = () => !window.PP3D || PP3D.state === 'failed' || /[?&]pp3d=0/.test(location.search);
 const want3d = mode => PP3_MODES.includes(mode) && PICK.view3d && !PP3_OFF();
 const PP3_HOOKS = {G: () => G, V, get player(){ return CURRENT_PLAYER; }, avatar: () => myAvatar(), paint: () => G ? G.me.paint : paintOf(myAvatar()), paintOf: i => paintOfIdx(i),
@@ -661,8 +678,8 @@ function startGame(lvl, from){
   BAR.level(L.emoji + ' ' + L.name + ' · ' + L.n + '×' + L.n, L.hardcore ? 'hc' : ''); BAR.score(0); hud();
   $('pp-dock').classList.add('hidden'); $('pp-dock').dataset.k = '';
   if(from){ $('pp-hide').classList.add('hidden'); }
-  else { $('pp-hide').classList.remove('hidden'); $('pp-tip').textContent = L.guided ? '🏝️ These are YOUR pieces. Pinchy can’t see them — tap 🎯 Battle!'
-    : G.M.terrain ? '🗺️ Boats sit on the water, buildings on the land. 🎲 Shuffle until you like it, then 🎯 Battle!' : '🏝️ Your pieces are hidden on your island. 🎲 Shuffle until you like it, then 🎯 Battle!'; }
+  else { $('pp-hide').classList.remove('hidden'); $('pp-tip').textContent = L.guided ? '🏝️ These are YOUR pieces. Pinchy can’t see them — ✋ drag one to move it, then 🎯 Battle!'
+    : G.M.terrain ? '🗺️ Boats on the water, buildings on the land · ✋ drag a piece · tap it to turn · or 🎲 Shuffle' : '🏝️ Hide your pieces: ✋ drag one · tap it to turn · or 🎲 Shuffle — then 🎯 Battle!'; }
   if(want3d(mode) && PP3D.state === 'ready') PP3D.enter(); else if(window.PP3D) PP3D.leave();
   showScreen('play'); BAR.fit(); stageBox(); buildTabs(); layout();
   G.mood = startMood(); calloutSetup();
@@ -710,7 +727,7 @@ function tryAim(x, y){
 function botTurn(){
   const M = G.M; if(!G || M.over || M.turn === 'me' || G.busy) return;
   const a = M.aim ? PPE.botAim(M) : PPE.botAct(M); if(!a) return; G.busy = true;
-  let wait = 0.55; if(V.upright && a.tgt === 'me' && V.camTo > 0.5){ peek('me'); wait += 0.35; }
+  let wait = 0.55; if(V.fly && a.tgt === 'me' && V.camTo > 0.5){ peek('me'); wait += 0.35; }
   G.pending = {who: M.turn, r: a.r, c: a.c, tgt: a.tgt, kind: a.kind, dir: a.dir, launchAt: G.t + wait, aim: !!M.aim, ax: a.x, ay: a.y}; G.foeHop = G.t;
   rivalAct(M.turn, 'throw', G.pending.launchAt);
   if(M.sides.length > 2) G.tick = {from: M.turn, to: a.tgt, t: G.t};   // 👥 who throws at who
@@ -766,7 +783,7 @@ function landBall(b){
   G.busy = false; dockBalls(); tabsMark(); keepNow(false);
   if(M.over){ G.endAt = G.t + 1.3; G.endActAt = G.t + 0.5; return; }   // 🚩 / 😞 on the GAME clock (step() plays it 0.5 s after the last landing)
   if(M.turn !== 'me'){ G.wait = G.t + (G.turnSwap === G.t ? 0.9 : 0.5); }
-  else if(G.turnSwap === G.t){ if(V.upright) setTimeout(() => { if(G && G.M && G.M.turn === 'me') peek('foe'); }, 500); if(G.mode === 'salvo') say('💥 ' + M.left + ' throws for you!', 'small'); }
+  else if(G.turnSwap === G.t){ if(V.fly) setTimeout(() => { if(G && G.M && G.M.turn === 'me') peek('foe'); }, 500); if(G.mode === 'salvo') say('💥 ' + M.left + ' throws for you!', 'small'); }
 }
 function loop(now){
   if(!G) return; const dt = Math.max(0, Math.min(0.05, (now - G.last) / 1000)) * (window.PP_SPEED || 1); G.last = now;   // a rAF stamp can be a hair older than the last one → never run the clock backwards
@@ -1379,4 +1396,4 @@ boot();
 <script src="inc/Paintpult3D.js"></script>
 </body>
 </html>
-<!-- (paintpult-r0+pp-r1+pp-r3a) END OF Paintpult.html -->
+<!-- (paintpult-r0+pp-r1+pp-r3a+pp-r2a+pp-r2b) END OF Paintpult.html -->
