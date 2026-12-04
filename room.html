@@ -141,6 +141,12 @@
   .ctl-note{margin:6px 0;font-size:0.75rem;font-weight:700;color:var(--ink-soft);}
   .ctl-reset{padding:7px 12px;font-size:0.85rem;}
   .tip{bottom:calc(74px + env(safe-area-inset-bottom)) !important;}
+  /* 📱 rm-1 (Aowu 2026-12-04 09:23 "on mobile check space and the panel to not overlap too much"): phones — the 🎮 Controls card is a
+     sheet between the top bar and the action buttons (scrolls inside), the floor tip hides while it is open, the banner never covers − / + */
+  #room.ctl-open .tip{display:none;}
+  @media (max-width:560px){ #room .controls{left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));width:auto;bottom:calc(var(--safe-b, 18px) + 60px);max-height:calc(100% - 140px);}
+    .banner{left:8px;transform:none;top:8px;max-width:calc(100% - 152px);text-align:left;} .myhint{top:70px;} }
+  @media (max-height:460px){ #room .controls{bottom:calc(var(--safe-b, 18px) + 52px);max-height:calc(100% - 118px);width:min(300px,calc(100vw - 20px));} }
   .musicbox{position:absolute;right:calc(10px + env(safe-area-inset-right));top:8px;z-index:8;width:min(240px,calc(100vw - 20px));background:rgba(255,255,255,0.97);border-radius:16px;padding:10px;box-shadow:0 12px 34px rgba(0,0,0,0.35);display:flex;flex-direction:column;gap:5px;}
   .musicbox b{font-family:'Fredoka',sans-serif;}
   .musicbox small{font-weight:800;font-size:0.72rem;color:var(--ink-soft);}
@@ -1180,6 +1186,12 @@ $('controls').addEventListener('pointerdown', e => e.stopPropagation());
 ['musicbox', 'visitbox', 'giftbox', 'mailbox', 'deco', 'zoombox'].forEach(id => $(id).addEventListener('pointerdown', e => e.stopPropagation()));
 $('stage').addEventListener('pointermove', e => { if(!DECO || !DECO.drag || PINCH.d0 || (IV && IV._ptr.size > 1)) return; const r = cv.getBoundingClientRect(); decoMove(e.clientX - r.left, e.clientY - r.top); });
 ['pointerup', 'pointercancel'].forEach(ev => $('stage').addEventListener(ev, () => { if(DECO && DECO.drag) decoUp(); }));
+// 🤏 rm-1 (Aowu 2026-12-04 09:23 "zoom locks the finger touch and cannot select" on mobile): a finger whose lift never reached the
+//   IsoKit camera (iOS drops it when a pinch ends over the bar / a panel, or a system gesture steals it) stayed in IV._ptr, so every
+//   later touch counted as a 2nd finger = a pinch, never a tap. A brand-new first finger (isPrimary) now clears what is left, and a lost
+//   pointer capture lets go of that finger too. Runs in the capture phase = before IsoKit's own canvas listener.
+$('stage').addEventListener('pointerdown', e => { if(IV && e.isPrimary && IV._ptr && IV._ptr.size){ IV._ptr.clear(); IV._pinch = null; IV._down = null; } }, true);
+cv.addEventListener('lostpointercapture', e => { if(!IV || !IV._ptr || !IV._ptr.has(e.pointerId)) return; IV._ptr.delete(e.pointerId); if(IV._ptr.size < 2) IV._pinch = null; if(!IV._ptr.size) IV._down = null; });
 // Two fingers = pinch zoom (never a walk); mouse wheel / trackpad = zoom.
 const PINCH = {pts: new Map(), d0: 0, z0: 1};
 function pinchDist(){ const a = [...PINCH.pts.values()]; return a.length < 2 ? 0 : Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); }
@@ -2150,7 +2162,7 @@ function renderControls(){
   updateActBar();
 }
 function resetKeys(){ capturing = null; ACTIONS.forEach(a => { KEYS[a.k] = Object.assign({}, a.def); }); saveKeys(); renderControls(); showBanner('↺ Keys are back to Space, C, Z and X'); }
-function toggleControls(){ const c = $('controls'), open = c.classList.toggle('hidden') === false; $('ctl-btn').classList.toggle('on', open); if(!open){ capturing = null; renderControls(); } }
+function toggleControls(){ const c = $('controls'), open = c.classList.toggle('hidden') === false; $('ctl-btn').classList.toggle('on', open); $('room').classList.toggle('ctl-open', open); if(!open){ capturing = null; renderControls(); } }
 function updateActBar(){
   const bar = $('actbar'); if(!bar) return; const m = me(), st = m ? m.stance : '';
   bar.innerHTML = ACTIONS.filter(a => a.k !== 'beast' || ridingBeast(m) >= 0).map(a => '<button class="act' + ((a.k === 'crouch' && st === 'crouch') || (a.k === 'lie' && st === 'lie') ? ' on' : '') + '" data-sound="none" data-act="' + a.k + '" title="' + a.name + ' (' + UI.esc(KEYS[a.k] ? KEYS[a.k].label : '') + ')">' + a.icon + '<small>' + UI.esc(KEYS[a.k] ? KEYS[a.k].label : '') + '</small></button>').join('');
@@ -2184,7 +2196,9 @@ function startAs(name, room){
   else if(OPEN_WHAT === 'show') enterShowroom(name);
   else enterRoom(room || pick(ROOM_KEYS));
   loadKeys();
-  $('controls').classList.remove('hidden'); $('ctl-btn').classList.add('on');   // the controls card starts open
+  // the controls card starts open on a computer; 📱 rm-1: phones + tablets start with it closed (keys mean nothing there — ⋯ More → 🎮 opens it)
+  const ctlOpen = !(window.matchMedia && matchMedia('(pointer:coarse)').matches);
+  $('controls').classList.toggle('hidden', !ctlOpen); $('ctl-btn').classList.toggle('on', ctlOpen); $('room').classList.toggle('ctl-open', ctlOpen);
   applyMusic();
   cancelAnimationFrame(rafId); rafId = requestAnimationFrame(loop);
   const p = S.players.find(x => x.Name === name);
@@ -2216,4 +2230,4 @@ boot();
 </body>
 </html>
 
-<!-- (11r+af-4+as-2+24g-3+24g-3b) END OF Room.html -->
+<!-- (11r+af-4+as-2+24g-3+24g-3b+rm-1) END OF Room.html -->
