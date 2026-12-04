@@ -27,7 +27,9 @@
        🏝️ turntable lab `?page=dashboree&db3d=lab` (every island · the bridge · the 10 traps · the 3 rain kinds · the runners).
      db-r0b1 🏝️ World: 8 island types (❄️ 🍭 🏴‍☠️ 🌙 ☁️ new) · 6 links (🌉 🌀 hop/walk · ⛵ 🐢 🪂 🎈 rides) · the day passes → 🌙 night + 🎆 finale · 🗺️ 3 · 5 · 7 · 10 · 13 stops (points ×1 → ×1.75)
        · a new chain every run (never the last one) · 🎵 each island its own music world · stations = lazy parts (DashboreeParts). 
-     db-r0b2 🔥 run stations + 🎩: 🌋 Floor Is Lava (🔥 lava · 🕳️ falling floor · 🌊 wave, 🐙 Wobbles shakes it) · 🏃 Dash & Jump (side-follow cam) · 🎩 Magic Cups (shell game). Next: R0b3 🌀 🎯 · R0b4 👥 👻 🎈.
+     db-r0b2 🔥 run stations + 🎩: 🌋 Floor Is Lava (🔥 lava · 🕳️ falling floor · 🌊 wave, 🐙 Wobbles shakes it) · 🏃 Dash & Jump (side-follow cam) · 🎩 Magic Cups (shell game).
+     db-r0b3 🧠 think stations: 🌀 Gravity Drop (DashboreeGravity — stand on the ⬆️ box, the cube tips 90°, the camera stays upright) · 🎯 Target Dash (DashboreeTarget — run to 3 spots, pull back + let go to throw)
+       · 🏝️ lab 🎪 Stations tab (🌋 🏃 🎩 🌀 🎯 played by 4 🤖 on a loop). Next: R0b4 👥 👻 🎈.
      Phases of a run (G.ph): intro → hop → ready (3-2-1) → play → over → vote → link → hop … → final → 🏁 card. The engine (DBE) owns the rules; this page owns cameras, input, HUD, acts. -->
 <script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js", "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js"}}</script>   <!-- 🧊 three.js (same pin as ThreeLab / Paintpult) -->
 <script src="inc/Themes.js"></script>
@@ -263,7 +265,9 @@
 <script src="inc/DashboreeDodge.js"></script>
 <script src="inc/DashboreeLava.js"></script>
 <script src="inc/DashboreeDash.js"></script>
-<script src="inc/DashboreeCups.js"></script>   <!-- 📏 db-r0b1: the stations = lazy parts (GameParts.need — a run downloads only its own stations; offline + tests = inline) -->
+<script src="inc/DashboreeCups.js"></script>
+<script src="inc/DashboreeGravity.js"></script>
+<script src="inc/DashboreeTarget.js"></script>   <!-- 📏 db-r0b1: the stations = lazy parts (GameParts.need — a run downloads only its own stations; offline + tests = inline) -->
 </head>
 <body ontouchstart="">
 <canvas id="gl"></canvas>   <!-- 🧊 the party islands — under every screen, drawn while a run or the 🏝️ lab is on -->
@@ -323,6 +327,7 @@ if(window.UI && UI.GAME_HELP && !UI.GAME_HELP[GAME_ID]) UI.GAME_HELP[GAME_ID] = 
   '🫧 Trick Tiles: tip the stick left / right to pick a tile, push up or ⤴ to hop — or tap a tile. 🤾 Dodge Ball: run onto a ball, ✋ throw it · 🛝 slide under, ⤴ jump over · out? keep throwing from the 🟧 jail — a hit brings you back!',
   '🫧 Every tile someone finds stays marked: ✅ real · ❌ trap. Watch the others! 🌧️ Rain Run: run out of the glowing rings before the drops land.',
   '🌋 Floor Is Lava: orange tiles turn to lava (or fall away) — move! A 🌊 wave? ⤴ jump it or stand on a grey rock. 🏃 Dash & Jump: run right, ⤴ jump the gaps + hurdles, run onto 🟡 pads. 🎩 Magic Cups: watch the ball, then run to the ring in front of its cup!',
+  '🌀 Gravity Drop: one box lights a ⬆️ face — run onto that box before 3-2-1! The cube tips and that face becomes the top. Everyone else slides into the net and boings back up. 🎯 Target Dash: run to the glowing spot, PULL the stick back (further = further, sideways = steer) and let go — or tap ⤴ / 🎯 when the ring is on the target. Hit all 3 first!',
   'After each station everyone taps ✅ Pass (or it passes by itself after 10 s).'];
 
 const WEBAPP_URL = ''+__SP("webAppUrl")+'';
@@ -536,8 +541,10 @@ function setPhase(ph){ G.ph = ph; G.pt = 0; G.skip = false; const H = D3.H, o = 
     if(!G.walkTold){ G.walkTold = true; setTimeout(() => banner('🕹️ Walk to your glowing ring · ⤴ jump · 🛝 slide · ✋ say hi to 🐧 Dash'), 900); }
     actLabel(); showGoal(true); }
   if(ph === 'ready'){ G.S = G.views[G.k].S0; G.V = G.views[G.k]; G.cnt = 3; big('3'); say321(3); if(o.st === 'dodge'){ G.S.run.forEach((P, i) => G.tags.float(i, P.team ? '🩵' : '🩷', 2.4, performance.now() / 1000)); banner('🤾 You + 🤖 ' + G.R[1].name + ' = 🩷 Team Pink'); } }
-  if(ph === 'play'){ big('GO!'); UISound.play('success'); G.stT = 0; actLabel(); }
-  if(ph === 'over'){ big(o.st === 'tiles' || o.st === 'dash' ? 'Finish! 🏁' : o.st === 'cups' ? '🎩 Ta-da!' : 'Time! ⏰'); UISound.play('success'); }
+  if(ph === 'play'){ big('GO!'); UISound.play('success'); G.stT = 0; actLabel();
+    if(o.st === 'gravity') setTimeout(() => banner('🌀 Watch for the glowing ⬆️ face — run onto THAT box before the cube turns!'), 700);
+    if(o.st === 'target') setTimeout(() => banner('🎯 Run to spot 1 · 🕹️ pull back + let go = throw (or tap 🎯 when the ring sits on the target)'), 700); }
+  if(ph === 'over'){ big(o.st === 'tiles' || o.st === 'dash' || o.st === 'target' ? 'Finish! 🏁' : o.st === 'cups' ? '🎩 Ta-da!' : o.st === 'gravity' ? '🌀 Last drop!' : 'Time! ⏰'); UISound.play('success'); }
   if(ph === 'vote') openVote();
   if(ph === 'link'){ const V = G.views[G.k - 1], st = DBV[G.run.plan.order[G.k - 1].st], ex = st.exit(V.S0), I0 = islOf(G.k - 1), L = G.W.links[G.isl[G.k - 1]];
     const sameIsl = G.isl[G.k] === G.isl[G.k - 1]; G.lk = null;
@@ -623,11 +630,11 @@ function poseStation(now, dt, still){ const o = G.run.plan.order[G.sk], V = G.vi
   const c = st.cam(V, S0, G.me, D3.aspect, now); camTo(c, I.c, dt, G.ph === 'ready' && G.pt < 0.05);
   const P0 = S0.run[G.me]; $('db-cover').classList.toggle('on', o.st === 'tiles' && P0.st === 'trap' && P0.trap.kind === 'confetti' && (S0.t - P0.trap.t0) < 1.8); }
 /* ---------- 🕹️ input → the station ---------- */
-const STICK_ST = ['rain', 'dodge', 'lava', 'dash', 'cups'];   /* 🕹️ stick → the ground, camera-relative (🏃 side cam: screen right = forward) */
+const STICK_ST = ['rain', 'dodge', 'lava', 'dash', 'cups', 'gravity', 'target'];   /* 🕹️ stick → the ground, camera-relative (🏃 side cam: screen right = forward) */
 function inputStation(){ if(window.DB_AUTO) return; const o = cur(), S0 = G.S, IN = G.IN, k = G.keys;
   let sx = IN.m ? IN.sx * IN.m : 0, sy = IN.m ? IN.sy * IN.m : 0;
   if(k.l) sx = -1; if(k.r) sx = 1; if(k.u) sy = -1; if(k.d) sy = 1;
-  if(STICK_ST.includes(o.st)){ const w = toWorld(sx, sy); DBE.ST[o.st].input(S0, G.me, {mx: w[0], mz: w[1]}); }   /* stick → the ground, camera-relative (screen up = away from the camera) */
+  if(STICK_ST.includes(o.st)){ const w = toWorld(sx, sy); DBE.ST[o.st].input(S0, G.me, o.st === 'target' ? {mx: w[0], mz: w[1], sx, sy} : {mx: w[0], mz: w[1]}); }   /* 🎯 also gets the raw stick: pull back = power · sideways = steer */   /* stick → the ground, camera-relative (screen up = away from the camera) */
   if(o.st === 'tiles'){ const P0 = S0.run[G.me];
     const want = sx > 0.55 ? 1 : sx < -0.55 ? -1 : 0; if(want !== G.aimX){ G.aimX = want; if(want) DBE.ST.tiles.input(S0, G.me, {aim: P0.aim + want}); }
     if(sy < -0.6 && !G.upHeld){ G.upHeld = true; DBE.ST.tiles.input(S0, G.me, {hop: true}); } if(sy > -0.3) G.upHeld = false; } }
@@ -639,15 +646,16 @@ function jumpPress(){ if(!G || G.paused) return; if(['intro', 'link'].includes(G
 function slidePress(){ if(!G || G.paused) return; if(G.ph === 'hop'){ if(!G.meReady && G.mv.sl <= 0 && G.mv.slcd <= 0 && G.mv.jt < 0){ G.mv.sl = 0.45; G.mv.slcd = 0.95; D3.K.tone(300, 0.12, {type: 'sine'}); } return; }
   if(G.ph !== 'play') return; const o = cur(); if(STICK_ST.includes(o.st)) DBE.ST[o.st].input(G.S, G.me, {slide: true}); }
 /* ✋ interact: 🐧 Dash talks · your ring = "I'm ready" · 🤾 throw in Dodge Ball · else a wave */
-const DASH_TIPS = ['🐧 Dash: Hi! Hop on your glowing ring when you are ready!', '🐧 Dash: 🫧 Watch the others — every tile they find stays marked!', '🐧 Dash: 🌧️ Rings on the floor = something is falling there. Run!', '🐧 Dash: 🤾 Out? Keep throwing from the jail — a hit brings you back in!', '🐧 Dash: 🛝 Slide is a fast dash — and you duck under high balls!', '🐧 Dash: 🌋 Orange tiles turn to lava — and a 🌊 wave? Jump it or find a grey rock!', '🐧 Dash: 🏃 Jump the gaps, run onto the yellow pads — and wait for the pillows!', '🐧 Dash: 🎩 Keep your eyes on the ball when 🐙 Wobbles shuffles!'];
+const DASH_TIPS = ['🐧 Dash: Hi! Hop on your glowing ring when you are ready!', '🐧 Dash: 🫧 Watch the others — every tile they find stays marked!', '🐧 Dash: 🌧️ Rings on the floor = something is falling there. Run!', '🐧 Dash: 🤾 Out? Keep throwing from the jail — a hit brings you back in!', '🐧 Dash: 🛝 Slide is a fast dash — and you duck under high balls!', '🐧 Dash: 🌋 Orange tiles turn to lava — and a 🌊 wave? Jump it or find a grey rock!', '🐧 Dash: 🏃 Jump the gaps, run onto the yellow pads — and wait for the pillows!', '🐧 Dash: 🎩 Keep your eyes on the ball when 🐙 Wobbles shuffles!', '🐧 Dash: 🌀 The ⬆️ face goes UP — so its box stays on top!', '🐧 Dash: 🎯 Pull the stick back further to throw further — watch the landing ring!'];
 function actPress(){ if(!G || G.paused) return; const r = G.R[G.me], now = performance.now() / 1000;
+  if(G.ph === 'play' && cur().st === 'target'){ DBE.ST.target.input(G.S, G.me, {act: true}); return; }
   if(G.ph === 'play' && cur().st === 'dodge'){ const [sx, sy] = stickNow(), w = toWorld(sx, sy), m = Math.hypot(sx, sy); DBE.ST.dodge.input(G.S, G.me, {act: true, dir: m > 0.5 ? w : null}); return; }
   if(G.ph === 'hop' && !G.meReady){ const h = G.host.position, d = Math.hypot(h.x - r.x, h.z - r.z), s = G.mySpot;
     if(d < 3.2){ G.tip = ((G.tip || 0) + 1) % DASH_TIPS.length; banner(DASH_TIPS[G.tip]); G.tags.float(G.me, '💬', 1.2, now); D3.K.tone(880, 0.08, {type: 'square'}); G.hostHop = 0.6; return; }
     if(Math.hypot(s[0] - r.x, s[2] - r.z) < 3.0){ r.set(s[0], s[1], s[2], 0); G.meReady = true; UISound.play('pop'); return; } }
   if(G.mv){ G.mv.wave = 0.9; } G.tags.float(G.me, '👋', 1.2, now); }
-function actLabel(){ const dodge = G && G.ph !== 'hop' && cur() && cur().st === 'dodge', b = $('b-act');
-  try { UI.pad.dress(b, dodge ? '🤾' : '✋', dodge ? 'Throw' : 'Hi', dodge ? '#FF5A4D' : '#9B5DE5'); } catch(x){ b.textContent = dodge ? '🤾' : '✋'; }
+function actLabel(){ const st = G && G.ph !== 'hop' && cur() ? cur().st : '', dodge = st === 'dodge', tg = st === 'target', b = $('b-act');
+  try { UI.pad.dress(b, dodge ? '🤾' : tg ? '🎯' : '✋', dodge || tg ? 'Throw' : 'Hi', dodge ? '#FF5A4D' : tg ? '#FF9F1C' : '#9B5DE5'); } catch(x){ b.textContent = dodge ? '🤾' : tg ? '🎯' : '✋'; }
   const sl = $('b-slide'); sl.style.opacity = G && G.ph === 'play' && cur() && cur().st === 'tiles' ? 0.45 : 1; }
 /* 🏃 you, free on the island: stick / keys · ⤴ jump · 🛝 slide · ✋ — reach your ring (or ✋ next to it) = ready */
 function walkMe(dt, now){ const r = G.R[G.me], mv = G.mv, I = islOf(G.k), s = G.mySpot; if(G.skip && !G.meReady){ r.set(s[0], s[1], s[2], 0); G.meReady = true; }
@@ -708,13 +716,27 @@ function onEvent(e){ const o = cur(), V = G.V, C = {K: D3.K, P: D3.P, H: D3.H}; 
   if(e.type === 'roundWin'){ const mineT = G.S.run[G.me].team === e.team; big((e.team ? '🩵' : '🩷') + ' ' + e.rounds[0] + ' : ' + e.rounds[1]); UISound.play(mineT ? 'success' : 'error'); banner(mineT ? '🎉 Your team wins the round!' : '😮 They win this round — next one!'); }
   if(e.type === 'round') banner('🔁 Round ' + e.n + ' — everybody back in!');
   /* 🌋 🏃 🎩 db-r0b2 */
-  if(e.type === 'fall'){ if(mine){ UISound.play('error'); try { navigator.vibrate && navigator.vibrate(40); } catch(x){} banner(o.st === 'dash' ? '🤸 Boing! Back to the edge — jump earlier!' : G.S.kind === 'fall' ? '🕳️ Whoops — bounce back!' : '🔥 Hot hot hot!'); } K.tone(o.st === 'lava' && G.S.kind !== 'fall' ? 760 : 260, 0.12, {type: 'triangle'}); }
+  if(e.type === 'fall'){ if(mine){ UISound.play('error'); try { navigator.vibrate && navigator.vibrate(40); } catch(x){} banner(o.st === 'dash' ? '🤸 Boing! Back to the edge — jump earlier!' : o.st === 'gravity' ? '🌀 Wheee — into the net! Boing back up the spring pad' : G.S.kind === 'fall' ? '🕳️ Whoops — bounce back!' : '🔥 Hot hot hot!'); } K.tone(o.st === 'lava' && G.S.kind !== 'fall' ? 760 : 260, 0.12, {type: 'triangle'}); }
   if(e.type === 'wobble'){ K.tone(150, 0.25, {type: 'sawtooth'}); if(!G.wobTold){ G.wobTold = true; banner('🐙 Wobbles shakes the floor! Hold on…'); } }
   if(e.type === 'wave' && !G.waveTold){ G.waveTold = true; banner('🌊 A lava wave! ⤴ Jump it — or stand on a grey 🪨 rock'); }
   if(e.type === 'warn' && o.st === 'lava') K.tone(520, 0.05, {type: 'sine'});
   if(e.type === 'boing') K.tone(mine ? 300 : 260, 0.18, {type: 'triangle'}), mine && setTimeout(() => K.tone(900, 0.12, {type: 'sine'}), 90);
   if(e.type === 'bonk'){ if(mine){ UISound.play('error'); } K.tone(180, 0.1, {type: 'square'}); }
-  if(o.st === 'cups') cupsEvent(e, mine); }
+  if(o.st === 'cups') cupsEvent(e, mine);
+  if(o.st === 'gravity') gravityEvent(e, mine);
+  if(o.st === 'target') targetEvent(e, mine); }
+/* 🌀 Gravity Drop: the ⬆️ box · 3-2-1 · whoosh · safe! */
+function gravityEvent(e, mine){ const K = D3.K;
+  if(e.type === 'lit'){ K.tone(990, 0.12, {type: 'triangle'}); if(!G.litTold){ G.litTold = true; banner('🌀 That box has a glowing ⬆️ face — that face goes UP. Stand on its box!'); } }
+  if(e.type === 'count'){ big(String(e.n)); say321(e.n); }
+  if(e.type === 'tip'){ big('🌀 Whoosh!'); K.tone(140, 0.45, {type: 'sawtooth'}); setTimeout(() => K.tone(90, 0.3, {type: 'sine'}), 260); }
+  if(e.type === 'stay' && mine){ UISound.play('success'); G.tags.float(G.me, '⭐', 1.2, G.t); } }
+/* 🎯 Target Dash: new kit · hit · miss */
+const KIT_SAY = {bow: '🏹 A bow!', lance: '🔱 A lance — throw it!', ball: '⚽ A ball — kick it!', disc: '🥏 A frisbee!', water: '💦 A water balloon!'};
+function targetEvent(e, mine){ const K = D3.K, S0 = G.S;
+  if(e.type === 'bull'){ K.tone(1200, 0.1, {type: 'square'}); if(mine){ UISound.play('success'); big('🎯 Hit! ' + S0.run[G.me].hits + '/3'); } }
+  if(e.type === 'spot' && mine) banner('➡️ Spot ' + (e.k + 1) + ': ' + (KIT_SAY[e.kit] || ''));
+  if(e.type === 'miss'){ K.tone(220, 0.1, {type: 'sine'}); if(mine){ UISound.play('error'); banner(e.kit === 'water' ? '💦 Splash — missed! Grab another…' : '💨 Missed — grab another from the rack!'); } } }
 /* 🎩 Magic Cups: Wobbles talks · 3-2-1 · right / wrong */
 const CUP_ITEM = {ball: '⚪ ball', apple: '🍎', fish: '🐟', star: '⭐'};
 function cupsEvent(e, mine){ const K = D3.K, S0 = G.S;
@@ -774,7 +796,8 @@ function startMood(){ try{ if(!(window.UISound && UISound.mood) || window.MOOD_T
 function stopMood(){ if(G && G.mood && G.mood.stop){ try{ G.mood.stop(); }catch(e){} G.mood = null; } }
 
 /* ================= 🏝️ LAB — ?page=dashboree&db3d=lab (or ⚙️ 🔍 See the 3D islands): every island · the bridge · the 10 traps · the 3 rain kinds · the runners ================= */
-const LABS = [['isl', '🏝️ Islands'], ['link', '🔗 Links'], ['day', '🌅 Day'], ['traps', '🫧 Traps'], ['rain', '🌧️ Rain'], ['runners', '🧑 Runners']];   /* db-r0b1: 🏝️ / 🔗 / 🌅 = tap again for the next one */
+const LABS = [['isl', '🏝️ Islands'], ['link', '🔗 Links'], ['day', '🌅 Day'], ['traps', '🫧 Traps'], ['rain', '🌧️ Rain'], ['st', '🎪 Stations'], ['runners', '🧑 Runners']];   /* db-r0b1: 🏝️ / 🔗 / 🌅 = tap again for the next one · db-r0b3: 🎪 = 🌋 🏃 🎩 🌀 🎯 played by 4 🤖 (tap again) */
+const LAB_ST = [['lava', 1], ['dash', 3], ['cups', 4], ['gravity', 7], ['target', 6]];   /* station → the lab island it stands on (🌋 volcano · ❄️ snow · 🍭 candy · ☁️ sky · 🌙 lantern) */
 const LAB_ISL = ['beach', 'volcano', 'jungle', 'snow', 'candy', 'ship', 'lantern', 'sky'], LAB_LINK = ['rope', 'boat', 'zip', 'turtle', 'balloon', 'pads', 'rope'], LAB_DAY = [0.06, 0.35, 0.72, 0.97];
 let LB = null;
 function openLab(){ if(Cover) Cover.hide(); showScreen('play'); document.body.classList.remove('db-ctl'); $('gbar').style.visibility = 'hidden';
@@ -791,8 +814,10 @@ function buildLab(){ const K = D3.K, P = D3.P, H = D3.H, W = H.build(LAB_ISL, LA
   $('dl-bar').querySelectorAll('button[data-k]').forEach(b => b.onclick = () => labView(b.dataset.k)); $('dl-back').onclick = () => closeLab(); $('dl-meter').onclick = () => document.body.classList.toggle('db-meter');
   const LOOKS = ['high', 'med', 'clay', 'off']; $('dl-look').onclick = () => { const k = LOOKS[(LOOKS.indexOf(D3.soft || 'high') + 1) % 4]; softLook(k); tip(); };
   $('db-lab').classList.add('on'); document.body.classList.add('db3d', 'db-meter'); labView(QS.get('view') || 'beach'); LOOPFN = labFrame; }
-function labView(k){ const again = LB.view === k;
-  if(LAB_ISL.includes(k)){ LB.ii = LAB_ISL.indexOf(k); k = 'isl'; } else if(k === 'bridge' || (DBE.LINKS[k] && k !== 'rope')){ LB.li = Math.max(0, LAB_LINK.indexOf(k === 'bridge' ? 'rope' : k)); k = 'link'; }
+function labView(k){ const again = LB.view === k, si = LAB_ST.findIndex(q => q[0] === k);
+  if(si >= 0){ LB.si = si; k = 'st'; } else if(k === 'st' && again) LB.si = ((LB.si || 0) + 1) % LAB_ST.length; else if(k === 'st') LB.si = LB.si || 0;
+  if(k === 'st'){ labStation(LAB_ST[LB.si][0]); }
+  else if(LAB_ISL.includes(k)){ LB.ii = LAB_ISL.indexOf(k); k = 'isl'; } else if(k === 'bridge' || (DBE.LINKS[k] && k !== 'rope')){ LB.li = Math.max(0, LAB_LINK.indexOf(k === 'bridge' ? 'rope' : k)); k = 'link'; }
   else if(k === 'isl' && again) LB.ii = (LB.ii + 1) % LAB_ISL.length; else if(k === 'link' && again) LB.li = (LB.li + 1) % (LAB_LINK.length - 1);
   if(k === 'day'){ LB.di = (LB.di + 1) % LAB_DAY.length; k = LB.view === 'day' ? 'isl' : (LB.view || 'isl'); }
   LB.view = k; LB.t = 0; LB.kind = 0; $('dl-bar').querySelectorAll('button[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === k));
@@ -801,22 +826,25 @@ function labView(k){ const again = LB.view === k;
   tip(); }
 function tip(){ const k = LB.view, kn = DBE.ST.tiles.KINDS, keys = Object.keys(kn);
   const lk = D3.soft ? ' · 🎨 ' + ({high: '🌟 Soft Cel High', med: '🌿 Soft Cel Med', clay: '🪶 Clay', off: 'old look'}[D3.soft] || D3.soft) : '';
-  $('dl-tip').textContent = (k === 'traps' ? kn[keys[LB.kind]].icon + ' ' + (LB.kind + 1) + '/10 · ' + kn[keys[LB.kind]].name + ' · drag to turn' : k === 'rain' ? '🌧️ Rain Run · ' + ['🛏️ pillows', '🍎 fruit', '❄️ snowballs'][LB.rainKind] + ' · tap 🌧️ again for the next kind'
+  const sq = LAB_ST[LB.si || 0], sm = DBE.STATIONS[sq[0]];
+  $('dl-tip').textContent = (k === 'st' ? sm.icon + ' ' + sm.name + ' ' + ((LB.si || 0) + 1) + '/' + LAB_ST.length + ' · 4 🤖 play it · tap 🎪 again for the next' + (LB.st && LB.st.S0 && LB.st.S0.kind ? ' · ' + LB.st.S0.kind : '') : k === 'traps' ? kn[keys[LB.kind]].icon + ' ' + (LB.kind + 1) + '/10 · ' + kn[keys[LB.kind]].name + ' · drag to turn' : k === 'rain' ? '🌧️ Rain Run · ' + ['🛏️ pillows', '🍎 fruit', '❄️ snowballs'][LB.rainKind] + ' · tap 🌧️ again for the next kind'
     : k === 'runners' ? '🧑 you + 3 🤖 robots (helmets) · run · jump · wave · crouch · sit'
     : k === 'link' ? DBE.LINKS[LAB_LINK[LB.li]].icon + ' ' + DBE.LINKS[LAB_LINK[LB.li]].name + ' ' + (LB.li + 1) + '/6 · tap 🔗 again for the next ride'
     : DBE.ISLANDS[LAB_ISL[LB.ii]].icon + ' ' + DBE.ISLANDS[LAB_ISL[LB.ii]].name + ' ' + (LB.ii + 1) + '/8 · ' + ['🌅 sunrise', '☀️ noon', '🌇 sunset', '🌙 night'][LB.di] + ' · tap 🏝️ / 🌅 again') + lk; }
 function closeLab(quiet){ if(!LB){ if(!quiet){ $('db-lab').classList.remove('on'); $('gbar').style.visibility = ''; } return; } const K = D3.K;
-  DBV.tiles.dispose(LB.tiles); DBV.rain.dispose(LB.rain); LB.R.forEach(r => r.dispose()); if(LB.blobs.remove) LB.blobs.remove(); K.scene.remove(LB.blobs.mesh); K.scene.remove(LB.host); D3.H.dispose(); LB = null; LOOPFN = null;
+  DBV.tiles.dispose(LB.tiles); DBV.rain.dispose(LB.rain); if(LB.st && LB.st.V) DBV[LB.st.key].dispose(LB.st.V); LB.R.forEach(r => r.dispose()); if(LB.blobs.remove) LB.blobs.remove(); K.scene.remove(LB.blobs.mesh); K.scene.remove(LB.host); D3.H.dispose(); LB = null; LOOPFN = null;
   $('db-lab').classList.remove('on'); $('gbar').style.visibility = ''; document.body.classList.remove('db3d', 'db-meter'); if(!quiet){ showScreen('menu'); renderSetup(); } }
 function labFrame(dt, now){ const K = D3.K, H = D3.H, L = LB; if(!L) return; L.t += dt; if(!L.drag) L.yaw += dt * 0.25;
   const v = L.view, I0 = L.W.isl[0], I1 = L.W.isl[1], T = D3.T, Ik = L.W.isl[L.ii], LK = L.W.links[L.li]; let c = I0.c.clone(), dist = 30, hgt = 18, look = new T.Vector3();
-  L.tiles.root.visible = (v === 'isl' && L.ii === 0) || v === 'traps'; L.rain.root.visible = (v === 'isl' && L.ii === 1) || v === 'rain'; H.near = v === 'isl' ? L.ii : v === 'link' ? L.li : 0;
+  L.tiles.root.visible = (v === 'isl' && L.ii === 0) || v === 'traps'; L.rain.root.visible = (v === 'isl' && L.ii === 1) || v === 'rain'; H.near = v === 'isl' ? L.ii : v === 'link' ? L.li : v === 'st' && L.st ? L.st.isl : 0;
+  if(L.st && L.st.V) L.st.V.root.visible = v === 'st';
   if(v === 'isl'){ c = Ik.c.clone().add(new T.Vector3(0, 0, L.ii === 1 ? 4 : 2)); if(Ik.type === 'sky'){ hgt = 14; } }
   if(v === 'link'){ c = LK.a.clone().add(LK.b).multiplyScalar(0.5).add(new T.Vector3(0, LK.kind === 'balloon' ? 3 : LK.kind === 'zip' ? 2 : 0, 0)); dist = 17; hgt = 8; }
   if(v === 'traps' || v === 'runners'){ c = I0.c.clone().add(new T.Vector3(DBV.tiles.AX, 0, DBV.tiles.rowZ(1))); dist = 6.5; hgt = 3.8; }
   if(v === 'rain'){ c = I1.c.clone(); dist = 17; hgt = 13; }
-  const asp = D3.aspect < 0.8 ? 1.45 : 1; D3.cam.position.set(c.x + Math.sin(L.yaw) * dist * asp, hgt * asp, c.z - Math.cos(L.yaw) * dist * asp); D3.cam.lookAt(look.copy(c).add(new T.Vector3(0, v === 'traps' || v === 'runners' ? 1 : 0, 0)));
-  if(D3.cam.fov !== 50){ D3.cam.fov = 50; D3.cam.updateProjectionMatrix(); }
+  const Lst = v === 'st' && L.st && L.st.V ? L.st : null; if(Lst){ labStTick(L, Lst, dt, now); }
+  const asp = D3.aspect < 0.8 ? 1.45 : 1; if(Lst){ const Ic = L.W.isl[Lst.isl].c, cm = DBV[Lst.key].cam(Lst.V, Lst.S0, 0, D3.aspect, now); D3.cam.position.set(Ic.x + cm.pos[0], cm.pos[1], Ic.z + cm.pos[2]); D3.cam.lookAt(look.set(Ic.x + cm.look[0], cm.look[1], Ic.z + cm.look[2])); if(D3.cam.fov !== (cm.fov || 50)){ D3.cam.fov = cm.fov || 50; D3.cam.updateProjectionMatrix(); } } else { D3.cam.position.set(c.x + Math.sin(L.yaw) * dist * asp, hgt * asp, c.z - Math.cos(L.yaw) * dist * asp); D3.cam.lookAt(look.copy(c).add(new T.Vector3(0, v === 'traps' || v === 'runners' ? 1 : 0, 0)));
+  if(D3.cam.fov !== 50){ D3.cam.fov = 50; D3.cam.updateProjectionMatrix(); } }
   const C = {K, P: D3.P, H};
   /* 🫧 traps: the robot plays each of the 10 kinds on row 1 */
   const St = L.tiles.S0; St.t += dt; const P0 = St.run[0], keys = Object.keys(DBE.ST.tiles.KINDS);
@@ -833,17 +861,26 @@ function labFrame(dt, now){ const K = D3.K, H = D3.H, L = LB; if(!L) return; L.t
   /* 🧑 runners */
   L.R.forEach((r, i) => { let q;
     if(v === 'link'){ labRide(L, LK, r, i, dt); }
+    else if(Lst){ const Ic = L.W.isl[Lst.isl].c; q = DBV[Lst.key].runnerAt(Lst.V, Lst.S0, i, now); r.set(Ic.x + q.x, q.y, Ic.z + q.z, q.yaw); r.pose = q.pose; r.air = q.air; r.lie = q.lie || 0; r.sq = q.sq || 1; r.shake = q.shake || 0; r.spin = q.spin || 0; r.tx = q.tx || 0; r.tz = q.tz || 0; }
     else if(onRain){ q = DBV.rain.runnerAt(L.rain, Sr, i, now); r.set(I1.c.x + q.x, q.y, I1.c.z + q.z, q.yaw); r.pose = q.pose; r.air = q.air; r.lie = 0; r.sq = q.sq; r.tx = q.tx || 0; r.shake = 0; r.spin = 0; }
     else if(v === 'runners'){ const poses = ['run', 'jump', 'wave', 'crouch']; r.set(c.x + (i - 1.5) * 1.3, 0.33, c.z, Math.PI + Math.sin(L.t * 0.5) * 0.3); r.pose = poses[i]; r.air = i === 1 ? (L.t % 1.2) / 1.2 : -1; r.y = 0.33 + (i === 1 ? Math.sin(r.air * Math.PI) * 0.6 : 0); r.lie = 0; r.sq = 1; r.shake = 0; r.spin = 0; r.tx = 0; }
     else { q = DBV.tiles.runnerAt(L.tiles, St, i, now); r.set(I0.c.x + q.x, q.y, I0.c.z + q.z, q.yaw); r.pose = q.pose; r.air = q.air; r.lie = q.lie || 0; r.sq = q.sq || 1; r.shake = q.shake || 0; r.spin = q.spin || 0; r.tx = q.tx || 0; r.tz = q.tz || 0; }
     r.apply(now, dt); L.blobs.put(i, r.x, groundYLab(r), r.z, 0.95, 1); });
-  L.blobs.done(4); H.tick(L.t, dt); K.U.uTime.value = L.t; $('gl').style.background = H.day(v === 'isl' || v === 'link' ? LAB_DAY[L.di] : onRain ? 0.5 : 0.25, v === 'isl' ? Ik.type : v === 'link' ? L.W.isl[L.li].type : onRain ? 'volcano' : 'beach'); K.render(D3.cam); }
+  L.blobs.done(4); H.tick(L.t, dt); K.U.uTime.value = L.t; $('gl').style.background = H.day(v === 'isl' || v === 'link' ? LAB_DAY[L.di] : onRain ? 0.5 : 0.25, v === 'isl' ? Ik.type : v === 'link' ? L.W.isl[L.li].type : Lst ? L.W.isl[Lst.isl].type : onRain ? 'volcano' : 'beach'); K.render(D3.cam); }
 /* 🔗 lab ride loop: rides carry the 4 runners on the car (1.2 s pause at each end) · 🌉 / 🌀 = run the path */
 function labRide(L, LK, r, i, dt){ const cyc = (LK.dur || 3.6) + 1.2, tt = L.t % cyc, f = Math.max(0, Math.min(1, (tt - 0.6) / (LK.dur || 3.6)));
   if(LK.ride){ LK.place(f); const c = LK.at(f), s = LK.seat(i); r.set(c.x + s[0], c.y + s[1], c.z + s[2], Math.PI / 2); r.pose = LK.pose === 'wave' && i % 2 ? 'wave' : LK.pose === 'jump' ? 'jump' : 'idle'; r.air = LK.air != null ? LK.air : -1; }
   else { const pts = LK.path, u = Math.max(0, Math.min(1, f - i * 0.06)) * (pts.length - 1), j = Math.min(pts.length - 2, Math.floor(u)), a = pts[j], b = pts[j + 1], w = u - j;
     r.set(a.x + (b.x - a.x) * w, a.y + (b.y - a.y) * w + 0.3, a.z + (b.z - a.z) * w + (i - 1.5) * 0.35, Math.PI / 2); r.pose = f > 0 && f < 1 ? 'run' : 'idle'; r.air = -1; }
   r.lie = 0; r.sq = 1; r.shake = 0; r.spin = 0; r.tx = 0; r.tz = 0; }
+/* 🎪 lab stations (db-r0b3): load the part, build it on its island, 4 🤖 play it on a loop (a new seed each time it ends) */
+function labStation(key){ const isl = LAB_ST.find(q => q[0] === key)[1], my = (LB.stReq = (LB.stReq || 0) + 1);
+  needStations([key]).then(ok => { if(!LB || LB.stReq !== my || !ok || !DBV[key]) return; labStBuild(key, isl, 7); tip(); }); }
+function labStBuild(key, isl, seed){ const K = D3.K; if(LB.st && LB.st.V) DBV[LB.st.key].dispose(LB.st.V);
+  const S0 = DBE.setup({seed, lvl: 2, n: 4, bots: [true, true, true, true], st: key, isl: LAB_ISL[isl]}), V = DBV[key].build({K, P: D3.P, H: D3.H}, S0, isl); V.S0 = S0; LB.st = {key, isl, S0, V, seed, t: 0}; }
+function labStTick(L, Lst, dt, now){ const S0 = Lst.S0, C = {K: D3.K, P: D3.P, H: D3.H}; DBE.step(S0, dt); DBE.events(S0).forEach(e => DBV[Lst.key].onEvent(Lst.V, S0, C, e, now));
+  DBV[Lst.key].sync(Lst.V, S0, C, now, dt, 0); if(DBV[Lst.key].trapFx) DBV[Lst.key].trapFx(Lst.V, S0, C, now);
+  if(S0.over){ Lst.wait = (Lst.wait || 0) + dt; if(Lst.wait > 1.5){ labStBuild(Lst.key, Lst.isl, Lst.seed + 1); tip(); } } }
 function groundYLab(r){ return r.y > 0.36 ? 0.33 : r.y; }
 (function labDrag(){ let x0 = null; const el = $('gl');
   el.addEventListener('pointerdown', e => { if(!LB) return; x0 = e.clientX; LB.drag = e.pointerId; try { el.setPointerCapture(e.pointerId); } catch(x){} });
@@ -930,4 +967,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (db-r0a+db-r0b1+db-r0b2) END OF Dashboree.html -->
+<!-- (db-r0a+db-r0b1+db-r0b2+db-r0b3) END OF Dashboree.html -->
