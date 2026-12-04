@@ -129,6 +129,8 @@
   #bx-coach.heave{animation:bxc-hv 1.4s ease-in-out infinite;} #bx-coach.heave i:nth-of-type(1){transform:translateX(-20px);} #bx-coach.heave i:nth-of-type(2){transform:translateX(20px);}
   @keyframes bxc-l{0%,15%{transform:translateX(-16px);}70%,100%{transform:translateX(-60px);}} @keyframes bxc-r{0%,15%{transform:translateX(16px);}70%,100%{transform:translateX(60px);}}
   @keyframes bxc-tw{0%,15%{transform:rotate(0);}70%,100%{transform:rotate(80deg);}} @keyframes bxc-hv{0%,15%{transform:translateX(-30px);}70%,100%{transform:translateX(40px);}}
+  #bx-hand.tiles,#bx-hand.lamps,#bx-hand.scale{animation:bx-press .8s ease-in-out infinite;} #bx-hand.rings,#bx-hand.clock{animation:bx-turn 1.4s linear infinite;} #bx-hand.magnet{animation:bx-slide 1.3s ease-in-out infinite;}   /* 🦓 pb-zoo1 */
+  #bx-think .zk{display:flex;align-items:center;gap:8px;} #bx-think .zpic{width:clamp(40px,9vmin,60px);height:clamp(40px,9vmin,60px);border-radius:8px;border:2px solid #9C6E1E;flex:none;}
   #bx-hand.spread,#bx-hand.squeeze{animation:bx-press .9s ease-in-out infinite;} #bx-hand.twist{animation:bx-turn 1.4s linear infinite;} #bx-hand.heave{animation:bx-slide 1.3s ease-in-out infinite;}
   @keyframes bx-press{0%,100%{margin-top:-14px;}50%{margin-top:6px;}}
   @keyframes bx-flip{0%{margin-top:-26px;}60%,100%{margin-top:14px;}}
@@ -241,6 +243,7 @@
 <script src="inc/ThreeChibi.js"></script>
 <script src="inc/BoxsteryEngine.js"></script>
 <script src="inc/BoxsteryParts.js"></script>   <!-- pb-r1d-a: the lock builders + 🔬 Secret Sight -->
+<script src="inc/BoxsteryZoo.js"></script>   <!-- 🦓 pb-zoo1: the Puzzle Zoo (🧩 tiles · 🔄 rings · 💡 lamps · 🕰️ clock · ⚖️ scale · 🧲 magnet) -->
 </head>
 <body ontouchstart="">
 <button class="top-btn" id="back-btn" data-sound="none" onclick="goGameroom()">◀ Back</button>
@@ -288,7 +291,7 @@
 const GAME_ID = 'boxstery';            // GameID (Games tab · LEVEL_GAMES · boards · UI.KINDS · GameCovers block · 🎭 block)
 const GAME_NAME = 'Boxstery';
 const GAME_ICON = '🗝️';
-const GAME_VERSION = '0.3.1';          // pb-r1d-b · bump each round
+const GAME_VERSION = '0.4.0';          // pb-zoo1 · bump each round
 const GAME_GOAL = 'Turn the box, find the locks, open them in order!';
 const GAME_STEPS = ['explore', 'understand', 'rules', 'plan'];   // 🌟 b6b: the 11 Steps of Creation it trains (pitch §1)
 const MOOD_FAMILY = 'think';           // 🎵 UiKit mood family
@@ -565,7 +568,7 @@ const SFX = (() => { const t = (hz, s, o) => { try{ UISound.tone(hz, s, o); }cat
     heave: () => { nz(0.45, {gain: 0.3, from: 300, to: 120}); t(90, 0.3, {type: 'triangle', gain: 0.4, delay: 0.3}); },   // stone grinds + thud
     shine: () => { bell('E7', {gain: 0.16}); bell('B6', {delay: 0.09, gain: 0.14}); t(1200, 0.4, {type: 'sine', gain: 0.08, slide: 2400, delay: 0.05}); }
   }; })();
-function sfx(name, k){ (window.BX_SFX || (window.BX_SFX = [])).push(name); if(window.BX_SFX.length > 200) window.BX_SFX.shift(); try{ if(window.UISound && UISound.isOn && !UISound.isOn()) return; (SFX[name] || SFX.press)(k); }catch(e){} }
+function sfx(name, k){ (window.BX_SFX || (window.BX_SFX = [])).push(name); if(window.BX_SFX.length > 200) window.BX_SFX.shift(); try{ if(window.UISound && UISound.isOn && !UISound.isOn()) return; (SFX[name] || (window.ZOO_SFX && ZOO_SFX[name]) || SFX.press)(k); }catch(e){} }
 // the pose the parts should rest in (from the engine's steps done) + a press dip that springs back
 function syncPose(P){ Object.assign(P.pose, ENG.pose(P.l)); }
 function animLock(P, dt, t){
@@ -588,7 +591,7 @@ function animLock(P, dt, t){
   if(pz.knob){ pz.knob.position.z = n.out * r * 0.45 - n.press * 0.04; pz.knob.rotation.z = -n.rot + wob; if(l.mod === 'bolt') pz.knob.position.x = (-0.5 + n.slid) * r * 1.2; }
   // pb-r1a parts
   const e = 1 - Math.exp(-dt * 9);
-  if(l.mod === 'plate' || l.mod === 'twin' || l.mod === 'tilt' || ENG.G2[l.mod]){ const up = ENG.G2[l.mod] ? P.pose.g2 : l.mod === 'plate' ? P.pose.held : l.mod === 'twin' ? P.pose.twin : P.pose.tilted; n.pop += ((up ? 1 : 0) - n.pop) * (1 - Math.exp(-dt * 12));
+  if(l.mod === 'plate' || l.mod === 'twin' || l.mod === 'tilt' || ENG.G2[l.mod] || P.zoo){ const up = P.zoo ? P.pose.zz && P.zoo.sk > 0.6 : ENG.G2[l.mod] ? P.pose.g2 : l.mod === 'plate' ? P.pose.held : l.mod === 'twin' ? P.pose.twin : P.pose.tilted;   // 🦓 the pin rises once the puzzle has sunk n.pop += ((up ? 1 : 0) - n.pop) * (1 - Math.exp(-dt * 12));
     pz.knob.visible = n.pop > 0.05; pz.knob.position.z = (n.pop - 1) * 0.18 + n.out * r * 0.45 - n.press * 0.04; }
   if(pz.plate){ const hk = P.pose.held ? 1 : (P.holdK || 0); n.hk += (hk - n.hk) * (P.holdK ? 0.5 : e); pz.plate.position.z = -n.hk * 0.055; pz.plate.rotation.z = wob * 0.2; }
   if(P.tw){ ['twinA', 'twinB'].forEach(q => { pz[q].position.z = -((P.tw[q] || P.pose.twin) ? 0.05 : 0); pz[q].rotation.z = wob * 0.3; }); }
@@ -612,6 +615,7 @@ function animLock(P, dt, t){
     if(pz.button) pz.button.position.z = -n.press * 0.04; }
   if(P.sg) sightAnim(P, dt, t, act, wob);   // 🔬 pb-r1d-a (BoxsteryParts)
   if(P.g2p) g2Anim(P, dt, t, act, wob); if(P.studP) thinkAnim(P, dt);   // ✋🧠 pb-r1e (BoxsteryParts)
+  if(P.zoo) zooAnim(P, dt, t, act, wob);   // 🦓 pb-zoo1 (BoxsteryZoo)
   momentTick(P, dt);
 }
 
@@ -628,6 +632,7 @@ function pick(e){ const r = cv.getBoundingClientRect(), {T} = K; const p = new T
     if(fb && h.distance - fb.d > 0.35) return fb;   // only a pad JUST in front is skipped — never reach through the box to a lock on the far side   // 🐞 pb-r1d-b: another lock's invisible plate (an open neighbour, a pad poking out at a slant) never steals the finger from the lock you're working on
     if(part === 'pod' && W.locks[id] && lockActive(id)){ const P = W.locks[id];   // a finger NEAR the part (on its plate) works it too — small fingers miss small knobs
       if(P.sg) part = sightPod(P, localAt(P, e.clientX, e.clientY) || P.g.worldToLocal(h.point.clone())) || 'pod';
+      else if(P.zoo && !P.pose.zz) part = zooPod(P, localAt(P, e.clientX, e.clientY) || P.g.worldToLocal(h.point.clone())) || 'pod';   // 🦓 the nearest tile / ring / lamp / hand / weight · the magnet
       else if(P.l.think && (P.l.think.kind === 'map' || (P.l.think.kind === 'odd' && !P.pose.knocked)) && thinkPod(P, P.g.worldToLocal(h.point.clone()))) part = thinkPod(P, P.g.worldToLocal(h.point.clone()));   // 🧠 pb-r1e: the nearest stud / tile   // measured on the key tops (a slanted view hit the plate BESIDE the key)   // 🔬 the nearest key · the sight device
       else if(P.l.mod === 'levers' || (P.l.mod === 'twin' && !P.pose.twin)){ const loc = P.g.worldToLocal(h.point.clone()), n = ENG.LEVERS;   // 🎚️ the whole column under a lamp = that lever · ✌️ each half = its button
         part = P.l.mod === 'levers' ? 'lever' + Math.max(0, Math.min(n - 1, Math.round(loc.x / (P.l.r * 0.45) + (n - 1) / 2))) : loc.x < 0 ? 'twinA' : 'twinB'; }
@@ -636,17 +641,18 @@ function pick(e){ const r = cv.getBoundingClientRect(), {T} = K; const p = new T
       if((part === 'plate' && pz.held) || ((part === 'twinA' || part === 'twinB') && pz.twin) || (part === 'drawer' && pz.out) || (part === 'maze' && pz.tilted) ) part = mainPart(P) || 'pod';
       if((part === 'torch' && pz.shone) || (part === 'goggles' && pz.gog) || (part === 'cam' && pz.heat)) part = sightPod(P, localAt(P, e.clientX, e.clientY) || P.g.worldToLocal(h.point.clone())) || 'pod';   // 🔬 a spent sight device → the key under the finger
       if(part === 'gearM' || part === 'gearB') part = 'crank';
+      if(P.zoo && /^z/.test(part) && pz.zz) part = mainPart(P) || 'pod';   // 🦓 a solved puzzle → its pin
       if(ENG.G2[P.l.mod] && /^(clamp|spring|jar|panel|catchbar)/.test(part)) part = pz.g2 ? 'knob' : P.l.mod; }   // ✋ pb-r1e: any piece of a 2-finger lock · spent → the pin   // ⚙️ any gear = the train
     return {id, part, direct}; }
   return fb; }
 const MAIN_PART = {button: 'button', switch: 'switch', slider: 'slider', dial: 'dial', safe: 'dial', knob: 'knob', bolt: 'knob'};
-function mainPart(P){ const m = P.l.mod, p = P.pose; if(P.sg) return sightMain(P); if(ENG.G2[m]) return p.g2 ? 'knob' : m; if(P.l.think && P.l.think.kind === 'map') return null; if(m === 'plate') return p.held ? 'knob' : 'plate'; if(m === 'twin') return p.twin ? 'knob' : null;
+function mainPart(P){ const m = P.l.mod, p = P.pose; if(P.sg) return sightMain(P); if(P.zoo) return p.zz ? 'knob' : null; if(ENG.G2[m]) return p.g2 ? 'knob' : m; if(P.l.think && P.l.think.kind === 'map') return null; if(m === 'plate') return p.held ? 'knob' : 'plate'; if(m === 'twin') return p.twin ? 'knob' : null;
   if(m === 'drawer') return p.out ? (P.parts.button ? 'button' : null) : 'drawer'; if(m === 'levers') return null;
   if(m === 'tilt') return p.tilted ? 'knob' : 'maze'; if(m === 'gears') return 'crank'; if(m === 'chime') return null;   // pb-r1b
   if(m === 'light'){ const n = G && ENG.next(G.M); return n && n.lock === P.l.id && n.v === 'press' ? 'button' : null; } return MAIN_PART[m]; }
 const isTwin = h => !!h && (h.part === 'twinA' || h.part === 'twinB');
 // the part a move is done on (guide hand · 💡 hint · tests)
-function partFor(P, n){ const z = P.parts, v = n.v, m = P.l.mod; if(P.sg){ const q = sightPartFor(P, n); if(q) return q; } const tq = thinkPartFor(P, n); if(tq) return tq; if(ENG.G2[m] === v) return z[m];
+function partFor(P, n){ const z = P.parts, v = n.v, m = P.l.mod; if(P.sg){ const q = sightPartFor(P, n); if(q) return q; } const tq = thinkPartFor(P, n); if(tq) return tq; if(P.zoo){ const zq = zooPartFor(P, n); if(zq) return zq; } if(ENG.G2[m] === v) return z[m];
   if(v === 'hold') return z.plate; if(v === 'twin') return z.twinA; if(v === 'knock') return z.drawer; if(v === 'lever') return z['lever' + n.k];
   if(v === 'tilt') return z.maze; if(v === 'crank') return z.crank; if(v === 'chime') return z['bar' + n.k]; if(v === 'mirror') return z['mir' + n.k];   // pb-r1b
   if(v === 'pull' || v === 'push') return m === 'drawer' ? z.drawer : z.knob; if(v === 'press') return z.button || z.knob;
@@ -703,6 +709,7 @@ function decide(p, dx, dy){   // what a finger that started on a part means
   const h = p.hit; if(h && lockActive(h.id) && W.locks[h.id].sg && W.locks[h.id].l.mod === 'uv' && !W.locks[h.id].pose.shone && (h.part === 'pod' || /^key/.test(h.part) || h.part === 'torch')) return 'sweep';   // 🟣 pb-r1d-b: ANY drag on the UV lock = sweep the torch (it jumps to the finger)
   if(!h || !lockActive(h.id) || h.part === 'cover' || h.part === 'pod') return 'orbit';
   const P = W.locks[h.id], part = h.part;
+  if(P.zoo && /^z/.test(part)) return zooDecide(P, part);   // 🦓 pb-zoo1
   if(ENG.G2[P.l.mod] && part === P.l.mod) return 'g1';   // ✋ one finger on a 2-finger lock (💻 Shift / Alt · ⚙️ one-finger moves do it; else it only wobbles)
   if(/^stud/.test(part)) return 'orbit'; if(/^tile/.test(part)) return P.pose.knocked ? 'pull' : 'orbit';   // 🧠
   if(part === 'plate' || isTwin(h)) return 'stay';   // ✊ ✌️ a finger resting on it never turns the box
@@ -722,7 +729,7 @@ function decide(p, dx, dy){   // what a finger that started on a part means
 }
 function trackAxis(P){ const a = screenOf(P.g), b = screenOf(P.g, new K.T.Vector3(1, 0, 0)), L = Math.hypot(b.x - a.x, b.y - a.y) || 1; return {x: (b.x - a.x) / L, y: (b.y - a.y) / L, px: L}; }
 function dropDrag(p){ if(p.hit && W.locks[p.hit.id]) W.locks[p.hit.id].drag = null; }
-function dragPart(p){ if(p.mode === 'stay') return; if(p.mode === 'g1'){ g2One(p); return; } if(p.mode === 'sweep'){ sightSweep(W.locks[p.hit.id], p); return; } const P = W.locks[p.hit.id], c = p.c0 || (p.c0 = screenOf(P.l.mod === 'plate' && p.hit.part === 'knob' ? P.parts.knob : p.mode === 'crank' ? P.parts.crank : P.g)), s = faceToCam(P) >= 0 ? 1 : -1;   // the centre is taken once: the box holds still under a finger
+function dragPart(p){ if(p.mode === 'stay') return; if(p.mode === 'zoo'){ zooDrag(W.locks[p.hit.id], p); return; } if(p.mode === 'g1'){ g2One(p); return; } if(p.mode === 'sweep'){ sightSweep(W.locks[p.hit.id], p); return; } const P = W.locks[p.hit.id], c = p.c0 || (p.c0 = screenOf(P.l.mod === 'plate' && p.hit.part === 'knob' ? P.parts.knob : p.mode === 'crank' ? P.parts.crank : P.g)), s = faceToCam(P) >= 0 ? 1 : -1;   // the centre is taken once: the box holds still under a finger
   if(p.mode === 'roll' || p.mode === 'crank'){ const a = Math.atan2(-(p.y - c.y), p.x - c.x); if(p.la == null){ p.la = Math.atan2(-(p.y0 - c.y), p.x0 - c.x); p.acc = 0; } let d = a - p.la; if(d > Math.PI) d -= Math.PI * 2; if(d < -Math.PI) d += Math.PI * 2; p.la = a;
     if(p.mode === 'roll'){ rollBox(d); return; } p.acc += d * s; P.drag = {crank: -P.pose.gear * Math.PI + p.acc}; return; }
   if(!P.drag){ P.drag = {}; p.a0 = Math.atan2(-(p.y0 - c.y), p.x0 - c.x); p.acc = 0; p.la = p.a0; }
@@ -732,7 +739,7 @@ function dragPart(p){ if(p.mode === 'stay') return; if(p.mode === 'g1'){ g2One(p
   else if(p.mode === 'pull'){ P.drag.out = Math.max(0, Math.min(1, -(p.y - p.y0) / 50)); }
   else if(p.mode === 'flip'){ P.drag.flip = null; }
 }
-function endDrag(p){ const P = W.locks[p.hit.id]; if(!P) return; const D = P.drag || {}; P.drag = null; let mv = null;
+function endDrag(p){ const P = W.locks[p.hit.id]; if(!P) return; if(p.mode === 'zoo'){ zooDragEnd(P, p); return; } const D = P.drag || {}; P.drag = null; let mv = null;
   if(p.mode === 'turn'){ if(p.hit.part === 'dial'){ const n = ENG.GEMS.length, a = -(D.dial || 0) / (Math.PI * 2) * n, k = ((Math.round(a) % n) + n) % n; if(k !== P.pose.gem) mv = {v: 'turn', k};
       else if(Math.abs(p.acc || 0) > 0.6) mv = {v: 'turn', k}; }
     else if(Math.abs(p.acc || 0) > 1.0) mv = {v: 'turn'}; }
@@ -748,6 +755,7 @@ function tapPart(h){ const P = W.locks[h.id]; if(!P) return;
   if(!lockActive(h.id)){ if(!P.l.open){ ENG.input(G.M, h.id, {v: 'press'}); flushEvents(); } return; }
   if(P.sg && sightTap(P, h)) return;   // 🔬 keys · torch · goggles · heat camera
   if(thinkTap(P, h)) return;   // 🧠 pb-r1e studs · tiles
+  if(P.zoo && zooTap(P, h)) return;   // 🦓 pb-zoo1
   if(ENG.G2[P.l.mod] && h.part === P.l.mod){ g2Tip(P); return; }   // ✋ a tap on a 2-finger lock = the coach
   if(h.part === 'button'){ P.pressT = 0.16; move(h.id, {v: 'press'}); }
   else if(h.part === 'switch') move(h.id, {v: 'flip'});
@@ -853,7 +861,7 @@ function burst(obj, n, sz){ const {T} = K, c = new T.Vector3(); obj.getWorldPosi
 /* ---------- 📣 engine events → parts · sounds · acts · words ---------- */
 function flushEvents(){ if(!G) return; ENG.takeEvents(G.M).forEach(onEvent); }
 function onEvent(e){
-  const P = e.lock !== undefined ? W.locks[e.lock] : null; if(P && P.sg) sightEvent(e, P);
+  const P = e.lock !== undefined ? W.locks[e.lock] : null; if(P && P.sg) sightEvent(e, P); if(P && P.zoo) zooEvent(e, P);
   if(e.type === 'step'){ syncPose(P); if(e.v !== 'chime') sfx(e.v); if(e.i < e.of) act('pet');
     if(e.v === 'tilt'){ burst(P.parts.knob || P.g, 8, 0.05); say('Plop! The marble is in 🌀', 'small'); } if(e.v === 'mirror') P.wobJ = -1;
     if(e.v === 'knock'){ P.knockT = 1; burst(P.g, 8, 0.04); say('Hollow! Something rattles inside 🤔', 'small'); }
@@ -882,13 +890,14 @@ function flourish(P){ const m = P.l.mod;
   else if(m === 'light'){ burst(P.parts.button || P.g, 12, 0.06); sfx('shine'); }
   else if(m === 'gears'){ sfx('whirr'); }
   else if(m === 'tilt'){ burst(P.g, 6, 0.04); }
-  else if(P.sg) sightFlourish(P); }
+  else if(P.sg) sightFlourish(P); else if(P.zoo) zooFlourish(P); }
 function doTipFor(id){ if(!G || G.M.over || G.M.active !== id) return; const n = ENG.next(G.M); if(!n) return;
   say(tipWord(n), 'small'); }
 function tipWord(n){ const P = W.locks[n.lock];   // pb-r1b: the words name WHICH bar / which way
   const tw = thinkTip(n); if(tw) return tw;   // 🧠 pb-r1e: a puzzle step never tells the answer before the 2nd 💡
   if(n.v === 'turn' && n.k !== undefined) return '🔄 Turn the dial to ' + ENG.GEM_ICONS[n.k] + ' at the top';
   if(P && P.sg){ const w = sightTip(P, n); if(w) return w; }
+  if(P && P.zoo){ const w = zooTip(P, n); if(w) return w; }   // 🦓
   if(n.v === 'chime') return '🎵 Tap the ' + CHIME_ICON[n.k] + ' bar (▶ hears the tune again)';
   if(n.v === 'tilt'){ const t = tiltNeed(n.lock); return '🌀 Turn the whole box so the marble rolls ' + (t ? t.arrow : '') + ' (circle the maze with a finger · 💻 Q / E)'; }
   if(n.v === 'crank'){ const j = P.l.steps.slice(0, P.l.step + 1).filter(x => x.v === 'crank').length - 1; return '⚙️ Crank till the big arrow points at the ' + ['yellow', 'purple', 'blue', 'green'][j] + ' gem'; }
@@ -931,7 +940,7 @@ function startGame(lvl){
     G.mood = startMood(); calloutSetup();
     UI.banner && UI.banner(L.guided ? '👆 Open the glowing lock — then find the next one!' : L.clock ? '⏳ ' + L.locks + ' locks before the sand runs out!' : 'Open ' + L.locks + ' locks in order 🔢', {icon: GAME_ICON});
     if(K.LOOP.on) K.resume(); else K.loop(frame);
-    window.BOX = {G, W, K, ENG, move, focusLock, doHint, pick, screenOf, layout, tiltNeed, rollBox, crankQ, sightPath, g2Key, tipWord, PICK, playTune: id => W.locks[id] && playTune(W.locks[id]), partFor: n => { const P = W.locks[n.lock]; return P ? partFor(P, n) : null; }};
+    window.BOX = {G, W, K, ENG, move, focusLock, doHint, pick, screenOf, layout, tiltNeed, rollBox, crankQ, sightPath, g2Key, tipWord, PICK, zooPlan, zoo: id => W.locks[id] && W.locks[id].zoo, playTune: id => W.locks[id] && playTune(W.locks[id]), partFor: n => { const P = W.locks[n.lock]; return P ? partFor(P, n) : null; }};
   });
 }
 // 📱 the play box changed size (rotate, toolbar) → lay out again (ls-1 rule)
@@ -1016,4 +1025,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (pb-r0+pb-r0b+pb-r1a+pb-r1b+pb-r1d+pb-r1e) END OF Boxstery.html -->
+<!-- (pb-r0+pb-r0b+pb-r1a+pb-r1b+pb-r1d+pb-r1e+pb-zoo1) END OF Boxstery.html -->
