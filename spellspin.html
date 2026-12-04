@@ -361,7 +361,7 @@ function partNeed(mode, go){ const f = PART_OF(mode); if(!f) return go();
 
 /* ================= ③ ENGINE — SpellspinEngine.html (window.SpellEngine: words, puzzle maker, rules; node-tested by spellspin.js) ================= */
 const ENG = () => window.SpellEngine;
-function wordsReady(){ const E = ENG(); if(!E) return false; if(!E.ready() && window.LC_WORDS_RAW) E.load(window.LC_WORDS_RAW); return E.ready() && E.size > 1000; }
+function wordsReady(){ const E = ENG(); if(!E) return false; if(!E.ready() && window.LC_WORDS_RAW) E.load(window.LC_WORDS_RAW, window.SPELLSPIN_WORDS);   /* 🏭 ss-r3b: kid word order first */ return E.ready() && E.size > 1000; }
 const todayKey = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
 function recentBases(){ try{ return JSON.parse(localStorage.getItem('sp_spellspin_recent:' + S.player) || '[]'); }catch(e){ return []; } }
 function rememberBase(b){ try{ const r = recentBases().filter(x => x !== b); r.unshift(b); localStorage.setItem('sp_spellspin_recent:' + S.player, JSON.stringify(r.slice(0, 400)));   /* 🌀 ss-r1b: 400 wheels, checked by letter set */ }catch(e){} }
@@ -684,7 +684,7 @@ function journeyPuzzle(L){
 }
 function newPuzzle(L, mode){
   const E = ENG(); if(mode === 'journey') return journeyPuzzle(L);
-  if(mode === 'set'){ const s = curSpell(); return s ? E.makePuzzle({letters: s.w.length, words: L.words, baseRank: L.baseRank, gridRank: L.gridRank, starInGrid: !!L.starInGrid, seed: E.hash('set|' + s.w + '|' + L.name), base: s.w, onlyBase: true}) : null; }
+  if(mode === 'set'){ const s = curSpell(); return s ? E.makePuzzle({letters: s.w.length, words: L.words, baseRank: L.baseRank, gridRank: L.gridRank, starInGrid: !!L.starInGrid, seed: E.hash('set|' + s.w + '|' + L.name), base: s.w, onlyBase: true, spell: true}) : null; }
   const seed = mode === 'daily' ? E.dailySeed(todayKey(), L.letters + ':' + L.name) : ((Date.now() >>> 0) ^ 0x5eed) >>> 0;
   return E.makePuzzle({letters: L.letters, words: L.words, baseRank: L.baseRank, gridRank: L.gridRank, starInGrid: !!L.starInGrid, seed, avoid: mode === 'daily' ? null : new Set(recentBases()),
     picBoost: L.pics != null ? 1.5 : 0});   // 🖼️ picture levels lean to wheels with words a picture can show (by level only → 🌟 Daily is the same for everyone)
@@ -732,15 +732,25 @@ function onEvent(e){
     if(!e.byHint){ UISound.play(e.word.length >= 6 ? 'success' : 'pop'); if(G.mood && G.mood.lift && e.word.length >= 5) G.mood.lift();
       if(e.word.length >= 6) say(['Wonderful!', 'What a spell!', 'Amazing!'][Math.floor(Math.random() * 3)], 'big'); else if(Math.random() < 0.25) say(['Nice!', 'Great word!', 'Yes!'][Math.floor(Math.random() * 3)], 'small'); }
   }
-  if(e.type === 'word' && e.kind === 'bonus'){ UISound.play('unlock'); fxBurst(jarSpot(), '#FFE680', 12); if(sayOn()) speak(e.word.toLowerCase(), 0.9);
+  if(e.type === 'word' && e.kind === 'bonus'){ UISound.play('unlock'); fxBurst(jarSpot(), '#FFE680', 12); if(sayOn()) speak(e.word.toLowerCase(), 0.9); bonusShow(e);
     if(e.jarFull){ const j = $('jar'); j.classList.remove('full'); void j.offsetWidth; j.classList.add('full'); fxBurst(jarSpot(), '#FFFFFF', 18); say('✨ Jar full — a free 💡!', 'good'); }
-    else say(e.star ? '⭐ The star word!' : '✨ Bonus word!', e.star ? 'big' : 'small'); }
+    else if(e.star) say('⭐ The star word!', 'big'); }   // 🌟 ss-r3b: a plain bonus word's line comes from bonusShow()
   if(e.type === 'word' && e.kind === 'bad'){ UISound.play('error'); const c = V.wheel; fxBurst({x: c.cx, y: c.cy}, '#B9B3D9', 8); if(Math.random() < 0.5) say('Not a word here', 'small'); }
   if(e.type === 'hint'){ G.pop[e.r + ',' + e.c] = 0; }
   if(e.type === 'clear'){ UISound.play('success'); G.cheerT = G.t + 0.5; setTimeout(() => { if(G && G.M.over) cheerNow(); }, 450); }
   if(e.type === 'splat'){ const [r, c] = e.k.split(',').map(Number); fxBurst(cellXY({r, c}), '#2A1F3D', 16); UISound.play('pop'); if(G.ink) G.ink.splats++; say(G.ink && G.ink.splats > 1 ? '🖤 Another splat!' : '🖤 Inkblot splatted a square — spell through it!', 'small'); }
   if(e.type === 'timeout'){ UISound.play('error'); say('Time is up!', 'good'); }
 }
+// 🌟 ss-r3b (Tell us 11-30: "a better popping feeling that the player knows lots of other words · use Avatar"): a bonus word's letters fly into the
+// ✨ jar (the 🎭 spellspin.bonus toss lands them), "You know an extra word!" + its TRUE meaning in one line (📚 Word Pool), every 5th = 🌀 Whirly loop + cheer.
+window.SS_BONUS_LOG = [];
+function bonusShow(e){ if(!G || e.byHint) return; const w = e.word, n = G.M.bonus.size, to = jarSpot(), from = {x: V.wheel.cx, y: V.wheel.cy}, G0 = G;
+  w.split('').forEach((ch, i) => G.fx.push({kind: 'fly', ch, from, to, t: -i * 0.05, d: 0.5, jar: true}));
+  const fifth = n > 0 && n % 5 === 0; window.SS_BONUS_LOG.push({w, n, fifth, t: G.t}); if(window.SS_BONUS_LOG.length > 100) window.SS_BONUS_LOG.shift();
+  if(!e.star && !e.jarFull) say(fifth ? '🌟 ' + n + ' extra words — you know SO many!' : ['✨ You know an extra word!', '✨ Extra word — not even on the board!', '✨ Wow, another real word!'][n % 3], fifth ? 'big' : 'small');
+  if(fifth){ G.whirlyT = G.t + 0.3; setTimeout(() => { if(G === G0 && !G.M.over && !(G.me.act && !G.me.act.fired)) cheerNow(); }, 900); UISound.play('success'); }
+  try{ WordPool.get(w, o => { if(G !== G0 || G.M.over || !o || !o.m) return; const m = String(o.m).replace(/\s+/g, ' ').trim(), t = m.length > 70 ? m.slice(0, 68).replace(/\s+\S*$/, '') + '…' : m;
+    setTimeout(() => { if(G === G0 && !G.M.over) say('📖 ' + w + ' — ' + t, 'small'); }, 1100); }); }catch(x){} }
 function cellXY(q){ const F = V.F; return {x: F.ox + q.c * F.step, y: F.oy + q.r * F.step}; }
 function flyLetter(q, i){ const to = cellXY(q), from = {x: V.wheel.cx, y: V.wheel.cy}; G.fx.push({kind: 'fly', ch: q.ch, from, to, t: -i * 0.06, d: 0.42}); }
 function jarSpot(){ const b = $('btn-hint').getBoundingClientRect(), r = cv.getBoundingClientRect(); return {x: b.left - r.left + b.width / 2, y: b.top - r.top}; }
@@ -855,7 +865,7 @@ function draw(t){
   // flying letters + sparkles
   const dt = 1 / 60; G.fx = G.fx.filter(p => (p.t += dt) < (p.kind === 'fly' ? p.d : 0.8));
   G.fx.forEach(p => { if(p.kind === 'fly'){ if(p.t < 0) return; const q = p.t / p.d, e = 1 - Math.pow(1 - q, 3), x = p.from.x + (p.to.x - p.from.x) * e, y = p.from.y + (p.to.y - p.from.y) * e - Math.sin(q * Math.PI) * V.F.s * 1.2;
-      SpellArt.sparkle(g, x, y, V.F.s * 0.35, 1 - q, '#FFE680'); SpellArt.tile(g, x, y, V.F.s * (0.8 + 0.2 * q), p.ch, 'on'); return; }
+      SpellArt.sparkle(g, x, y, V.F.s * 0.35, 1 - q, '#FFE680'); SpellArt.tile(g, x, y, V.F.s * (p.jar ? 0.9 - 0.55 * q : 0.8 + 0.2 * q), p.ch, 'on'); return; }
     p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; g.globalAlpha = 1 - p.t / 0.8; g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, 2.5, 0, 7); g.fill(); g.globalAlpha = 1; });
   whirlyDraw(t, gp);
   // 👆 🌱 Basic guide: before the first word, a hand slides along the letters of the shortest word
@@ -915,7 +925,7 @@ function finishGame(quiet){
       sub: cleared ? 'You found all ' + M.P.grid.words.length + ' words' + (M.starFound && !M.P.starInGrid ? ' and the ⭐ star word ' + M.P.star + '!' : M.P.starInGrid ? ' — even ' + M.P.star + ', the word with every letter!' : '!') : 'You found ' + words + ' of ' + M.P.grid.words.length + ' words — try again!',
       stars: cleared ? stars : null, steps: GAME_STEPS, misses: M.hints, first: firstClear,
       score: M.score, stats: [['📖', words + ' words'], ['✨', M.bonus.size + ' bonus'], ['🔤', 'longest ' + M.longest], ['💡', M.hints + ' hints' + (M.freeHints ? ' + ' + M.freeHints + ' ✨' : '')], ['⏱', secs + ' s']],
-      save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()}, extra: [{text: '📖 Word book', fn: () => openBook(thisGame), id: 'ss-book'}],
+      save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()}, extra: [{text: '📖 Word book', fn: () => openBook(thisGame), id: 'ss-book'}].concat(M.bonus.size ? [{text: '✨ My ' + M.bonus.size + ' extra word' + (M.bonus.size > 1 ? 's' : ''), fn: () => openBonus(thisGame), id: 'ss-bonus'}] : []),
       levels: () => backToMenu(), again: () => jn ? startGame(G.lvl, jn) : startGame(G.lvl),
       next: hasNext ? () => { hideResult(); if(jn){ startGame(journeyLevel(jn + 1).tier, jn + 1); return; } if(canPlay(G.lvl + 1)){ PICK.lvl = G.lvl + 1; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); } : null,
       nextText: jn ? (landOf(jn + 1).at === 1 ? 'On to ' + landOf(jn + 1).label + ' ▶' : 'Next stop ▶') : G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next level ▶'});
@@ -944,6 +954,8 @@ function openBook(game){
   const g = game || G; if(!g) return; DICT.game = g; const M = g.M, grid = M.P.grid.words.map(p => p.word).filter(w => M.found.has(w)), bonus = [...M.bonus];
   WordPool.book([{title: 'IN THE PUZZLE', words: grid}, {title: '✨ BONUS WORDS', words: bonus, bonus: true}], Object.assign(dictOpts('book'), {onOpen: null, onClose: null}));
 }
+// ✨ ss-r3b: the result card's "My extra words" — only the bonus words this round
+function openBonus(game){ const g = game || G; if(!g) return; DICT.game = g; WordPool.book([{title: '✨ YOUR EXTRA WORDS', words: [...g.M.bonus], bonus: true}], Object.assign(dictOpts('book'), {onOpen: null, onClose: null})); }
 // 🌱 once a player: after the first word lands, tell them a tile can be tapped
 function dictTip(){ if(!G || G.M.found.size !== 1) return; const k = 'sp_spellspin_dicttip:' + S.player; try{ if(localStorage.getItem(k)) return; localStorage.setItem(k, '1'); }catch(e){}
   setTimeout(() => { if(G && !G.M.over) say('📖 Tap a word to see what it means!', 'small'); }, 1400); }
@@ -996,6 +1008,7 @@ function boot(){
 if(document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();   // after SpellspinEngine + SpellspinArt (plain includes below) have run
 </script>
 <script src="inc/SpellspinEngine.js"></script>
+<script src="inc/SpellspinWords.js"></script>   <!-- 🏭 ss-r3b: the kid word order (WordMaker makers/spellspin.py) — SpellEngine.load(raw, SPELLSPIN_WORDS) -->
 <script src="inc/SpellspinArt.js"></script>
 <script src="inc/SpellspinParts.js"></script>
 <script src="inc/IsoKit.js"></script>
@@ -1008,4 +1021,4 @@ if(document.readyState === 'loading') addEventListener('DOMContentLoaded', boot)
 <script src="inc/IsoLook_coral.js"></script>   <!-- 🌸 ss-r2: the islet's kits (IsoKit · IsoProps · 6 IsoLook) — online they come lazily (isleKits), offline + tests inline -->
 </body>
 </html>
-<!-- (ss-r0+ss-r1+ss-r1b+ss-r2+wp-1+ss-r3a) END OF Spellspin.html -->
+<!-- (ss-r0+ss-r1+ss-r1b+ss-r2+wp-1+ss-r3a+ss-r3b) END OF Spellspin.html -->
