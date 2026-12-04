@@ -578,15 +578,19 @@ const spotAt = (x, y, k) => { let best = -1, bd = 1e9; V.spots.forEach((p, i) =>
 function stageXY(e){ const r = cv.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; }
 cv.addEventListener('pointerdown', e => { if(!G || G.M.over || G.paused) return; const p = stageXY(e), i = spotAt(p.x, p.y); if(i < 0){ if(!clueTap(p)) wordTap(p); return; }
   swipeId = e.pointerId; try{ cv.setPointerCapture(e.pointerId); }catch(x){}
-  if(tapOn() && G.sel.length){ if(i === G.sel[G.sel.length - 1]){ G.sel.pop(); gest = 'undo'; UISound.play('tap'); } else { gest = 'add'; if(!G.sel.includes(i)){ G.sel.push(i); letterNoise(G.sel.length - 1, i); } } }
+  G.swMoved = false;
+  if(tapOn() && G.sel.length){ const at = G.sel.indexOf(i);
+    if(at === G.sel.length - 1){ G.sel.pop(); gest = 'undo'; UISound.play('tap'); }
+    else if(at >= 0){ G.sel.length = at + 1; gest = 'add'; UISound.play('tap'); }   // 🐞 ss-r3a: tap an earlier letter = go back to it (was: nothing happened → "stuck")
+    else { gest = 'add'; G.sel.push(i); letterNoise(G.sel.length - 1, i); } }
   else { gest = 'fresh'; G.sel = [i]; letterNoise(0, i); }
   G.finger = p; markCast(); e.preventDefault(); });
 cv.addEventListener('pointermove', e => { if(swipeId !== e.pointerId || !G || gest === 'undo') return; const p = stageXY(e); G.finger = p; const i = spotAt(p.x, p.y, 0.5); if(i < 0) return;
   if(G.sel.length > 1 && i === G.sel[G.sel.length - 2]){ G.sel.pop(); markCast(); return; }
-  if(!G.sel.includes(i)){ G.sel.push(i); letterNoise(G.sel.length - 1, i); markCast(); } });
-['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, e => { if(swipeId !== e.pointerId) return; swipeId = null; const g0 = gest; gest = null; if(!G) return; G.finger = null;
-  if(t === 'pointercancel'){ if(!tapOn()) G.sel = []; markCast(); return; }
-  if(g0 === 'fresh' && (G.sel.length > 1 || !tapOn())) releaseSwipe(false);   // a swipe casts on lift · one tapped letter waits for the next tap (tap mode)
+  if(!G.sel.includes(i)){ G.sel.push(i); G.swMoved = true; letterNoise(G.sel.length - 1, i); markCast(); } });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => cv.addEventListener(t, e => { if(swipeId !== e.pointerId) return; swipeId = null; const g0 = gest; gest = null; if(!G) return; G.finger = null;
+  if(t !== 'pointerup'){ if(!tapOn()) G.sel = []; markCast(); return; }   // a lost finger (system gesture / capture lost) never leaves a swipe hanging
+  if((g0 === 'fresh' && (G.sel.length > 1 || !tapOn())) || (g0 === 'add' && G.swMoved && G.sel.length >= 3)) releaseSwipe(false);   // a swipe casts on lift (🐞 ss-r3a: also a swipe that goes on from tapped letters) · one tapped letter waits for the next tap
   markCast(); }));
 function markCast(){ if(!G) return; $('btn-cast').classList.toggle('dim', G.sel.length < 3); $('btn-undo').classList.toggle('off', !G.sel.length); }
 function castTapped(){ if(!G || G.M.over || G.paused) return; if(G.sel.length < 3){ UISound.play('error'); say('3 letters or more!', 'small'); return; } releaseSwipe(false); markCast(); }
@@ -642,7 +646,7 @@ function castWord(word){
   if(!G || G.M.over) return; const r = ENG().check(G.M, word);
   const kind = r.kind === 'grid' ? (word.length >= 6 ? 'bigcast' : 'cast') : r.kind === 'bonus' ? 'bonus' : 'fizzle';
   flushCast(); flushBloom();   // a cast (or a 🌸 bloom) still in the air lands first
-  if(r.kind === 'grid') isleGet(G.M.found.size + 1);   // 🌸 ss-r2: bake the next islet NOW (during the wind-up), so the bloom never stutters
+  // 🐢 ss-r3a: no islet bake here any more (it stalled the cast on phones) — isleWarm() bakes every state in quiet moments
   const go = () => { window.SCB_LOG.push({kind, t: G.t, word}); if(window.SCB_LOG.length > 300) window.SCB_LOG.shift(); landWord(word, kind, r); };
   if(!SCB_HAS || !Acting.act(SCB_ACTS[kind])){ go(); return; }
   const prev = G.me.act && G.me.act.run.last, run = Acting.play(G.me.who, SCB_ACTS[kind], {t0: G.t, from: prev || undefined, speed: G.L.guided ? 1.1 : 1, onContact: () => { G.me.act && (G.me.act.fired = true); go(); }});
@@ -755,7 +759,16 @@ function hud(){
 const ISLE_DPR = () => Math.min(2, window.devicePixelRatio || 1);
 window.SS_ISLE_LOG = [];
 function isleInit(){ const R = roundLand(G.L, G.lvl), G0 = G; G.land = R.land; G.sky = R.sky; G.isl = {cur: null, c: 0, anim: [], chain: Promise.resolve(), log: []};
-  isleLook(R.land).then(ok => { if(G !== G0 || !ok) return; isleGet(0).then(b => { if(G === G0 && b && !G.isl.cur && G.isl.c === 0) G.isl.cur = b; }); }); }
+  isleLook(R.land).then(ok => { if(G !== G0 || !ok) return; isleGet(0).then(b => { if(G === G0 && b && !G.isl.cur && G.isl.c === 0) G.isl.cur = b; isleWarm(G0); }); }); }
+// 🐢 ss-r3a: bake the round's islet states one by one while the finger is up and no act is playing (next word first), so a found word never waits on a bake
+function isleWarm(G0){ if(!window.SpellArt || !SpellArt.isleState) return; const n = G0.M.P.grid.words.length, seen = new Set(), todo = [];
+  for(let c = 1; c <= n; c++){ const k = SpellArt.isleState(G0.land, c, n).key; if(!seen.has(k)){ seen.add(k); todo.push(c); } }
+  G0.isl.warm = todo; const quiet = () => swipeId == null && !(G0.me.act && !G0.me.act.fired) && !(G0.isl.anim && G0.isl.anim.length);
+  const step = () => { if(G !== G0 || G0.M.over || !G0.isl.warm.length) return; if(!quiet() || G0.paused){ setTimeout(step, 250); return; }
+    const f = G0.M.found.size; G0.isl.warm.sort((a, b) => (a <= f) - (b <= f) || a - b); const c = G0.isl.warm.shift();
+    if(c <= f){ setTimeout(step, 0); return; }
+    isleGet(c).then(() => setTimeout(step, 180), () => setTimeout(step, 180)); };
+  setTimeout(step, 600); }
 function isleGet(c){ if(!G || !G.isl || !window.SpellArt || !SpellArt.isleNeeds || !SpellArt.isleNeeds() || !SS_ISLE.looks[G.land]) return Promise.resolve(null);
   const land = G.land, n = G.M.P.grid.words.length, st = SpellArt.isleState(land, c, n); return SS_ISLE.looks[land].then(ok => ok ? SpellArt.isleBake(land, st, ISLE_DPR()) : null); }
 // go to the islet of c words found (in order: a fast player's two words play two small shows)
@@ -784,7 +797,7 @@ function drawIslet(t){
     A.parts.forEach(q => { const p = (G.t - q.t0) / q.d; if(p >= 1) return;
       if(q.kind === 'wave'){ const C = f.pt(b.geo.C), r = Math.max(0, p) * f.q * 420; g.save(); g.beginPath(); g.rect(f.ox - 4, f.oy - 4, SpellArt.ISLE_BOX[0] * f.q + 8, SpellArt.ISLE_BOX[1] * f.q + 8); g.arc(C.x, C.y, r, 0, Math.PI * 2, true); g.clip('evenodd'); SpellArt.isleDraw(g, A.before, fa); g.restore();
         g.save(); g.strokeStyle = 'rgba(160,255,150,' + (0.7 * (1 - p)).toFixed(3) + ')'; g.lineWidth = 6 * f.q; g.beginPath(); g.ellipse(C.x, C.y, r, r * 0.5, 0, 0, Math.PI * 2); g.stroke(); g.restore(); return; }
-      if(q.kind === 'pop'){ const sp = SpellArt.isleSprite(q.it, view); if(!sp) return;
+      if(q.kind === 'pop'){ const sp = q.sp && q.spW === view.zoom ? q.sp : (q.spW = view.zoom, q.sp = SpellArt.isleSprite(q.it, view)); if(!sp) return;   // 🐢 ss-r3a: one sprite per pop, not one a frame
         g.save(); g.beginPath(); g.rect(sp.x - 3, sp.y - 3, sp.w + 6, sp.h + 6); g.clip(); SpellArt.isleDraw(g, A.before, fa); g.restore();   // what stood there before
         if(p > 0){ const sc = p < 0.6 ? p / 0.6 * 1.15 : 1.15 - (p - 0.6) / 0.4 * 0.15; g.save(); g.translate(sp.gx.x, sp.gx.y); g.scale(sc, sc); g.translate(-sp.gx.x, -sp.gx.y); g.drawImage(sp.c, sp.x, sp.y, sp.w, sp.h); g.restore();
           try{ Props.morphFx(g, view, q.it, Math.min(0.999, p), {flash: false, color: q.lamp ? '#FFE680' : '#9BF59B'}); }catch(e){} }
@@ -995,4 +1008,4 @@ if(document.readyState === 'loading') addEventListener('DOMContentLoaded', boot)
 <script src="inc/IsoLook_coral.js"></script>   <!-- 🌸 ss-r2: the islet's kits (IsoKit · IsoProps · 6 IsoLook) — online they come lazily (isleKits), offline + tests inline -->
 </body>
 </html>
-<!-- (ss-r0+ss-r1+ss-r1b+ss-r2+wp-1) END OF Spellspin.html -->
+<!-- (ss-r0+ss-r1+ss-r1b+ss-r2+wp-1+ss-r3a) END OF Spellspin.html -->
