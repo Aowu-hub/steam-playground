@@ -1,6 +1,6 @@
 <!-- 🎯 Flingdom (fl-c2, 🎯 Flingdom chat, 2026-12-04) — the kingdom's games day: 🏅 Flingfield (🗡️ javelin live · ⚫ 🔨 🥏 🏅 🔜) · 🏹 Flingbow 🔜. Made from the 🧩 GameStarter by 🧱 new_game.py.
      Plan: Drive "Flingdom — fl-c2 javelin plan.md" + "Flingdom — core plan.md". Files: this page (cover · ONE setup · play shell · result) · FlingdomEngine.html (pure rules, node-tested) ·
-     FlingdomField.html (🏟️ 3D stadium + the javelin turn) · Cover_flingdom.html · kits ThreeKit · ThreeChibi · ThrowKit · ThrowKit3D · GaugeKitSkins · GaugeKit · JavSkins. Tests: Test Harness/flingdom/.
+     FlingdomField.html (🏟️ 3D stadium + the turn) · FlingdomCircle.html (⚫ 🔨 🥏 circle, fl-c3a) · Cover_flingdom.html · kits ThreeKit · ThreeChibi · ThrowKit · ThrowKit3D · GaugeKitSkins · GaugeKit · JavSkins. Tests: Test Harness/flingdom/.
      fl-j2 (2026-12-04): 🗡️ every human seat has a javelin chip on the setup page → sheet (⭐ Themed · 🖌️ Mix my own · locked ones show how to get them) · saved per player on this device ·
      🤖 bots bring a random themed javelin (never a human's) · new javelins unlock by Flingdom feats (Collection line `javskin`) → "🗡️ New javelin!" on the result card. -->
 <!DOCTYPE html>
@@ -205,6 +205,7 @@
 <script src="inc/GaugeKit.js"></script>
 <script src="inc/FlingdomEngine.js"></script>
 <script src="inc/JavSkins.js"></script>
+<script src="inc/FlingdomCircle.js"></script>
 <script src="inc/FlingdomField.js"></script>
 </head>
 <body ontouchstart="">
@@ -269,17 +270,23 @@ let G = null, lockHandle = null, FIELD = null, LINEUP = null;
 
 /* ================= ② LEVELS + THROWS + MODES ================= */
 // 6 levels (🌱 guided: the aim snaps to the best angle, no wind, no fouls · 💀 no help, 1 foul is a foul, ×3)
-const LEVELS = ENG.LEVELS.map((k, i) => ({k, name: ['Basic', 'Junior', 'Intermediate', 'Hard', 'Extreme', 'Hardcore'][i], emoji: ['🌱', '🐣', '🔦', '⚡', '🌋', '💀'][i], goal: ENG.GOAL[k],
+const LEVELS = ENG.LEVELS.map((k, i) => ({k, name: ['Basic', 'Junior', 'Intermediate', 'Hard', 'Extreme', 'Hardcore'][i], emoji: ['🌱', '🐣', '🔦', '⚡', '🌋', '💀'][i], goal: ENG.GOAL[k],   // goal = 🗡️ m · goalFor(mode) per event (fl-c3a)
   guided: k === 'basic', hardcore: k === 'hardcore', mult: k === 'hardcore' ? 3 : 1,
   blurb: {basic: 'No wind · the arc shows the way', beginner: 'Light wind · fouls shown, not counted', intermediate: 'Wind + half an arc · real fouls',
     hard: 'Gusts · just the angle', extreme: 'Turning wind · no arc', hardcore: 'No help at all · points ×3'}[k]}));
 // 🗺️ throws a round → points × size (core plan §12) · the size goes in the board Theme ("🗡️ Javelin · 5 throws")
-const MAP_SIZES = ENG.SIZES.map(z => ({k: String(z.n), n: z.n, mult: z.mult, icon: {3: '🗡️', 5: '🗡️🗡️', 6: '🏅'}[z.n], name: z.n + ' throws', sub: 'best counts · ×' + z.mult}));
-function levelFor(i, sizeKey){ const L = Object.assign({}, LEVELS[i]), M = MAP_SIZES.find(m => m.k === sizeKey) || MAP_SIZES[0]; L.size = M.n; L.sizeMult = M.mult; L.theme = ENG.theme(M.n); return L; }
+// fl-c3a: ⚫ 🔨 🥏 = the same 3 · 5 · 6 throws · 🏅 Fling Four = 1 · 2 · 3 throws EACH event (core §12)
+const FOUR = mode => mode === 'four', EVM = mode => ENG.ev(FOUR(mode) ? 'javelin' : mode);
+const sizesFor = mode => FOUR(mode) ? ENG.FOUR.sizes.map(z => ({k: 'f' + z.n, n: z.n, mult: z.mult, icon: '🏅'.repeat(z.n), name: z.n + ' each', sub: '4 events · ×' + z.mult}))
+  : ENG.SIZES.map(z => ({k: String(z.n), n: z.n, mult: z.mult, icon: EVM(mode).D.icon.repeat({3: 1, 5: 2, 6: 3}[z.n]), name: z.n + ' throws', sub: 'best counts · ×' + z.mult}));
+let MAP_SIZES = sizesFor('javelin');
+const goalFor = (mode, k) => FOUR(mode) ? ENG.FOUR.goal[k] : EVM(mode).GOAL[k], unitOf = mode => FOUR(mode) ? ' pts' : ' m';
+function levelFor(i, sizeKey){ const L = Object.assign({}, LEVELS[i]), M = MAP_SIZES.find(m => m.k === sizeKey) || MAP_SIZES[0]; L.size = M.n; L.sizeMult = M.mult; L.mode = PICK.mode;
+  L.goal = goalFor(PICK.mode, L.k); L.unit = unitOf(PICK.mode); L.theme = FOUR(PICK.mode) ? ENG.fourTheme(M.n) : EVM(PICK.mode).theme(M.n); L.icon = FOUR(PICK.mode) ? '🏅' : EVM(PICK.mode).D.icon; return L; }
 // 🗂️ modes in groups (core plan §11) — pick 24: the coming events are 🔜 cards
 const MODE_GROUPS = [{k: 'field', icon: '🏅', en: 'Flingfield', th: 'ลานขว้าง', c: '#3FA34D'}, {k: 'bow', icon: '🏹', en: 'Flingbow', th: 'ลานธนู', c: '#7B5FE0'}];
 const MODES = ENG.MODES.map(m => Object.assign({}, m, {soon: !m.live}));
-window.MODE_TYPE = {javelin: 'A track-and-field game'};
+window.MODE_TYPE = {javelin: 'A track-and-field game', shot: 'A track-and-field game', hammer: 'A track-and-field game', discus: 'A track-and-field game', four: 'A track-and-field game'};
 const PART_OF = mode => null;   // 🌱 born split: the next zones (Flingbow …) are born as parts
 const HANDS = [{k: 'right', icon: '✋', name: 'Right hand'}, {k: 'left', icon: '🤚', name: 'Left hand'}];
 
@@ -309,10 +316,11 @@ function renderPlayers(){
 function choosePlayer(name){
   UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true}));
   const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
-  PICK.size = MAP_SIZES.some(m => m.k === ls.get('size')) ? ls.get('size') : '3';
+  const lm = MODES.find(m => m.k === (MODE_LINK || ls.get('mode')) && !m.soon); PICK.mode = lm ? lm.k : 'javelin'; MAP_SIZES = sizesFor(PICK.mode);
+  PICK.size = MAP_SIZES.some(m => m.k === ls.get('size:' + PICK.mode)) ? ls.get('size:' + PICK.mode) : MAP_SIZES[0].k;
   PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.bots = Math.max(0, Math.min(3, Number(ls.get('bots')) || 0)); PICK.hand = ls.get('hand') === 'left' ? 'left' : 'right';
   LINEUP = null; $('who-name').textContent = name; renderSetup(); showScreen('menu');
-  if(MODE_LINK === 'javelin') startSetup(); else openCover();
+  if(MODES.some(m => m.k === MODE_LINK && !m.soon)) startSetup(); else openCover();
   if(UI.guideOnce) UI.guideOnce(GAME_ID, [{icon: GAME_ICON, title: GAME_NAME, text: GAME_GOAL}], {btn: '.gf-cover:not(.gf-hide) .gf-help'});
 }
 function changePlayer(){ renderPlayers(); showScreen('player'); }
@@ -330,18 +338,19 @@ const humans = () => { const l = (LINEUP && LINEUP.length ? LINEUP.map(s => s.na
 function renderSetup(){
   // 🎮 1. modes
   UI.modeGroups($('mode-box'), MODE_GROUPS, MODES.map(m => Object.assign({}, m, {on: m.k === PICK.mode})), {onPick: k => { const m = MODES.find(x => x.k === k);
-    if(!m || m.soon){ UISound.play('error'); UI.toast('🔜 ' + (m ? m.icon + ' ' + m.name : 'This one') + ' is coming soon — 🗡️ Javelin is open now!'); return 'stop'; } PICK.mode = k; renderSetup(); return false; }});
+    if(!m || m.soon){ UISound.play('error'); UI.toast('🔜 ' + (m ? m.icon + ' ' + m.name : 'This one') + ' is coming soon — the 🏅 Flingfield throws are open now!'); return 'stop'; }
+    PICK.mode = k; ls.set('mode', k); MAP_SIZES = sizesFor(k); if(!MAP_SIZES.some(z => z.k === PICK.size)) PICK.size = MAP_SIZES.some(z => z.k === ls.get('size:' + k)) ? ls.get('size:' + k) : MAP_SIZES[0].k; renderSetup(); return false; }});
   // 🗺️ 2. throws
   const mb = $('map-list'); mb.innerHTML = '';
   MAP_SIZES.forEach(m => { const b = document.createElement('button'); b.className = 'pick card map'; b.dataset.k = m.k; b.setAttribute('data-sound', 'pop');
     b.innerHTML = '<div class="big">' + m.icon + '</div><div class="nm">' + m.name + '</div><div class="sub">' + m.sub + '</div>';
-    b.onclick = () => { PICK.size = m.k; ls.set('size', m.k); markPicks(); }; mb.appendChild(b); });
+    b.onclick = () => { PICK.size = m.k; ls.set('size:' + PICK.mode, m.k); markPicks(); }; mb.appendChild(b); });
   // 🎚️ 3. levels
   const lb = $('level-list'); lb.innerHTML = ''; const pr = progressOf(S.player);
   LEVELS.forEach((L, i) => { const open = canPlay(i), done = (pr.unlocked || 0) > i, b = document.createElement('button');
     b.className = 'pick card lvl' + (open ? '' : ' locked') + (L.hardcore ? ' hardcore' : ''); b.dataset.i = i; b.setAttribute('data-sound', open ? 'pop' : 'none');
     b.innerHTML = '<span class="num">' + (i + 1) + '</span>' + (done ? '<span class="badge">🏅</span>' : open ? '' : '<span class="badge">🔒</span>') +
-      '<div class="big">' + L.emoji + '</div><div class="nm">' + L.name + '</div><div class="goal">🎯 Goal ' + L.goal + ' m</div><div class="sub">' + (L.hardcore && !open ? 'Beat Extreme to open 💀' : L.blurb) + '</div>';
+      '<div class="big">' + L.emoji + '</div><div class="nm">' + L.name + '</div><div class="goal">🎯 Goal ' + goalFor(PICK.mode, L.k) + unitOf(PICK.mode) + '</div><div class="sub">' + (L.hardcore && !open ? 'Beat Extreme to open 💀' : L.blurb) + '</div>';
     b.onclick = () => { if(!open){ UISound.play('error'); UI.toast(i === 5 ? 'Beat Extreme to open 💀 Hardcore!' : 'Reach the goal on the level before to unlock it 🔓'); return; } PICK.lvl = i; ls.set('lvl', i); renderSetup(); };
     lb.appendChild(b); });
   // 👥 4. players: who is here comes from the cover lineup · 🤖 bots fill seats only when asked (pick 25)
@@ -365,7 +374,7 @@ function markPicks(){
   document.querySelectorAll('#players-box .bot-pick').forEach(b => gfPick(b, Number(b.dataset.k) === PICK.bots));
   document.querySelectorAll('#opt-list .hand-pick').forEach(b => gfPick(b, b.dataset.k === PICK.hand));
   const L = levelFor(PICK.lvl, PICK.size), M = MODES.find(m => m.k === PICK.mode);
-  $('btn-start').textContent = '▶ Start · ' + M.icon + ' ' + M.name + ' · ' + L.size + ' throws · ' + L.emoji + ' ' + L.name;
+  $('btn-start').textContent = '▶ Start · ' + M.icon + ' ' + M.name + ' · ' + L.size + (FOUR(PICK.mode) ? ' each' : ' throws') + ' · ' + L.emoji + ' ' + L.name;
 }
 /* ---------- 🗡️ fl-j2 javelins: owned = Classic + Mix + the Collection ways · the pick lives on this device (JavSkins.load / save) ---------- */
 const JV = window.JavSkins;
@@ -424,24 +433,27 @@ function startGame(lvl){
   const L = levelFor(lvl, PICK.size), hs = humans(), my = (G && G.run || 0) + 1;
   const kidJav = hs.map(n => javPick(n)), avoid = kidJav.map(p => p.id), botJav = [];   // 🤖 random themed javelins, never a human's, never two the same
   const players = hs.map((n, i) => ({name: n, em: i ? '🧒' : '🧒', bot: false, look: myAvatar(n), hand: i === 0 ? PICK.hand : 'right', jav: kidJav[i],
-    record: bestMetres(n, lvl)})).concat(ENG.BOTS.slice(0, PICK.bots).map((b, i) => { const id = JV ? JV.bot(11 + i * 101 + my * 7 + lvl * 3, avoid.concat(botJav)) : 'classic'; botJav.push(id);
+    records: bestAll(n, lvl)})).concat(ENG.BOTS.slice(0, PICK.bots).map((b, i) => { const id = JV ? JV.bot(11 + i * 101 + my * 7 + lvl * 3, avoid.concat(botJav)) : 'classic'; botJav.push(id);
       return {name: b.name, em: b.em, bot: true, look: b.look, seed: 11 + i * 101, jav: {id}}; }));
   G = {run: my, lvl, L, mode: PICK.mode, players, pz: {}, paused: false, over: false, t0: performance.now(), mood: null};
-  BAR.level(L.emoji + ' ' + L.name + ' · 🎯 ' + L.goal + ' m', L.hardcore ? 'hc' : ''); BAR.score(0); BAR.count('throw', '🗡️', '1/' + L.size, 'Throw'); standings();
+  BAR.level(L.emoji + ' ' + L.name + ' · 🎯 ' + L.goal + L.unit, L.hardcore ? 'hc' : ''); BAR.score(0); BAR.count('throw', L.icon, '1/' + L.size, 'Throw'); standings();
   showScreen('play'); BAR.fit();
   needField(F => { if(!G || G.run !== my) return; F.fit(); G.mood = startMood(); calloutSetup();
-    UI.banner && UI.banner(L.guided ? '👆 Drag to aim — the green line shows the best angle!' : '🗡️ Beat ' + L.goal + ' m!', {icon: GAME_ICON});
-    F.meet({players, size: L.size, level: L.k, on: (type, d) => onField(type, d, my)}).then(ps => { if(!G || G.run !== my || !ps) return; G.over = true; G.result = ps; setTimeout(() => finishGame(), 400); }); });
+    UI.banner && UI.banner(L.guided ? '👆 Drag to aim — the green line shows the best angle!' : L.icon + ' Beat ' + L.goal + L.unit + '!', {icon: GAME_ICON});
+    F.meet({players, size: L.size, level: L.k, event: L.mode, on: (type, d) => onField(type, d, my)}).then(ps => { if(!G || G.run !== my || !ps) return; G.over = true; G.result = ps; setTimeout(() => finishGame(), 400); }); });
 }
 function onField(type, d, my){ if(!G || G.run !== my) return;
-  if(type === 'turn'){ G.now = d.p; BAR.count('throw', '🗡️', (d.n + 1) + '/' + G.L.size, 'Throw'); standings(); }
-  if(type === 'land'){ standings(); const mine = G.players.length && FIELD.players.find(p => !p.bot && p.name === S.player); if(mine) BAR.score(ENG.score(ENG.bestOf(mine), G.L.sizeMult, G.L.k));
-    if(!d.p.bot){ if(d.t.shownFoul) say(d.t.foul ? '🚩 Foul!' : 'Almost! Keep behind the arc', 'good'); else if(d.t.m >= G.L.goal) say('🎯 Goal reached!', 'big'); else if(d.t.gs.every(g => g === 'P')) say('⭐ Perfect form!', 'big'); }
-    if(G.mood && G.mood.tension){ const b = mine ? ENG.bestOf(mine) : 0; G.mood.tension(Math.min(1, b / G.L.goal)); } }
+  if(type === 'event'){ const D = ENG.EVENTS[d.k]; say('🏅 Event ' + (d.i + 1) + ' of 4: ' + D.icon + ' ' + D.name, 'big'); }
+  if(type === 'turn'){ G.now = d.p; BAR.count('throw', ENG.EVENTS[d.k || 'javelin'].icon, (d.n + 1) + '/' + G.L.size, 'Throw'); standings(); }
+  if(type === 'land'){ standings(); const mine = G.players.length && FIELD.players.find(p => !p.bot && p.name === S.player), eg = ENG.ev(d.k || 'javelin').GOAL[G.L.k];
+    if(mine) BAR.score(FOUR(G.mode) ? ENG.fourScore(ENG.fourTotal(mine).total, G.L.sizeMult, G.L.k) : ENG.ev(d.k).score(ENG.bestOf(mine), G.L.sizeMult, G.L.k));
+    if(!d.p.bot){ if(d.t.shownFoul) say(d.t.foul ? '🚩 Foul!' : d.k === 'javelin' ? 'Almost! Keep behind the arc' : 'Almost! Stay inside the circle', 'good'); else if(d.t.m >= eg) say('🎯 Goal reached!', 'big'); else if(d.t.gs.every(g => g === 'P')) say('⭐ Perfect form!', 'big'); }
+    if(G.mood && G.mood.tension){ const b = mine ? (FOUR(G.mode) ? ENG.fourTotal(mine).total : ENG.bestOf(mine)) : 0; G.mood.tension(Math.min(1, b / G.L.goal)); } }
   if(type === 'record' && G.mood && G.mood.lift) G.mood.lift();
 }
-function standings(){ const ps = FIELD && FIELD.players.length ? FIELD.players : (G ? G.players.map(p => Object.assign({throws: []}, p)) : []), lead = ENG.rank(ps)[0];
-  try { BAR.players(ps.map((p, i) => ({k: 'p' + i, name: p.name + (ps.length > 1 && p === lead && ENG.bestOf(p) > 0 ? ' 👑' : ''), av: p.em, score: ENG.bestOf(p) ? ENG.bestOf(p).toFixed(1) + ' m' : '–', on: G && G.now && G.now.name === p.name, bot: !!p.bot}))); } catch(e){} }
+function standings(){ const ps = FIELD && FIELD.players.length ? FIELD.players : (G ? G.players.map(p => Object.assign({throws: []}, p)) : []), f4 = G && FOUR(G.mode), lead = f4 ? ENG.fourRank(ps)[0] : ENG.rank(ps)[0];
+  const val = p => f4 ? ENG.fourTotal(p).total : ENG.bestOf(p), txt = p => !val(p) ? '–' : f4 ? val(p) + ' pts' : val(p).toFixed(1) + ' m';
+  try { BAR.players(ps.map((p, i) => ({k: 'p' + i, name: p.name + (ps.length > 1 && p === lead && val(p) > 0 ? ' 👑' : ''), av: p.em, score: txt(p), on: G && G.now && G.now.name === p.name, bot: !!p.bot}))); } catch(e){} }
 function say(text, rank){ try{ if(UI.callout) UI.callout(text, {who: 'me', rank: rank || 'small'}); }catch(e){} }
 // 🎵 mood: tension = how close your best is to the goal; lift on a record; stop on the result card / leaving
 function startMood(){ try{ if(!(window.UISound && UISound.mood)) return null; const known = UISound.MOODS && Object.prototype.hasOwnProperty.call(UISound.MOODS, GAME_ID);
@@ -467,22 +479,29 @@ function finishGame(quiet){
   stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){}
   if(!meP){ if(!quiet) backToMenu(); return; }
   // 💾 every human on this device saves their own meet
-  const rank0 = ENG.rank(ps)[0];
-  ps.filter(p => !p.bot && p.throws.length).forEach(p => { const best = ENG.bestOf(p), bt = p.throws.filter(t => !t.foul).sort((a, b) => b.m - a.m)[0], form = bt ? bt.form : 0, st = ENG.stars(best, form, L.k), cleared = st >= 2;
-    const fe = Object.assign(ENG.feats(p), {stars3: st === 3 ? 1 : 0, win4: ps.length >= 4 && p === rank0 && best > 0 ? 1 : 0});   // 🗡️ fl-j2 javelin unlock feats
+  const f4 = FOUR(G.mode), EM = f4 ? null : ENG.ev(G.mode), rank0 = f4 ? ENG.fourRank(ps)[0] : EM.rank(ps)[0];
+  ps.filter(p => !p.bot && p.throws.length).forEach(p => { let best, form, st, score, fe, bt = null;
+    if(f4){ const T = ENG.fourTotal(p), bts = ENG.FOUR.order.map(k => (p.events[k] || []).filter(t => !t.foul).sort((a, b) => b.m - a.m)[0]).filter(Boolean);
+      best = T.total; form = bts.length ? Math.round(bts.reduce((s2, t) => s2 + t.form, 0) / 4) : 0; st = ENG.fourStars(best, form, L.k); score = ENG.fourScore(best, L.sizeMult, L.k); bt = {per: T.per};
+      fe = {fourBest: best, games: 1, perfects: 0}; ENG.FOUR.order.forEach(k => { const f = ENG.ev(k).feats({throws: p.events[k] || []}); for(const x in f) if(x !== 'games') fe[x] = x === 'perfects' ? fe.perfects + f[x] : f[x]; }); }
+    else { best = EM.bestOf(p); bt = p.throws.filter(t => !t.foul).sort((a, b) => b.m - a.m)[0]; form = bt ? bt.form : 0; st = EM.stars(best, form, L.k); score = EM.score(best, L.sizeMult, L.k); fe = EM.feats(p); }
+    const cleared = st >= 2; Object.assign(fe, {stars3: st === 3 ? 1 : 0, win4: ps.length >= 4 && p === rank0 && best > 0 ? 1 : 0});   // 🗡️ fl-j2 unlock feats (any event)
     if(p === meP){ thisGame.my = {best, form, st, cleared, bt}; thisGame.firstClear = cleared && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl; }
-    saveWin(p.name, G.lvl, {timeSec: secs, stars: st, score: ENG.score(best, L.sizeMult, L.k), theme: L.theme, cleared, stats: fe}); });
+    saveWin(p.name, G.lvl, {timeSec: secs, stars: st, score, theme: L.theme, cleared, stats: fe}, 0, p.events); });
   if(quiet || !thisGame.my) return;
-  const R = thisGame.my, order = ENG.rank(ps), hasNext = R.cleared && G.lvl < LEVELS.length - 1, perfects = ENG.feats(meP).perfects, fouls = meP.throws.filter(t => t.shownFoul).length;
+  const R = thisGame.my, order = f4 ? ENG.fourRank(ps) : EM.rank(ps), hasNext = R.cleared && G.lvl < LEVELS.length - 1, allT = f4 ? [].concat(...Object.values(meP.events || {})) : meP.throws;
+  const perfects = allT.reduce((c, t) => c + (t.gs || []).filter(x => x === 'P').length, 0), fouls = allT.filter(t => t.shownFoul).length, val = p => f4 ? ENG.fourTotal(p).total : ENG.bestOf(p);
+  const bestTxt = f4 ? R.best + ' pts' : R.best.toFixed(2) + ' m', medal = f4 ? ENG.fourMedal(R.best) : null;
   setTimeout(() => {
     if(G !== thisGame) return;
-    GF.result({wrap: $('result'), card: $('result-card'), win: R.cleared, icon: R.cleared ? '🏆' : '🗡️',
-      title: R.cleared ? (R.st === 3 ? 'Gold-medal form!' : 'Goal reached!') : R.best > 0 ? 'Good throwing!' : 'Every throw was a foul',
-      sub: (R.best ? 'Best ' + R.best.toFixed(2) + ' m' : 'No mark yet') + ' · goal ' + L.goal + ' m' + (ps.length > 1 ? ' · ' + ['🥇', '🥈', '🥉', '4️⃣'][order.indexOf(meP)] + ' in the meet' : ''), stars: R.st,
+    GF.result({wrap: $('result'), card: $('result-card'), win: R.cleared, icon: R.cleared ? '🏆' : L.icon,
+      title: medal ? medal[1] + ' ' + medal[2] + ' Fling Four!' : R.cleared ? (R.st === 3 ? 'Gold-medal form!' : 'Goal reached!') : R.best > 0 ? 'Good throwing!' : 'Every throw was a foul',
+      sub: (R.best ? (f4 ? 'Total ' : 'Best ') + bestTxt : 'No mark yet') + ' · goal ' + L.goal + L.unit + (ps.length > 1 ? ' · ' + ['🥇', '🥈', '🥉', '4️⃣'][order.indexOf(meP)] + ' in the meet' : ''), stars: R.st,
       steps: GAME_STEPS, misses: fouls, first: thisGame.firstClear,
-      score: ENG.score(R.best, L.sizeMult, L.k),
-      stats: [['📏', R.best ? R.best.toFixed(2) + ' m' : '–'], ['💪', 'form ' + R.form + '/20'], ['⭐', perfects + ' perfect'], ['🗡️', meP.throws.length + ' throws']]
-        .concat(ps.length > 1 ? [['🏅', order.map((p, i) => ['🥇', '🥈', '🥉', '4️⃣'][i] + ' ' + p.name + ' ' + (ENG.bestOf(p) ? ENG.bestOf(p).toFixed(1) : '–')).join(' · ')]] : []),
+      score: f4 ? ENG.fourScore(R.best, L.sizeMult, L.k) : EM.score(R.best, L.sizeMult, L.k),
+      stats: (f4 ? ENG.FOUR.order.map(k => [ENG.EVENTS[k].icon, R.bt.per[k].best ? R.bt.per[k].best.toFixed(1) + ' m · ' + R.bt.per[k].pts : '–']) : [['📏', R.best ? bestTxt : '–'], [L.icon, allT.length + ' throws']])
+        .concat([['💪', 'form ' + R.form + '/20'], ['⭐', perfects + ' perfect']])
+        .concat(ps.length > 1 ? [['🏅', order.map((p, i) => ['🥇', '🥈', '🥉', '4️⃣'][i] + ' ' + p.name + ' ' + (val(p) ? (f4 ? val(p) : val(p).toFixed(1)) : '–')).join(' · ')]] : []),
       save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()},
       levels: () => backToMenu(), again: () => startGame(G.lvl),
       next: hasNext ? () => { hideResult(); if(canPlay(G.lvl + 1)){ PICK.lvl = G.lvl + 1; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); } : null,
@@ -494,18 +513,19 @@ const PENDING_KEY = 'sp_' + GAME_ID + '_pending';
 function readPending(){ try{ return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); }catch(e){ return []; } }
 function writePending(list){ try{ localStorage.setItem(PENDING_KEY, JSON.stringify(list.slice(-20))); }catch(e){} }
 function flushPending(){ const list = readPending(); if(!list.length) return; writePending([]); list.forEach(w => google.script.run.withFailureHandler(() => writePending(readPending().concat([w]))).saveLevelResult(GAME_ID, w.name, w.lvl, w.extra)); }
-const BESTK = (name, lvl) => 'sp_' + GAME_ID + '_jav:' + name + ':' + lvl;
-function bestMetres(name, lvl){ try{ return Number(localStorage.getItem(BESTK(name, lvl))) || 0; }catch(e){ return 0; } }
-function saveWin(name, lvlIdx, extra, tries){
+const BESTK = (name, lvl, k) => 'sp_' + GAME_ID + '_' + ({javelin: 'jav', shot: 'shot', hammer: 'ham', discus: 'disc'}[k || 'javelin']) + ':' + name + ':' + lvl;   // 🏆 record line per event (fl-c3a)
+function bestMetres(name, lvl, k){ try{ return Number(localStorage.getItem(BESTK(name, lvl, k))) || 0; }catch(e){ return 0; } }
+const bestAll = (name, lvl) => { const o = {}; ['javelin', 'shot', 'hammer', 'discus'].forEach(k => { o[k] = bestMetres(name, lvl, k); }); return o; };
+function saveWin(name, lvlIdx, extra, tries, events){
   tries = tries || 0; const mine = name === S.player;
-  try{ const b = extra.stats && extra.stats.javBest; if(b > bestMetres(name, lvlIdx)) localStorage.setItem(BESTK(name, lvlIdx), String(b)); }catch(e){}
+  try{ Object.keys(events || {}).forEach(k => { const b = ENG.bestOf({throws: events[k] || []}); if(b > bestMetres(name, lvlIdx, k)) localStorage.setItem(BESTK(name, lvlIdx, k), String(+b.toFixed(2))); }); }catch(e){}
   const p = S.progress[name] || (S.progress[name] = {unlocked: 0, tokens: [], best: []}); if(extra.cleared) p.unlocked = Math.max(p.unlocked, lvlIdx + 1);
   google.script.run.withSuccessHandler(res => {
       const best = (p.best || []).slice(); if(res.best) best[lvlIdx] = res.best; S.progress[name] = {unlocked: res.unlocked, tokens: res.tokens, best}; flushPending();
       javCheck(name);
       if(!mine) return; const put = () => { const n2 = $('save-note'); if(n2) n2.innerHTML = saveText(res); }; if(!$('save-note')) setTimeout(put, 1500); else put();
     }).withFailureHandler(err => {
-      if(tries < 1){ setTimeout(() => saveWin(name, lvlIdx, extra, tries + 1), 1200); return; }
+      if(tries < 1){ setTimeout(() => saveWin(name, lvlIdx, extra, tries + 1), 1200); return; }   // the record lines were already kept above
       writePending(readPending().concat([{name, lvl: lvlIdx, extra}]));
       if(!mine) return; const put = () => { const n2 = $('save-note'); if(n2) n2.innerHTML = '⚠️ Could not save yet — it will be sent again next time.'; }; if(!$('save-note')) setTimeout(put, 1500); else put();
     }).saveLevelResult(GAME_ID, name, lvlIdx, extra);
@@ -543,4 +563,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (fl-c2+fl-j2) END OF Flingdom.html -->
+<!-- (fl-c2+fl-j2+fl-c3a) END OF Flingdom.html -->

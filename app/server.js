@@ -4030,6 +4030,11 @@ const MODES_ = [
   { game: 'closecret', id: 'hide', icon: '🕵️', name: 'Closecret Hide a Secret', pitch: 'Hide a word · pass the phone · they hunt', route: 'closecret', added: '2026-12-04', tried: { feat: [['closecret', 'hid']] } },   // 🌡️ cc-r6
   { game: 'closecret', id: 'speed', icon: '⚡', name: 'Closecret Fewest Guesses', pitch: 'Find the secret in as few words as you can', route: 'closecret', added: '2026-12-04', tried: { board: 'closecret', themeStart: '⚡ Fewest Guesses' } },   // 🌡️ cc-r5
   { game: 'crackaword', id: 'setcode', icon: '👥', name: 'Crackaword Set a Code', pitch: 'Hide a word · the family cracks it', route: 'crackaword', added: '2026-12-04', tried: { board: 'crackaword', themeStart: '👥 Set a Code' } },   // 🔐 cw-r3c
+  { game: 'flingdom', id: 'javelin', icon: '🗡️', name: 'Flingdom Javelin', pitch: 'Run, plant and launch the javelin', route: 'flingdom', added: '2026-12-04', tried: { board: 'flingdom', themeStart: '🗡️ Javelin' } },   // 🎯 fl-c3a
+  { game: 'flingdom', id: 'shot', icon: '⚫', name: 'Flingdom Shot Put', pitch: 'Glide and push the heavy shot', route: 'flingdom', added: '2026-12-05', tried: { board: 'flingdom', themeStart: '⚫ Shot put' } },   // 🎯 fl-c3a
+  { game: 'flingdom', id: 'hammer', icon: '🔨', name: 'Flingdom Hammer', pitch: 'Spin, spin, spin — let go on time', route: 'flingdom', added: '2026-12-05', tried: { board: 'flingdom', themeStart: '🔨 Hammer' } },   // 🎯 fl-c3a
+  { game: 'flingdom', id: 'discus', icon: '🥏', name: 'Flingdom Discus', pitch: 'Turn and fling the flying disc', route: 'flingdom', added: '2026-12-05', tried: { board: 'flingdom', themeStart: '🥏 Discus' } },   // 🎯 fl-c3a
+  { game: 'flingdom', id: 'four', icon: '🏅', name: 'Flingdom Fling Four', pitch: 'All 4 throws, one points total', route: 'flingdom', added: '2026-12-05', tried: { board: 'flingdom', themeStart: '🏅 Fling Four' } },   // 🎯 fl-c3a
 ];
 
 /* ============ 📏 MODE_GROUPS_ (from Code.gs) ============ */
@@ -4060,6 +4065,7 @@ const MODE_GROUPS_ = {
   'gopalm': [{k: 'classic', icon: '🏛️', en: 'Classic Go', th: 'โกะแบบดั้งเดิม', modes: ['classic', 'capture', 'blitz']}, {k: 'magic', icon: '🎩', en: 'Magic Show', th: 'มายากลโชว์', modes: ['hidden', 'cards']}, {k: 'family', icon: '👨‍👩‍👧', en: 'Family', th: 'ครอบครัว', modes: ['pair']}, {k: 'puzzles', icon: '🧩', en: 'Puzzles', th: 'ปริศนา', modes: ['tricks']}],   // ⚫⚪ gp-r3 + gp-r4 + gp-r5 🧩 + gp-r6 ⏱️ (Blitz in 🏛️)
   'closecret': [{k: 'classic', icon: '🌡️', en: 'Classic', th: 'คลาสสิก', modes: ['classic', 'warm']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', modes: ['daily']}, {k: 'speed', icon: '⚡', en: 'Speed', th: 'ความเร็ว', modes: ['speed']}, {k: 'family', icon: '👥', en: 'Family', th: 'ครอบครัว', modes: ['hide']}],   // 🌡️ cc-r5 + cc-r6
   'crackaword': [{k: 'classic', icon: '🔐', en: 'Classic', th: 'คลาสสิก', modes: ['classic', 'any']}, {k: 'chase', icon: '🏦', en: 'Chase', th: 'ไล่จับ', modes: ['corner', 'grand', 'endless']}, {k: 'speed', icon: '⚡', en: 'Challenge', th: 'ท้าทาย', modes: ['double', 'rush']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', modes: ['daily']}, {k: 'family', icon: '👥', en: 'Family', th: 'ครอบครัว', modes: ['setcode']}],   // 🔐 cw-r3c
+  'flingdom': [{k: 'field', icon: '🗡️', en: 'Flingfield', th: 'ลานขว้าง', modes: ['javelin', 'shot', 'hammer', 'discus']}, {k: 'four', icon: '🏅', en: 'Fling Four', th: 'ขว้างครบสี่', modes: ['four']}],   // 🎯 fl-c3a (🏹 Flingbow joins in fl-c3b)
 };
 
 /* ============ 📏 BUILT_IN_GAMES (from Code.gs) ============ */
@@ -4427,6 +4433,11 @@ const FEAT_DEFS = {
     over30: { name: 'Past 30 m', icon: '🚀', kind: 'sum', hidden: true },
     stars3: { name: 'Gold form', icon: '🥇', kind: 'sum', hidden: true },
     win4: { name: '4-player wins', icon: '🏰', kind: 'sum', hidden: true },
+    shotBest: { name: 'Shot put', icon: '⚫', kind: 'max', tiers: [5, 8.5, 11.5] },   // 🎯 fl-c3a
+    hammerBest: { name: 'Hammer', icon: '🔨', kind: 'max', tiers: [16, 30, 42] },
+    discBest: { name: 'Discus', icon: '🥏', kind: 'max', tiers: [12, 22, 31] },
+    fourBest: { name: 'Fling Four', icon: '🏅', kind: 'max', tiers: [1500, 2500, 3500] },
+    tangent: { name: 'On the tangent', icon: '🔨', kind: 'sum', hidden: true },
   },
   'dashboree': {   // 🎉 db-r0a — the stats the page sends with saveLevelResult (rename them with your game's own)
     stationsWon: { name: 'Station Winner', icon: '🏅', kind: 'sum', tiers: [5, 25, 100] },
