@@ -1158,6 +1158,7 @@ function getLevelGameData(gameId, player) {
   if (gameId === 'word-board') out.meanings = wordMeaningRows_();   // 📖 the Word Meanings tab (looked-up words + grown-up fixes) wins over the built-in list
   if (gameId === 'georead') out.meanings = wordMeaningRows_();   // 🔤 GeoRead word cards: the Word Meanings tab wins over the built-in list
   if (gameId === 'georead' || gameId === 'word-board' || gameId === 'eyes-brain' || gameId === 'imaword' || gameId === 'spellspin' || gameId === 'crackaword') out.letterSkins = letterSkinsOwned_(players);   // 🎨 extra letter looks each player may use (item line + Alphabet Road chapters)
+  if (gameId === 'closecret') out.cc = ccData_(players);   // 🌡️ cc-r5 🌟 Daily Secret day + family line + streaks · ⚡ best counts
   if (gameId === 'imaword' || gameId === 'paintpult') out.today = today_();   // 🌟 iw-r3: the Daily ImaWord day = the SERVER's day (one family board, whatever the device clock says)
   if (gameId === 'georead') { const st = out.settings; out.journey = {}; players.forEach(p => { try { out.journey[p.Name] = JSON.parse(st['GeoJourney_' + p.Name] || '{}') || {}; } catch (e) { out.journey[p.Name] = {}; } }); }   // 🗺️ Alphabet Road progress
   if (gameId === 'double-up') { const f = featRows_(); out.challenge = {}; players.forEach(p => { const tile = f.filter(r => r.name === p.Name && r.game === 'double-up' && r.stat === 'chTile').reduce((m, r) => Math.max(m, Number(r.value) || 0), 0), score = f.filter(r => r.name === p.Name && r.game === 'double-up' && r.stat === 'chScore').reduce((m, r) => Math.max(m, Number(r.value) || 0), 0); if (tile || score) out.challenge[p.Name] = { tile: tile, score: score }; }); }   // 🏔️ Challenge bests (feats)
@@ -3602,6 +3603,28 @@ function cwDaily_(name, stats) {
   } catch (e) {}
   return stats;
 }
+// 🌡️ cc-r5 Closecret 🌟 Daily Secret (+ ⚡ Fewest Guesses best): the page saves "🌟 Daily Secret · <words used | 🏳️>" Scores rows (theme), never the word.
+// today = the server's day (picks the secret on every phone) · fam = today's first row per player {name, n, found} · runs = found days in a row
+// (ending today, else yesterday) · bests = feat closecret/speed (min). The page sends stats.dailyStreak = run + 1 on its first find of the day.
+function ccData_(players) {
+  const day = today_(), out = { today: day, fam: [], runs: {}, bests: {} }, fam = {}, days = {};
+  try {
+    scoreRows_().forEach(r => {
+      if (r.game !== 'closecret' || String(r.theme).indexOf('🌟 Daily Secret') !== 0) return;
+      const d = String(r.date).slice(0, 10), found = r.stars > 0;
+      if (found) (days[r.name] = days[r.name] || {})[d] = 1;
+      if (d === day && !fam[r.name]) { const m = String(r.theme).match(/·\s*(\d+)/); fam[r.name] = { name: r.name, n: m ? Number(m[1]) : 0, found: found }; }
+    });
+    out.fam = Object.keys(fam).map(k => fam[k]);
+    (players || []).forEach(p => {
+      const ds = days[p.Name] || {}; let d = ds[day] ? day : cwDayBefore_(day), run = 0;
+      while (ds[d] && run < 400) { run++; d = cwDayBefore_(d); }
+      if (run) out.runs[p.Name] = run;
+      try { const b = featVal_(featsFor_(p.Name), 'closecret', 'speed'); if (b > 0) out.bests[p.Name] = b; } catch (e) {}
+    });
+  } catch (e) { console.error('ccData_: ' + e.message); }
+  return out;
+}
 function saveCrackaword(name, d) {
   checkPlayer_(name); d = d || {};
   const lock = LockService.getScriptLock(); lock.waitLock(10000); let row = {};
@@ -3748,7 +3771,7 @@ function saveSkillTree(name, game, json) {
   saveSetting(key, JSON.stringify(d));
   return { ok: true, ch: d.ch };
 }
-// (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2+iw-r3+paintpult-r0+wp-1+ss-r2+cw-r1+pp-r1+fbm-1+cc-r3a+wp-5+cc-r3b+gp-r5+iw-r6b+cw-r3a+ip-18+cw-r3b+pb-r0+cw-r3c+gp-r6+iw-r8b+fd-3c+iw-r9b+fl-c1+ss-r4+iw-r10b+gp-r9+iw-r11b) END OF Code.gs
+// (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2+iw-r3+paintpult-r0+wp-1+ss-r2+cw-r1+pp-r1+fbm-1+cc-r3a+wp-5+cc-r3b+gp-r5+iw-r6b+cw-r3a+ip-18+cw-r3b+pb-r0+cw-r3c+gp-r6+iw-r8b+fd-3c+iw-r9b+fl-c1+ss-r4+iw-r10b+gp-r9+iw-r11b+cc-r5) END OF Code.gs
 
 ;
 /* ===== GameData.gs ===== */
@@ -3970,6 +3993,8 @@ const MODES_ = [
   { game: 'crackaword', id: 'double', icon: '🗝️', name: 'Crackaword Double Vault', pitch: '2 words · 1 keypad · ⚡ Hard+', route: 'crackaword', added: '2026-12-04', tried: { board: 'crackaword', themeStart: '🗝️ Double Vault' } },   // 🔐 cw-r3c
   { game: 'crackaword', id: 'rush', icon: '⚡', name: 'Crackaword Vault Rush', pitch: 'Most vaults in 3 minutes', route: 'crackaword', added: '2026-12-04', tried: { board: 'crackaword', themeStart: '⚡ Vault Rush' } },   // 🔐 cw-r3c
   { game: 'crackaword', id: 'daily', icon: '🌟', name: 'Daily Vault', pitch: 'One word a day · share the grid', route: 'crackaword', added: '2026-12-04', tried: { board: 'crackaword', themeStart: '🌟 Daily Vault' } },   // 🔐 cw-r3c
+  { game: 'closecret', id: 'daily', icon: '🌟', name: 'Daily Secret', pitch: 'ONE secret word a day for the family', route: 'closecret', added: '2026-12-04', tried: { board: 'closecret', themeStart: '🌟 Daily Secret' } },   // 🌡️ cc-r5
+  { game: 'closecret', id: 'speed', icon: '⚡', name: 'Closecret Fewest Guesses', pitch: 'Find the secret in as few words as you can', route: 'closecret', added: '2026-12-04', tried: { board: 'closecret', themeStart: '⚡ Fewest Guesses' } },   // 🌡️ cc-r5
   { game: 'crackaword', id: 'setcode', icon: '👥', name: 'Crackaword Set a Code', pitch: 'Hide a word · the family cracks it', route: 'crackaword', added: '2026-12-04', tried: { board: 'crackaword', themeStart: '👥 Set a Code' } },   // 🔐 cw-r3c
 ];
 
@@ -3999,6 +4024,7 @@ const MODE_GROUPS_ = {
   'spellspin': [{k: 'classic', icon: '🌀', en: 'Classic', th: 'คลาสสิก', modes: ['journey', 'free']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', modes: ['daily']}, {k: 'speed', icon: '⚡', en: 'Speed', th: 'ความเร็ว', modes: ['storm']}, {k: 'make', icon: '✏️', en: 'Make', th: 'สร้างเอง', modes: ['set']}],   // 🌀 ss-r2 · ⚡ ss-r3d
   'paintpult': [{k: 'classic', icon: '🏝️', en: 'Classic', th: 'คลาสสิก', modes: ['classic', 'salvo', 'aim']}, {k: 'island', icon: '🗺️', en: 'Island', th: 'เกาะ', modes: ['terrain']}, {k: 'party', icon: '🎉', en: 'Party', th: 'ปาร์ตี้', modes: ['power', 'ffa']}, {k: 'puzzle', icon: '🧩', en: 'Puzzle', th: 'ปริศนา', modes: ['puzzle', 'daily']}],   // 🏝️ pp-r1 + pp-r3a 🏹 aim
   'gopalm': [{k: 'classic', icon: '🏛️', en: 'Classic Go', th: 'โกะแบบดั้งเดิม', modes: ['classic', 'capture', 'blitz']}, {k: 'magic', icon: '🎩', en: 'Magic Show', th: 'มายากลโชว์', modes: ['hidden', 'cards']}, {k: 'family', icon: '👨‍👩‍👧', en: 'Family', th: 'ครอบครัว', modes: ['pair']}, {k: 'puzzles', icon: '🧩', en: 'Puzzles', th: 'ปริศนา', modes: ['tricks']}],   // ⚫⚪ gp-r3 + gp-r4 + gp-r5 🧩 + gp-r6 ⏱️ (Blitz in 🏛️)
+  'closecret': [{k: 'classic', icon: '🌡️', en: 'Classic', th: 'คลาสสิก', modes: ['classic', 'warm']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', modes: ['daily']}, {k: 'speed', icon: '⚡', en: 'Speed', th: 'ความเร็ว', modes: ['speed']}],   // 🌡️ cc-r5
   'crackaword': [{k: 'classic', icon: '🔐', en: 'Classic', th: 'คลาสสิก', modes: ['classic', 'any']}, {k: 'chase', icon: '🏦', en: 'Chase', th: 'ไล่จับ', modes: ['corner', 'grand', 'endless']}, {k: 'speed', icon: '⚡', en: 'Challenge', th: 'ท้าทาย', modes: ['double', 'rush']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', modes: ['daily']}, {k: 'family', icon: '👥', en: 'Family', th: 'ครอบครัว', modes: ['setcode']}],   // 🔐 cw-r3c
 };
 
@@ -4410,6 +4436,9 @@ const FEAT_DEFS = {
     guesses: { name: 'Words guessed', icon: '🔤', kind: 'sum', hidden: true },
     hints: { name: 'Hints used', icon: '💡', kind: 'sum', hidden: true },
     games: { name: 'Rounds', icon: '🌡️', kind: 'sum', hidden: true },
+    daily: { name: 'Daily Secrets', icon: '🌟', kind: 'sum', tiers: [3, 10, 30] },   // 🌡️ cc-r5 🌟 found, once a day
+    dailyStreak: { name: 'Daily Streak', icon: '🔥', kind: 'max', unit: 'days', tiers: [3, 7, 30] },   // 🌡️ cc-r5 (days in a row — Code.gs ccData_ gives the page the run so far)
+    speed: { name: 'Fewest Guesses best', icon: '⚡', kind: 'min', unit: 'words', tiers: [15, 8, 5] },   // 🌡️ cc-r5 ⚡ Fewest Guesses mode
   },
   'gopalm': {   // ⚫⚪ gp-r0 — the stats the page sends with saveLevelResult (rename them with your game's own)
     captured: { name: 'Stone Palmer', icon: '🎩', kind: 'sum', tiers: [50, 250, 1000] },
@@ -5177,6 +5206,7 @@ const TITLE_DEFS = [
   { id: 'cc_hotshot', name: 'Hot Shot', icon: '🔥', hint: 'Find 25 secrets in 🌡️ Closecret', rule: f => featVal_(f, 'closecret', 'found') >= 25 },   // cc-r0
   { id: 'cc_mindreader', name: 'Mind Reader', icon: '🧠', hint: 'Find a 🌡️ Closecret secret in 5 guesses or fewer', rule: f => { const v = featVal_(f, 'closecret', 'fewest'); return v > 0 && v <= 5; } },   // cc-r0
   { id: 'cc_sniff', name: 'Sniff Master', icon: '🐶', hint: 'Find 100 secrets in 🌡️ Closecret', rule: f => featVal_(f, 'closecret', 'found') >= 100 },   // cc-r0
+  { id: 'cc_daily', name: 'Daily Sniffer', icon: '🌟', hint: 'Find the 🌟 Daily Secret in 🌡️ Closecret 5 days in a row', rule: f => featVal_(f, 'closecret', 'dailyStreak') >= 5 },   // cc-r5
   { id: 'gopalm_palmer', name: 'Stone Palmer', icon: '🎩', hint: 'Palm 100 stones in ⚫⚪ GOpalm', rule: f => featVal_(f, 'gopalm', 'captured') >= 100 },   // gp-r0
   { id: 'gopalm_showman', name: 'Showman', icon: '🎩', hint: 'Win 5 🎩 Magic Show games in ⚫⚪ GOpalm', rule: f => featVal_(f, 'gopalm', 'magicWins') >= 5 },   // gp-r3
   { id: 'gopalm_team', name: 'Team Captain', icon: '🤝', hint: 'Win 5 👨‍👩‍👧 Pair Go games in ⚫⚪ GOpalm', rule: f => featVal_(f, 'gopalm', 'pairWins') >= 5 },   // gp-r4
@@ -5708,9 +5738,10 @@ const DAILY_GOALS = [
   { id: 'ppdaily', icon: '🧩', how: 'Solve today\'s 🌟 Daily Paint Puzzle in Paintpult', r: d => d.rows.some(r => r.game === 'paintpult' && String(r.theme || '').indexOf('🌟 Daily') === 0 && r.stars > 0) },   // 🏝️ pp-r1
   { id: 'ssdaily', icon: '🌀', how: 'Solve today\'s 🌟 Daily Spell in SpellSpin', r: d => d.rows.some(r => r.game === 'spellspin' && String(r.theme || '').indexOf('🌟 Daily') === 0 && r.stars > 0) },   // 🌀 ss-r4 (👥 rows: stars 1 when the grid is full)
   { id: 'cwdaily', icon: '🌟', how: 'Crack today\'s 🌟 Daily Vault in Crackaword', r: d => d.rows.some(r => r.game === 'crackaword' && String(r.theme || '').indexOf('🌟 Daily Vault') === 0 && r.stars > 0) },   // 🔐 cw-r3c
+  { id: 'ccdaily', icon: '🌡️', how: 'Find today\'s 🌟 Daily Secret in Closecret', r: d => d.rows.some(r => r.game === 'closecret' && String(r.theme || '').indexOf('🌟 Daily Secret') === 0 && r.stars > 0) },   // 🌡️ cc-r5
 ];
 
-// (s1+ar-r1c+ar-r1c-b+pk-7b+ar-r2-6b+24ink-x3+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+iw-r3+paintpult-r0+ss-r2+pp-r1+gp-r3+pp-r3a+pb-r0+cw-r3c+iw-r9b+ss-r3d+ss-r4) END OF GameData.gs
+// (s1+ar-r1c+ar-r1c-b+pk-7b+ar-r2-6b+24ink-x3+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+iw-r3+paintpult-r0+ss-r2+pp-r1+gp-r3+pp-r3a+pb-r0+cw-r3c+iw-r9b+ss-r3d+ss-r4+cc-r5) END OF GameData.gs
 ;
 /* ===== PosePartyCode.gs ===== */
 // PosePartyCode.gs — 📷 Pose Party server (plan 11j S2). Separate file so it doesn't clash with other chats in Code.gs.
