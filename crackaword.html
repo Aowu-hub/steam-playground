@@ -246,6 +246,7 @@
 <script src="inc/Cover_crackaword.js"></script>
 <script src="inc/Cover_paintpult.js"></script>   <!-- 🧱 🎬 cover + 🏁 result card + 💾 saves (GameFrame + GameCovers + CardArt + GameLogos) -->
 <script src="inc/CrackawordEngine.js"></script>   <!-- 🔐 the rules (DOM-free) -->
+<script src="inc/CrackawordArt.js"></script>   <!-- 🎨 cw-r2: CWArt painters — vault room · door (dial · tumblers · bolts · wheel) · Lockjaw + Keyko moods (same painters for 💥 comics) -->
 </head>
 <body ontouchstart="">
 <button class="top-btn" id="back-btn" data-sound="none" onclick="goGameroom()">◀ Back</button>
@@ -568,62 +569,30 @@ function scTick(A){
   if(!A) return; if(A.later && G.t >= A.later.at){ const f = A.later.fire; A.later = null; f(); }
   if(A.act){ const f = A.act.run.at(G.t + 1e-7); if(f.done) A.act = null; }
 }
+function firstOpen(){ const R = G.R; for(let i = 0; i < R.len; i++) if(!G.greens[i] && !G.lit[i]) return i; return -1; }
 function vaultGeo(W, H){ const wide = W > H * 1.3, r = Math.min(H * 0.4, W * (wide ? 0.22 : 0.34)); return {cx: W * (wide ? 0.64 : 0.66), cy: H * 0.5, r, ax: W * (wide ? 0.24 : 0.22), ay: H * 0.93}; }
-function drawLockjaw(x, y, s, t, chomp, faint){   // 🔒 Lockjaw — the grumpy padlock with teeth (chomps on ⬛, faints when the door opens)
-  g.save(); g.translate(x, y); g.rotate(faint ? 1.2 * Math.min(1, faint) : Math.sin(t * 1.3) * 0.06); g.scale(s, s);
-  g.strokeStyle = '#8E9BB8'; g.lineWidth = 7; g.beginPath(); g.arc(0, -16, 14, Math.PI, 0); g.stroke();
-  const bg = g.createLinearGradient(0, -18, 0, 22); bg.addColorStop(0, '#FFD45E'); bg.addColorStop(1, '#C98A12'); g.fillStyle = bg; g.strokeStyle = '#6B4A0E'; g.lineWidth = 2.4;
-  g.beginPath(); g.roundRect ? g.roundRect(-22, -18, 44, 40, 9) : g.rect(-22, -18, 44, 40); g.fill(); g.stroke();
-  g.fillStyle = '#2A1A10';
-  if(faint){ g.lineWidth = 2; g.strokeStyle = '#2A1A10'; [[-9, -5], [9, -5]].forEach(([ex, ey]) => { g.beginPath(); g.moveTo(ex - 3, ey - 3); g.lineTo(ex + 3, ey + 3); g.moveTo(ex + 3, ey - 3); g.lineTo(ex - 3, ey + 3); g.stroke(); }); }
-  else { g.beginPath(); g.moveTo(-14, -8); g.lineTo(-5, -4); g.lineTo(-14, -2); g.fill(); g.beginPath(); g.moveTo(14, -8); g.lineTo(5, -4); g.lineTo(14, -2); g.fill(); }
-  const o = Math.max(0, Math.min(1, chomp)); g.fillStyle = '#5A1A12'; g.beginPath(); g.ellipse(0, 9, 14, 3 + o * 7, 0, 0, 7); g.fill();
-  g.fillStyle = '#FFFFFF'; for(let i = -2; i <= 2; i++){ g.beginPath(); g.moveTo(i * 5.6 - 2.6, 8 - o * 7); g.lineTo(i * 5.6 + 2.6, 8 - o * 7); g.lineTo(i * 5.6, 12 - o * 3); g.fill(); }
-  g.restore();
-}
-function drawKeyko(x, y, s, t, hop){   // 🗝️ Keyko — the little living golden key (hops on every 🟩)
-  g.save(); g.translate(x, y + Math.sin(t * 3) * s * 6 - Math.max(0, hop) * s * 26); g.rotate(-0.5 + Math.sin(t * 2.4) * 0.15 + Math.max(0, hop) * 0.8); g.scale(s, s);
-  const kg = g.createLinearGradient(-10, -20, 10, 30); kg.addColorStop(0, '#FFF0A0'); kg.addColorStop(1, '#E0A21E'); g.fillStyle = kg; g.strokeStyle = '#8A5A08'; g.lineWidth = 2.2;
-  g.beginPath(); g.arc(0, -10, 13, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#2F3A5C'; g.beginPath(); g.arc(0, -10, 4.5, 0, 7); g.fill();
-  g.fillStyle = kg; g.beginPath(); g.rect(-3.5, 2, 7, 30); g.fill(); g.stroke(); g.beginPath(); g.rect(3.5, 20, 8, 4); g.rect(3.5, 27, 6, 4); g.fill(); g.stroke();
-  g.fillStyle = '#2A1A10'; g.beginPath(); g.arc(-5, -12, 2, 0, 7); g.arc(5, -12, 2, 0, 7); g.fill(); g.strokeStyle = '#2A1A10'; g.lineWidth = 1.6; g.beginPath(); g.arc(0, -7, 4, 0.2, Math.PI - 0.2); g.stroke();
-  g.restore();
-}
 function drawField(t){
   if(!G) return; const W = V.w, H = V.h, R = G.R; g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
   const vg = vaultGeo(W, H), {cx, cy, r} = vg, last = G.lastTry && R.tries - R.guesses.length === 1 && !R.over;
-  // the vault room: stone wall, warm floor (lights dim on the last try)
-  let gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#141A30'); gr.addColorStop(0.8, '#2F3A5C'); gr.addColorStop(0.8, '#4E3C2A'); gr.addColorStop(1, '#2E2216');
-  g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  const bw = Math.max(28, W / 12), bh = bw * 0.5; g.fillStyle = 'rgba(255,255,255,.05)';
-  for(let row = 0, y = 0; y < H * 0.8; row++, y += bh) for(let x = -(row % 2) * bw / 2; x < W; x += bw) g.fillRect(x + 2, y + 2, bw - 4, bh - 4);
-  // the door: frame, gold light when it opens, the round steel door (swings on its left hinge), dial, bolts = one per letter
-  const open = G.open ? Math.min(1, (t - G.open) * 1.4) : 0;
-  g.fillStyle = '#20263C'; g.beginPath(); g.arc(cx, cy, r * 1.1, 0, 7); g.fill();
-  if(open > 0){ const lg = g.createRadialGradient(cx, cy, 0, cx, cy, r); lg.addColorStop(0, '#FFF3B8'); lg.addColorStop(0.55, '#FFC84A'); lg.addColorStop(1, '#C27A12'); g.fillStyle = lg; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
-    if(R.info && R.info.p && typeof emo === 'function') emo(g, R.info.p, cx, cy, Math.round(r * 0.8)); }
-  const sx = Math.max(0.12, 1 - open * 0.88);
-  g.save(); g.translate(cx - r * (1 - sx), cy); g.scale(sx, 1);
-  const dg = g.createLinearGradient(-r, -r, r, r); dg.addColorStop(0, '#8E9BB8'); dg.addColorStop(0.45, '#5A6688'); dg.addColorStop(1, '#2F3A5C'); g.fillStyle = dg;
-  g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.strokeStyle = '#1E2540'; g.lineWidth = r * 0.04; g.stroke();
-  g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = r * 0.025; g.beginPath(); g.arc(0, 0, r * 0.8, 0, 7); g.stroke();
-  // bolts round the edge: one per letter — gold once that spot is found 🟩
-  const greens = G.greens, n = R.len;
-  for(let i = 0; i < n; i++){ const a = -Math.PI / 2 + (i - (n - 1) / 2) * (Math.PI * 1.2 / Math.max(1, n - 1)) * (n > 1 ? 1 : 0); const bx = Math.cos(a) * r * 0.9, by = Math.sin(a) * r * 0.9 + r * 0.0;
-    g.fillStyle = greens[i] ? '#FFC84A' : '#3A4466'; g.strokeStyle = greens[i] ? '#FFF3B8' : '#1E2540'; g.lineWidth = 2; g.beginPath(); g.arc(bx, by, r * 0.075, 0, 7); g.fill(); g.stroke();
-    if(greens[i]){ g.fillStyle = 'rgba(255,220,110,' + (0.25 + 0.15 * Math.sin(t * 5 + i)) + ')'; g.beginPath(); g.arc(bx, by, r * 0.13, 0, 7); g.fill(); } }
-  // the dial: eases to its angle (each guess turns it)
+  // 🎨 cw-r2: everything below is CWArt (CrackawordArt.html) — the same painters the 💥 comic strips use
+  CWArt.room(g, W, H, {theme: G.theme, t});   // (the last-try hush dims the whole stage at the end, avatar included)
+  // the door: dial clicks round on every guess · one tumbler pin per letter mirrors the clue (🟩 springs up · 🟨 jiggles · ⬛ stays down)
+  // 🗝️ win = the wheel act's CONTACT (G.open): the wheel spins 0.35 s → the 4 bolts slide back 0.25 s → the door swings 0.8 s
   G.dialA += (G.dialTo - G.dialA) * 0.12;
-  g.save(); g.rotate(G.dialA); g.fillStyle = '#2F3A5C'; g.beginPath(); g.arc(0, 0, r * 0.36, 0, 7); g.fill(); g.strokeStyle = '#FFC84A'; g.lineWidth = r * 0.035; g.stroke();
-  for(let i = 0; i < 24; i++){ const a = i / 24 * Math.PI * 2; g.strokeStyle = i % 6 ? 'rgba(255,200,74,.5)' : '#FFE9A8'; g.lineWidth = Math.max(1, r * 0.014); g.beginPath(); g.moveTo(Math.cos(a) * r * 0.27, Math.sin(a) * r * 0.27); g.lineTo(Math.cos(a) * r * 0.33, Math.sin(a) * r * 0.33); g.stroke(); }
-  for(let i = 0; i < 3; i++){ const a = i / 3 * Math.PI * 2; g.strokeStyle = '#C9D2E8'; g.lineWidth = r * 0.07; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * r * 0.22, Math.sin(a) * r * 0.22); g.stroke(); }
-  g.restore(); g.restore();
+  const oa = G.open ? t - G.open : -1, E = CWArt.ease;
+  const open = oa < 0 ? 0 : E((oa - 0.55) / 0.8), wheel = oa < 0 ? 0 : E(oa / 0.35) * Math.PI * 1.5, bolts = oa < 0 ? 0 : E((oa - 0.3) / 0.25);
+  const peekI = G.me.act && G.me.act.kind === 'peek' ? R.reveals.length : -1;   // 💡 the next spot pulses while the avatar leans in (the real letter lands on contact)
+  CWArt.door(g, cx, cy, r, {theme: G.theme, t, len: R.len, tumblers: G.tum, dial: G.dialA, wheel, bolts, open, lit: G.lit, peek: peekI >= 0 ? firstOpen() : -1});
   // a 🟩 click = a gold ring flash on the dial · 🟨 = a jiggle
-  if(G.flash && t - G.flash.t < 0.5){ const q = (t - G.flash.t) / 0.5; g.strokeStyle = G.flash.k === 'g' ? 'rgba(255,220,110,' + (1 - q) + ')' : 'rgba(242,194,48,' + (0.7 - q * 0.7) + ')'; g.lineWidth = r * 0.06 * (1 - q); g.beginPath(); g.arc(cx, cy, r * (0.4 + q * 0.5), 0, 7); g.stroke(); }
-  // Lockjaw on the door, Keyko floating by it
-  const chomp = G.chomp > 0 ? Math.abs(Math.sin((0.6 - G.chomp) * 18)) : 0.25 + 0.25 * Math.sin(t * 3); if(G.chomp > 0) G.chomp -= 1 / 60;
-  drawLockjaw(cx - r * 0.98 * sx - r * 0.1, cy - r * 0.6, r / 120, t, chomp, open > 0 ? open : 0);
-  if(G.hop > 0) G.hop -= 1 / 40; drawKeyko(cx + r * 1.22, cy - r * 0.62, r / 120, t, G.hop);
+  if(G.flash && t - G.flash.t < 0.5){ const q = (t - G.flash.t) / 0.5; g.strokeStyle = G.flash.k === 'g' ? 'rgba(255,220,110,' + (1 - q) + ')' : 'rgba(242,194,48,' + (0.7 - q * 0.7) + ')'; g.lineWidth = r * 0.06 * (1 - q); g.beginPath(); g.arc(cx, cy - r * 0.12, r * (0.3 + q * 0.5), 0, 7); g.stroke(); }
+  // 🔒 Lockjaw on the door frame (rides the door as it swings) · 🗝️ Keyko floating by it — moods from lj() / kk()
+  const sx = Math.max(0.1, 1 - open * 0.9), L = G.lj, K = G.kk;
+  let lm = L.mood, lk = (t - L.at) / (lm === 'faint' ? 0.8 : 0.6); if(lk < 0){ lm = L.prev || 'grump'; lk = 1; }
+  if(lk > 1.6 && (lm === 'chomp' || lm === 'gulp') && !last && !(lm === 'gulp' && Object.keys(G.greens).length >= R.len - 1)) lm = 'grump';
+  const ls = r / 110, ks = r / 115;   // both sit on the door's top rim (clear of the 🖼️ clue card on the left), clamped inside the stage box
+  CWArt.lockjaw(g, Math.max(28 * ls, cx - r * (1 - sx) - r * 0.6 * sx), Math.max(34 * ls, cy - r * 0.9), ls, {t, mood: lm, k: lk});
+  let km = K.mood, kq = (t - K.at) / 0.5; if(kq < 0){ km = 'idle'; kq = 1; } if(kq > 1 && km === 'hop') km = 'idle'; if(kq > 3 && km === 'whisper') km = 'idle';
+  CWArt.keyko(g, Math.min(cx + r * 0.95, W - 24 * ks), Math.max(32 * ks, cy - r * 0.92), ks, {t, mood: km, k: kq});
   // 🖼️ the picture clue: a framed card on the wall
   // cw-r1 polish: a polaroid clue card hanging from a brass pin — pops in on beats (squash 0–120 ms = contact + sparkles · overshoot 1.12 · settle by 420 ms), then sways
   if(G.pic && R.info && R.info.p && typeof emo === 'function'){ const ps = Math.min(W, H) * 0.21, px = vg.ax, pinY = Math.max(ps * 0.12, H * 0.27 - ps * 0.95), a = Math.max(0, t - (G.picT || 0));
@@ -665,10 +634,13 @@ function startGame(lvl){
     const ans = CWE.pick(pool, doneSet()); begin(lvl, L, mode, ans);
   });
 }
+// 🎭 cw-r2: Lockjaw + Keyko moods = {mood, at} on the game clock (CWArt draws them) — at may be in the future (a beat later)
+function lj(mood, later){ if(G) G.lj = {mood, at: G.t + (later || 0), prev: G.lj && G.lj.mood}; }
+function kk(mood, later){ if(G) G.kk = {mood, at: G.t + (later || 0)}; }
 function begin(lvl, L, mode, ans){
   const R = CWE.round({answer: ans.w, tries: L.tries, hard: !!L.hard, always: !!L.always, info: ans});
   G = {lvl, L, mode, R, t: 0, last: performance.now(), pz: {}, paused: false, fx: [], ended: false, busy: false, typed: '', shown: {}, greens: {},
-    dialA: 0, dialTo: 0, open: 0, chomp: 0, hop: 0, flash: null, lastTry: true, guide: !!L.guided && !lsSeen(), picAllowed: PICK.pic !== 'off', pic: false, clock: L.timer || 0,
+    dialA: 0, dialTo: 0, open: 0, flash: null, tum: [], lit: {}, lj: {mood: 'grump', at: -9}, kk: {mood: 'idle', at: -9}, theme: 'steel', lastTry: true, guide: !!L.guided && !lsSeen(), picAllowed: PICK.pic !== 'off', pic: false, clock: L.timer || 0,
     me: {key: 'me', who: {name: S.player, av: myAvatar()}, act: null, later: null}};
   G.pic = G.picAllowed && L.pic === 'start' && !!ans.p; G.picT = 0.35; G.picFx = false;
   if(typeof WordPool !== 'undefined') WordPool.prefetch([ans.w]);   // 📚 the secret's pool file is here before the result card   // 🖼️ the clue card pops in just after the start
@@ -692,7 +664,7 @@ function doGuess(){
   const r = CWE.guess(R, G.typed);
   if(r.ok && typeof WordPool !== 'undefined') WordPool.prefetch([r.word || G.typed]);   // 📖 tap-a-row opens at once
   if(!r.ok){ UISound.play('error'); shakeRow(); window.CW_LOG.push({t: G.t, ev: 'refused', why: r.why});
-    if(r.why === 'keyko'){ G.typed = ''; G.hop = 1; showMsg('🗝️ Type Keyko\'s gold letters — they spell the secret word! (no try lost)'); renderBoard(); return; }
+    if(r.why === 'keyko'){ G.typed = ''; kk('whisper'); showMsg('🗝️ Type Keyko\'s gold letters — they spell the secret word! (no try lost)'); renderBoard(); return; }
     showMsg(r.why === 'unknown' ? '🔒 Lockjaw doesn\'t know “' + UI.esc(r.word) + '” — try a real word (no try lost)' : UI.esc(r.msg)); return; }
   if(G.guide){ G.guide = false; try{ localStorage.setItem('cw_guided:' + S.player, '1'); }catch(e){} }
   G.busy = true; G.typed = ''; showMsg(''); renderBoard();
@@ -704,7 +676,7 @@ function doGuess(){
 function flipTick(){
   if(!G || !G.flipRow) return; const {row, at} = G.flipRow, R = G.R, gs = R.guesses[row], n = Math.min(R.len, 1 + Math.floor((G.t - at) / 0.12));
   if(n > (G.shown[row] || 0)){
-    for(let i = G.shown[row] || 0; i < n; i++){ const m = gs.marks[i]; if(m === 'g' && !G.greens[i]){ G.greens[i] = 1; G.hop = 1; } G.flash = {t: G.t, k: m}; UISound.play(m === 'g' ? 'success' : m === 'y' ? 'pop' : 'tap'); }
+    for(let i = G.shown[row] || 0; i < n; i++){ const m = gs.marks[i]; if(m === 'g' && !G.greens[i]){ G.greens[i] = 1; kk('hop'); } if(!(G.tum[i] && G.tum[i].k === 'g')) G.tum[i] = {k: m, at: G.t}; G.flash = {t: G.t, k: m}; UISound.play(m === 'g' ? 'success' : m === 'y' ? 'pop' : 'tap'); }
     G.shown[row] = n; G.newFlip = {r: row, i: n - 1}; renderBoard(); G.newFlip = null;
   }
   if(n >= R.len && G.t - at >= R.len * 0.12 + 0.15){ G.flipRow = null; afterRow(row); }
@@ -712,32 +684,33 @@ function flipTick(){
 function afterRow(row){
   const R = G.R, gs = R.guesses[row]; G.busy = false; G.clock = G.L.timer || 0;
   const gN = gs.marks.filter(m => m === 'g').length, yN = gs.marks.filter(m => m === 'y').length;
-  if(!gN && !yN){ G.chomp = 0.6; say('Chomp!', 'small'); }
+  if(!gN && !yN){ lj('chomp'); say('Chomp!', 'small'); }
+  else if(!R.won && Object.keys(G.greens).length >= R.len - 1) lj('gulp');   // 🔒 one spot left: Lockjaw sweats
   if(R.won){ crackIt(); return; }
   if(R.over){ lostIt(); return; }
   const left = R.tries - R.guesses.length;
   showMsg(gN ? '🟩 ' + gN + ' in the right spot' + (yN ? ' · 🟨 ' + yN + ' to move' : '') : yN ? '🟨 ' + yN + ' letter' + (yN > 1 ? 's are' : ' is') + ' in the word — move ' + (yN > 1 ? 'them' : 'it') : '⬛ None of those — try new letters');
   // 🖼️ 🐣 Junior: after 3 tries Keyko brings the picture clue by itself (the button glows a moment)
   if(R.guesses.length === 1 && !dictTipSeen()){ dictTipSeen(true); setTimeout(() => { if(G && !G.R.over) showMsg('📖 Tip: tap a row to see what that word means'); }, 1600); }
-  if(G.L.pic === 'after3' && R.guesses.length === 3 && G.picAllowed && R.info && R.info.p && !G.pic){ G.pic = true; G.picT = G.t; G.picFx = false; G.hop = 1; say('Keyko found a clue! 🖼️', 'good'); const pb = $('btn-pic'); pb.classList.add('glow'); setTimeout(() => pb.classList.remove('glow'), 2600); }
+  if(G.L.pic === 'after3' && R.guesses.length === 3 && G.picAllowed && R.info && R.info.p && !G.pic){ G.pic = true; G.picT = G.t; G.picFx = false; kk('hop'); say('Keyko found a clue! 🖼️', 'good'); const pb = $('btn-pic'); pb.classList.add('glow'); setTimeout(() => pb.classList.remove('glow'), 2600); }
   // 🌱 Basic: Keyko's free gold letters (CWE.keyko) — one from try 5 when a row found nothing new · every spot before the last try
   const got = CWE.keyko(R);
-  if(got.length){ G.hop = 1; G.flash = {t: G.t, k: 'g'}; UISound.play('success'); window.CW_LOG.push({t: G.t, ev: 'keyko', n: got.length});
+  if(got.length){ kk('whisper'); kk('hop', 0.9); got.forEach(x => { G.lit[x.i] = 1; }); G.flash = {t: G.t, k: 'g'}; UISound.play('success'); window.CW_LOG.push({t: G.t, ev: 'keyko', n: got.length});
     showMsg(left === 1 ? '🗝️ Last try — Keyko lit every spot gold: type the gold letters!' : '🗝️ Keyko found a letter: spot ' + (got[0].i + 1) + ' is <b>' + got[0].ch + '</b>'); }   // no pop-up word here: it landed on the tiles (words never cover play)
-  else if(left === 1){ say('Last try…', 'big'); if(G.mood && G.mood.lift) G.mood.lift(); }
+  else if(left === 1){ lj('gulp'); say('Last try…', 'big'); if(G.mood && G.mood.lift) G.mood.lift(); }
   else if(gN >= R.len - 1) say('So close!', 'good');
   renderBoard();
 }
 function crackIt(){
   const R = G.R; G.busy = true;
-  scStart(G.me, 'wheel', G.t + 0.3, () => { G.open = G.t; coins(40); UISound.play('success'); window.CW_LOG.push({t: G.t, ev: 'open'}); });
+  scStart(G.me, 'wheel', G.t + 0.3, () => { G.open = G.t; lj('faint', 0.9); kk('cheer', 0.9); coins(40); UISound.play('success'); window.CW_LOG.push({t: G.t, ev: 'open'}); });
   streakSet(streakGet() + 1);
   showMsg('🎉 Cracked it: <b>' + UI.esc(R.answer) + '</b>!'); if(R.guesses.length <= 2) say('One-shot wonder!', 'big'); else say('Cracked it!', 'big');
   renderBoard(); endRound();
 }
 function lostIt(){
   const R = G.R; G.busy = true; streakSet(0);
-  scStart(G.me, 'slump', G.t + 0.3, () => { G.chomp = 1; window.CW_LOG.push({t: G.t, ev: 'slump'}); });
+  scStart(G.me, 'slump', G.t + 0.3, () => { lj('laugh'); window.CW_LOG.push({t: G.t, ev: 'slump'}); });
   showMsg('🔒 The word was <b>' + UI.esc(R.answer) + '</b> — next vault!'); UISound.play('error'); renderBoard(); endRound();
 }
 function onTimeout(){   // 💀 Hardcore: 60 s a guess — the clock runs out = that try is used up
@@ -748,8 +721,8 @@ function onTimeout(){   // 💀 Hardcore: 60 s a guess — the clock runs out = 
 function doPicture(){ if(!G || G.R.over) return; G.pic = !G.pic; if(G.pic){ G.picT = G.t; G.picFx = false; } UISound.play('pop'); tools(); }
 function doPeek(){
   if(!G || G.R.over || G.paused || G.busy) return; if(G.R.reveals.length >= G.L.peeks){ UISound.play('error'); showMsg('No peeks left on this level 💡'); return; }
-  G.busy = true;
-  scStart(G.me, 'peek', G.t + 0.22, () => { G.busy = false; const rv = CWE.reveal(G.R); if(!rv){ showMsg('Every spot is already found 🟩'); tools(); return; } G.flash = {t: G.t, k: 'g'}; UISound.play('success'); showMsg('💡 Spot ' + (rv.i + 1) + ' is <b>' + rv.ch + '</b>'); window.CW_LOG.push({t: G.t, ev: 'peek', i: rv.i}); renderBoard(); });
+  G.busy = true; kk('whisper');
+  scStart(G.me, 'peek', G.t + 0.22, () => { G.busy = false; const rv = CWE.reveal(G.R); if(!rv){ showMsg('Every spot is already found 🟩'); tools(); return; } G.lit[rv.i] = 1; kk('hop'); G.flash = {t: G.t, k: 'g'}; UISound.play('success'); showMsg('💡 Spot ' + (rv.i + 1) + ' is <b>' + rv.ch + '</b>'); window.CW_LOG.push({t: G.t, ev: 'peek', i: rv.i}); renderBoard(); });
 }
 function doGiveUp(){
   if(!G || G.R.over) return; setPaused(true, 'ask');
@@ -885,4 +858,4 @@ boot();
 <script src="inc/Crackaword_w7.js"></script>
 </body>
 </html>
-<!-- (cw-r0+cw-r1) END OF Crackaword.html -->
+<!-- (cw-r0+cw-r1+cw-r2) END OF Crackaword.html -->
