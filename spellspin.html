@@ -186,6 +186,7 @@
 <script src="inc/AvatarActs.js"></script>
 <script src="inc/AvatarWeapons.js"></script>
 <script src="inc/AvatarKitRealm.js"></script>
+<script src="inc/AvatarKitSpell.js"></script>
 <script src="inc/LetterSkins.js"></script> <!-- 🔤 ss-r1: the tile looks (🌀 Spell tile = this game's own cream tile, any picked look works) -->
 <script src="inc/GameFrame.js"></script>
 <script src="inc/EventKit.js"></script>
@@ -1084,7 +1085,7 @@ function stormFinish(quiet){
   stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){}
   const secs = Math.max(1, Math.round(L.timer - Math.max(0, tLeft())));
   if(S0.found.length) saveWin(thisGame.lvl, {timeSec: secs, stars: 0, score: S0.score, theme: L.theme + (ST ? ' · 👥' : ''), cleared: false,
-    stats: {words: S0.found.length, longest: S0.longest.length, storm: S0.score, games: 1}}, 0, who);
+    stats: {words: S0.found.length, longest: S0.longest.length, storm: S0.score, streak: S0.best || 0, whole: S0.whole || 0, games: 1}}, 0, who);   // 🏅 ss-r4 + 🔥 streak · 🌀 whole
   try{ const E = ENG(), jw = S0.found.filter(w => E.rankOf(w) < E.kidSize).slice(0, 40).map(w => ({w, e: E.pic(w) || ''})); if(jw.length && who) WordPool.journal(who, jw, GAME_ID); }catch(e){}
   if(quiet){ SST.st = null; return; }
   if(ST){ const p = ST.list[ST.at]; ST.res[ST.at] = {name: who, pts: S0.score, words: S0.found.length, best: S0.best, whole: S0.whole, longest: S0.longest, c: p.c, av: p.av};
@@ -1095,6 +1096,7 @@ function stormFinish(quiet){
 function stormResult(game){
   const S0 = game.storm, ST = game.stormTurn, missed = ENG().stormMissed(S0, 2).slice(0, 6), m = Math.round(game.L.timer / 60);
   const rows = ST ? rankRows(ST.res.filter(Boolean)) : null, top = rows ? rows.filter(r => r.place === 1) : null;
+  if(rows && rows.length > 1) top.forEach(r => { if(r.pts > 0) try{ google.script.run.withFailureHandler(() => {}).saveFeats(r.name, GAME_ID, {wins: 1}); }catch(e){} });   // 🥇 ss-r4: ⚡ Storm 👥 winner(s) → Family Champ
   GF.result({wrap: $('result'), card: $('result-card'), win: true, icon: '⚡',
     title: rows ? (top.length > 1 ? 'A tie! ⚡ ' + top.map(r => r.name).join(' & ') : '⚡ ' + top[0].name + ' wins the storm!') : '⚡ Storm over!',
     sub: rows ? 'Same wheels · ' + m + ' min each' : S0.whole ? '✨ You spelled the whole wheel' + (S0.whole > 1 ? ' ' + S0.whole + ' times!' : '!') : 'Every real word counted!',
@@ -1109,6 +1111,7 @@ function stormResult(game){
 }
 function openStormBook(game){ const g0 = game || G; if(!g0 || !g0.storm) return; WordPool.book([{title: '⚡ YOUR STORM WORDS', words: g0.storm.found.slice()}], Object.assign(dictOpts('book'), {onOpen: null, onClose: null})); }
 // 🥇 + 🔎 inside the shared result card (above its buttons)
+function dailyOnce(name){ const k = 'ss_dailydone:' + name, d = todayKey(); try{ if(localStorage.getItem(k) === d) return false; localStorage.setItem(k, d); }catch(e){} return true; }   // 🌟 ss-r4: count a 🌟 Daily Spell once a day per player
 function rankRows(list){ const rows = list.map(r => Object.assign({}, r)).sort((a, b) => b.pts - a.pts); rows.forEach(r => { r.place = 1 + rows.filter(x => x.pts > r.pts).length; }); return rows; }
 function resultExtras(rows, missed){
   const card = $('result-card'), row = card && card.querySelector('.gf-r-btns'); if(!row) return;
@@ -1163,7 +1166,8 @@ function turnsFinish(quiet){
   const thisGame = G, M = G.M, L = G.L, T0 = G.turns, secs = Math.max(1, Math.round(G.t)); G.done = true;
   stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){}
   const rows = rankRows(T0.list);
-  rows.forEach(r => { if(r.pts > 0 || r.words) saveWin(thisGame.lvl, {timeSec: secs, stars: 0, score: r.pts, theme: L.theme + ' · 👥', cleared: M.cleared, stats: {words: r.words, games: 1}}, 0, r.name); });
+  const daily = M.cleared && String(L.theme).indexOf('🌟 Daily') === 0;
+  rows.forEach(r => { if(r.pts > 0 || r.words) saveWin(thisGame.lvl, {timeSec: secs, stars: M.cleared ? 1 : 0, score: r.pts, theme: L.theme + ' · 👥', cleared: M.cleared, stats: Object.assign({words: r.words, games: 1}, r.place === 1 && r.pts > 0 ? {wins: 1} : {}, daily && dailyOnce(r.name) ? {daily: 1} : {})}, 0, r.name); });   // 🏅 ss-r4: 🥇 wins · 🌟 daily (once a day) · a full grid = 1 ⭐ (the 🌟 daily goal)
   journalSave(M); if(quiet) return;
   setTimeout(() => { if(G !== thisGame) return; const top = rows.filter(r => r.place === 1);
     GF.result({wrap: $('result'), card: $('result-card'), win: M.cleared, icon: '👥', steps: GAME_STEPS,
@@ -1190,7 +1194,7 @@ function finishGame(quiet){
   stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){}
   const words = [...M.found].filter(w => M.P.grid.words.some(p => p.word === w)).length;
   if(words + M.bonus.size > 0) saveWin(G.lvl, {timeSec: secs, stars, score: M.score, theme: L.theme, cleared,
-    stats: Object.assign({words, bonus: M.bonus.size, longest: M.longest, starword: M.starFound ? 1 : 0, hints: M.hints, games: 1}, L.journey && cleared ? {stops: L.journey} : {})});
+    stats: Object.assign({words, bonus: M.bonus.size, longest: M.longest, starword: M.starFound ? 1 : 0, hints: M.hints, games: 1}, L.journey && cleared ? {stops: L.journey} : {}, cleared && String(L.theme).indexOf('🌟 Daily') === 0 && dailyOnce(S.player) ? {daily: 1} : {})});   // 🌟 ss-r4 Daily Speller
   journalSave(M);   // 📖 ss-r1b: every word found → the player's word journal (Collection cards)
   if(quiet) return;
   const jn = L.journey; if(jn && cleared){ saveJourney(jn + 1); J.walk = {from: jn};   // 🧑 ss-r3c: the map walks the Avatar on next time it shows
@@ -1301,4 +1305,4 @@ if(document.readyState === 'loading') addEventListener('DOMContentLoaded', boot)
 <script src="inc/IsoLook_coral.js"></script>   <!-- 🌸 ss-r2: the islet's kits (IsoKit · IsoProps · 6 IsoLook) — online they come lazily (isleKits), offline + tests inline -->
 </body>
 </html>
-<!-- (ss-r0+ss-r1+ss-r1b+ss-r2+wp-1+ss-r3a+ss-r3b+ss-r3c+ss-r3d) END OF Spellspin.html -->
+<!-- (ss-r0+ss-r1+ss-r1b+ss-r2+wp-1+ss-r3a+ss-r3b+ss-r3c+ss-r3d+ss-r4) END OF Spellspin.html -->
