@@ -1028,7 +1028,7 @@ function fdTap(e){
   FDP.pick = {i: c.i, j: c.j, can, pre: can.ok || can.why === 'seeds' ? FD.previewSteps(G, c.i, c.j) : null, t: performance.now()};
   UISound.play('tap');
   if(!can.ok) fdWhy(can.why, c);
-  else { const K = fdK2(FDP.sel), cost = FD.costOf(G, FDP.sel, c.i, c.j); banner(K.icon + ' Tap again to ' + (FDP.sel === 'canal' ? 'dig' : 'plant') + ' · ' + cost + ' 🌰' + (cost < K.cost ? ' 💧' : '') + (FDP.pick.pre.gain > 0 ? ' · +' + FDP.pick.pre.gain + ' steps!' : '')); }
+  else { const K = fdK2(FDP.sel), cost = FD.costOf(G, FDP.sel, c.i, c.j); banner(K.icon + ' Tap again to ' + (FDP.sel === 'canal' || FDP.sel === 'pit' ? 'dig' : 'plant') + ' · ' + cost + ' 🌰' + (cost < K.cost ? ' 💧' : '') + (FDP.pick.pre.gain > 0 ? ' · +' + FDP.pick.pre.gain + ' steps!' : '')); }
 }
 function fdWhy(why, c){ const K = fdK2(FDP.sel);
   if(why === 'seal'){ banner('🚫 They need a way in! Leave a path open', 'bad'); UISound.play('error'); FDP.shake = {i: c.i, j: c.j, t: performance.now()}; }
@@ -1055,11 +1055,18 @@ function fdOpenCard(P){
   box.querySelector('[data-a="move"]').onclick = () => { if(G.seeds < FD.moveCost(G)){ UISound.play('error'); banner('🌰 Moving costs 1 seed', 'bad'); return; } FDP.mode = 'move'; FDP.moveId = P.id; fdCloseCard(); banner('🚚 Tap an empty spot to move the ' + sp.name + ' (it keeps its stage)'); };
 }
 /* 🌊 ✦ fd-2b the pond chapter's taps: a bridge lifts / lowers at once (timing is the fun), the lever swaps the corn gates, a canal opens its card */
-function fdPondTap(c){ if(!G.C.pond) return false;
+function fdPondTap(c){ if(G.C.n < 4) return false;   // 🌊 fd-2b · from ch 4 on (fd-3a)
+  const Pt = FD.pitAt(G, c.i, c.j); if(Pt){ FDP.pick = null; fdOpenPit(Pt); return true; }   // 🕳️ fd-3a
   const B = FD.bridgeAt(G, c.i, c.j); if(B){ fdCloseCard(); FDP.pick = null; const r = FD.toggleBridge(G, B.id); fdPondSay(r, B.up ? '🌉 Bridge UP — they must go round!' : '🌉 Bridge down — they can cross'); return true; }
   const S = FD.switchAt(G, c.i, c.j); if(S){ fdCloseCard(); FDP.pick = null; const r = FD.flip(G, S.id); fdPondSay(r, '🌽 Corn gates swapped — the walk changes lanes!'); return true; }
   const C = FD.canalAt(G, c.i, c.j); if(C){ FDP.pick = null; if(FDP.sel === 'bridge'){ if(FD.buildBridge(G, c.i, c.j)){ UISound.play('pop'); fdCloseCard(); } return true; } fdOpenCanal(C); return true; }
   return false; }
+/* 🕳️ ✦ fd-3a a pit's card: what it does + ready / digging out / paused + fill it back */
+function fdOpenPit(Pt){ fdCloseCard(); const box = document.createElement('div'); box.className = 'fd-card'; box.id = 'fd-card'; const st = Pt.pauseT > 0 ? '⏸️ Paused by a long word (' + Math.ceil(Pt.pauseT) + ' s)' : Pt.digT > 0 ? '⏳ Digging out… ' + Math.ceil(Pt.digT) + ' s' : '✅ Ready';
+  box.innerHTML = '<button class="x" data-sound="tap" aria-label="Close">✖</button><div class="hd"><span class="ic">🕳️</span><div>Pit · ' + st + '<small>Whoever steps in is stuck ' + FD.PIT.stuck + ' s and loses ' + Math.round(FD.PIT.will * 100) + ' % Will · then ' + FD.PIT.dig + ' s to dig it out again. Never blocks the way.</small></div></div>' +
+    '<div class="row"><button class="sp-btn sp-secondary" data-a="fill">♻️ Fill it back · +1🌰</button></div>';
+  $('arena').appendChild(box); box.querySelector('.x').onclick = () => fdCloseCard();
+  box.querySelector('[data-a="fill"]').onclick = () => { FD.fillPit(G, Pt.id); UISound.play('pop'); fdCloseCard(); fdHints(); }; }
 function fdPondSay(r, okTxt){ if(r.ok){ UISound.play('whoosh'); banner(okTxt); fdHints(); return; } UISound.play('bump');
   banner(r.why === 'rest' ? '⏳ Wait ' + Math.ceil(r.left) + ' s — it needs a little rest' : r.why === 'busy' ? '🚶 Someone is on it — wait a moment' : r.why === 'seal' ? '🚫 They need a way in! That would close the last way' : '🤔 Not now', r.why === 'seal' ? 'bad' : ''); }
 function fdOpenCanal(C){ fdCloseCard(); const B = FD.bridgeAt(G, C.i, C.j), box = document.createElement('div'); box.className = 'fd-card'; box.id = 'fd-card';
@@ -1147,7 +1154,7 @@ function fdMode(){ const w = innerWidth, h = innerHeight; if(h < 520 && w > h) r
   '#fd-left{display:none}#fd-left:empty{display:none !important}#scr-play.tl-land #fd-left{display:flex;flex-direction:column;justify-content:center;flex:0 0 auto}',
   '#scr-play.tl-land #fd-left .fd-build{flex-direction:column;flex-wrap:nowrap;padding:6px 4px;gap:var(--bgap,6px)}',
   '#scr-play.tl-land #fd-left .fd-seeds{font-size:.95rem;padding:0}',
-  '#fd-build .fd-seeds{min-width:3.3em;text-align:center}',
+  '#fd-build .fd-seeds{min-width:3.3em;text-align:center}', '#fd-build.eight .fd-seeds{min-width:2.2em;padding:0;font-size:.92rem;line-height:1.05;white-space:normal;width:2.4em}',   /* 🕳️ fd-3a */
   '#scr-play.tl-land #fd-left .fd-build.two{display:grid;grid-template-columns:repeat(2,var(--skk-bs,46px));justify-items:center;align-items:center} #scr-play.tl-land #fd-left .fd-build.two .fd-seeds{grid-column:1 / -1;text-align:center}',   /* 🌊 fd-2b */
   '#scr-play.tl-land #panel{width:auto !important;flex:0 0 auto;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px}',
   /* Aowu 17:57: right side = 3 × 2 for the hero on top, 3 × 2 for the pet below */
@@ -1195,8 +1202,9 @@ function fdLayout(){
 // 🌊 fd-2b: 7 build buttons (5 plants + 🌊 + 🌉) — sideways phone: a 2-column plant column · otherwise ONE row of smaller buttons
 function fdBuildSize(mode){ const bb = $('fd-build'); if(!bb) return; const n = bb.querySelectorAll('.fd-plant').length; mode = mode || fdMode();
   bb.classList.toggle('two', n > 5 && mode === 'land'); if(n <= 5 || mode === 'land'){ bb.style.removeProperty('--skk-bs'); return; }
-  const pw = ((bb.parentNode || {}).clientWidth || 360) - 18, sd = bb.querySelector('.fd-seeds'), sw = Math.max(58, sd ? sd.getBoundingClientRect().width + 6 : 58);   // the 🌰 count may grow to 3 digits
-  let gap = 7, bs = Math.floor((pw - sw - n * gap) / n); if(bs < 40){ gap = 4; bs = Math.floor((pw - sw - n * gap) / n); }
+  bb.classList.toggle('eight', n >= 8);   // 🕳️ fd-3a: 8 tools → a slim 🌰 chip, one row on an upright phone
+  const pw = ((bb.parentNode || {}).clientWidth || 360) - 18, sd = bb.querySelector('.fd-seeds'), sw = n >= 8 ? (sd ? sd.getBoundingClientRect().width + 4 : 46) : Math.max(58, sd ? sd.getBoundingClientRect().width + 6 : 58);   // the 🌰 count may grow to 3 digits
+  let gap = 7, bs = Math.floor((pw - sw - n * gap) / n); if(bs < 40){ gap = n >= 8 ? 3 : 4; bs = Math.floor((pw - sw - n * gap) / n); }
   bb.style.setProperty('--bgap', gap + 'px'); bb.style.setProperty('--skk-bs', Math.max(36, Math.min(52, bs)) + 'px'); }
 function fdPlaceBuild(mode){ const A = $('arena'); let L = $('fd-left'); if(!L){ L = document.createElement('div'); L.id = 'fd-left'; A.insertBefore(L, A.firstChild); }
   const bb = $('fd-build'); if(!bb) return; if(mode === 'land'){ if(bb.parentNode !== L) L.appendChild(bb); } else if(bb.parentNode !== $('panel')) $('panel').insertBefore(bb, $('panel').firstChild); fdBuildSize(mode); }
@@ -1785,4 +1793,4 @@ function tdResultBadge(){
 /* 🏷️ TD LOGO END */</script>
 </body>
 </html>
-<!-- (td-2+td-logo+iso2-b+act-2+td-scenes+fd-1a+fd-1a2+fd-1b+fd-1c+fd-1d+fd-1e+fd-2a+wr-1+fd-2b+td-wear+mo-td+td-turn+s-td+iso-turn) END OF TDStories.html -->
+<!-- (td-2+td-logo+iso2-b+act-2+td-scenes+fd-1a+fd-1a2+fd-1b+fd-1c+fd-1d+fd-1e+fd-2a+wr-1+fd-2b+td-wear+mo-td+td-turn+s-td+iso-turn+fd-3a) END OF TDStories.html -->
