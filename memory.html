@@ -762,7 +762,7 @@ async function revealScramble(){
   say('Remember them, if you can!');
   if(!await countdown(REVEAL_S[n] || 4, '👀 Remember them… if you can! ') || G !== tg) return;
   G.cards.forEach(c => c.up = false); paintAll(); await wait(500); if(G !== tg) return;
-  showBanner('🐟 Goldie scrambles the cards — follow them!', 'gold'); say('Follow the cards!');
+  showBanner('🐟 Goldie scrambles the cards — follow them!', 'gold'); cheerFollow(); /* 📣 cs-mm */ say('Follow the cards!');
   for(let k = 0; k < n; k++){
     const h = hiddenIdx(); if(h.length < 3) break; const pl = G.lx && G.lx.scr ? G.lx.scr[k] : null; const i = pl ? pl[0] : pick(h); let j = pl ? pl[1] : i, g = 0; while(j === i && g++ < 20) j = pick(h);   /* 📡 mm-4: the host's plan */
     await swapPair(i, j, {ms: Math.round(460 - 170 * k / Math.max(1, n - 1)), glow: false, quiet: k % 2}); if(G !== tg) return;
@@ -874,6 +874,7 @@ async function doSwaps(n, glow){
     const h = hiddenIdx(); if(h.length < 3) break; const seen = h.filter(i => G.cards[i].seen);
     const i = seen.length && Math.random() < 0.7 ? pick(seen) : pick(h); let j = i, g = 0; while(j === i && g++ < 20) j = pick(h);
     if(k === 0) showBanner(glow ? '🔀 Watch — two cards swap places!' : n > 1 ? '🐟 Goldie swaps 2 × 2 cards!' : '🐟 Goldie swapped two cards!');
+    if(k === 0) cheerSwap(!!(G.cards[i].seen || G.cards[j].seen)); /* 📣 cs-mm */
     await swapPair(i, j, {glow, ms: glow ? 700 : 560}); if(G !== tg) return;
   }
 }
@@ -1005,20 +1006,36 @@ function saveText(res){
   const fe = res.feats; if(fe){ (fe.newTitles || []).forEach(t => { h += '<br><span class="title-new">🏷️ New title: ' + t.icon + ' ' + UI.esc(t.name) + '</span>'; }); (fe.newBadges || []).forEach(b => { h += '<br><span class="feat-new">' + b.medal + ' ' + b.icon + ' ' + UI.esc(b.name) + ' · ' + b.tierName + '</span>'; }); }
   return h;
 }
-/* 📣 CHEERSQUAD (cs-3b) START — the crowd beside the board (CheerSquad.html, 📣 Cheer chat; same method as Chess / Checkers). Don't remove: the Cheer chat re-applies it. */
+/* 📣 CHEERSQUAD (cs-mm) START — the crowd beside the board (CheerSquad.html, 📣 Cheer chat; cs-3b + round 2 cs-mm). Don't remove: the Cheer chat re-applies it.
+   🐘 Ellie vs 🐟 Goldie · 🪶 lite overlay · fans only in the margins around the board (the board never shrinks; phones upright: no room = fine). */
+const CHR = {t: 0};
 function cheerTaken(){ return Array.from(document.querySelectorAll('#gbar, #board, #side, #turncard, #peek:not(.hidden), .top-btn')); }
 function cheerMount(){
   if(!window.Cheer || !G) return; Cheer.unmount(); const box = $('scr-play');
-  Cheer.mount(box, {game: 'memory', players: G.players.map((p, i) => ({name: p.name, side: i, human: true})).concat(G.players.length < 2 ? [{name: 'Shuffles', side: 1, human: false}] : []), me: {name: S.player}, family: (S.players || []).map(p => p.Name), avatars: S.avatars || {}, mode: 'overlay',
+  G.ch = {low: false, last2: false, back: G.players.map(() => 0), cb: G.players.map(() => false)};   /* once-per-game flags */
+  Cheer.mount(box, {game: 'memory', players: G.players.map((p, i) => ({name: p.name, side: i, human: true})).concat(G.players.length < 2 ? [{name: 'Goldie', side: 1, human: false}] : []), me: {name: S.player}, family: (S.players || []).map(p => p.Name), avatars: S.avatars || {}, mode: 'overlay', lite: true,
     zones: () => Cheer.freeZones(box, cheerTaken), avoid: cheerTaken,
     clear: b => { const B = box.getBoundingClientRect(), F = $('board').getBoundingClientRect(), l = F.left - B.left, t = F.top - B.top; return !(b.r > l - 3 && b.l < l + F.width + 3 && b.b > t - 3 && b.t < t + F.height + 3); }});
+  clearInterval(CHR.t); const tg = G; CHR.t = setInterval(() => { if(!window.Cheer || !Cheer.active() || G !== tg || box.classList.contains('hidden')){ clearInterval(CHR.t); return; }
+    Cheer.pause(!!G.paused);
+    if(G.mode === 'time' && G.started && !G.over && !G.ch.low && G.limit - elapsed() < 15000){ G.ch.low = true; Cheer.react('close', {side: 0, force: true}); } }, 400);   /* ⏱️ the clock went red */
 }
 function cheerGo(){ if(!window.Cheer || !Cheer.active() || !G) return; Cheer.hush(false); Cheer.react('start', {side: 0}); }
-function cheerSay(kind, i){ if(!window.Cheer || !Cheer.active() || !G) return; Cheer.react(kind, {side: i}); }
-function cheerEnd(winners){ if(!window.Cheer || !Cheer.active() || !G) return; Cheer.hush(false);
-  if(!winners) return Cheer.react('lose', {side: G.turn});   /* 💀 hardcore: a card you'd seen */
-  if(winners.length !== 1) return Cheer.react('goal', {side: -1});   /* a tie: everyone claps */
-  Cheer.react('win', {side: G.players.indexOf(winners[0])}); }
+function cheerSay(kind, i){ if(!window.Cheer || !Cheer.active() || !G) return; const P = G.players[i], ch = G.ch || {};
+  if(kind !== 'goal' || !P){ Cheer.react(kind, {side: i}); return; }
+  const top = Math.max.apply(null, G.players.map(p => p.pairs));
+  G.players.forEach((p, j) => { if(ch.back) ch.back[j] = Math.max(ch.back[j], top - p.pairs); });
+  if(G.players.length > 1 && ch.cb && !ch.cb[i] && ch.back[i] >= 2 && P.pairs === top && G.players.some((p, j) => j !== i && p.pairs === top)){ ch.cb[i] = true; Cheer.react('comeback', {side: i, force: true}); }   /* 🔄 tied it up */
+  else if(P.streak === 5) Cheer.react('big', {side: i, force: true});   /* 🔥 5 in a row */
+  else Cheer.react('goal', {side: i});   /* every pair — 📸 family pop and 🔗 STEAM "belong together" too */
+  if(!ch.last2 && G.pairs - G.found === 2 && G.pairs > 2){ ch.last2 = true; setTimeout(() => { if(G && !G.over && window.Cheer && Cheer.active()) Cheer.react('close', {side: i, force: true}); }, 1500); } }   /* 🏁 last 2 pairs */
+function cheerFollow(){ if(!window.Cheer || !Cheer.active() || !G) return; Cheer.hush(false); Cheer.react('close', {side: 0, force: true}); }   /* 🌀 "follow them!" lean-in */
+function cheerSwap(seen){ if(!window.Cheer || !Cheer.active() || !G) return; Cheer.react('close', {side: G.turn, force: seen}); }   /* 🔀 gasp — 🐟 Goldie did it (louder on a card you had seen) */
+function cheerEnd(winners){ if(!window.Cheer || !Cheer.active() || !G) return; clearInterval(CHR.t); Cheer.pause(false); Cheer.hush(false);
+  if(!winners) return Cheer.react('lose', {side: G.turn, force: true});   /* 💀 hardcore: a card you'd seen */
+  if(!winners.length) return Cheer.react('lose', {side: 0, force: true});   /* ⏰ time's up */
+  if(winners.length !== 1) return Cheer.react('goal', {side: -1, force: true});   /* a tie: everyone claps */
+  Cheer.react('win', {side: G.players.indexOf(winners[0]), force: true}); }
 function cheerFaces(){ setTimeout(() => { const card = $('result-card'); if(!card || !window.Cheer || !Cheer.active() || card.querySelector('.cs-faces') || $('result').classList.contains('hidden')) return;
   const c = Cheer.faces(5, {h: 54}); if(!c) return; const cap = document.createElement('div'); cap.className = 'cs-faces-cap'; cap.textContent = '📣 Your cheer squad';
   const at = card.querySelector('.res-btns'); if(!at) return; card.insertBefore(c, at); card.insertBefore(cap, at); }, 900); }
@@ -1342,4 +1359,4 @@ const GMOOD = (function(){
 </script>
 </body>
 </html>
-<!-- (11n+r32+back-1+modes-3+p1b+p1d+cs-3b+mm-1+mm-2+mm-3+mm-4+mm-5+st-1+24u-c+lk-6b+24y-b) END OF Memory.html -->
+<!-- (11n+r32+back-1+modes-3+p1b+p1d+cs-3b+mm-1+mm-2+mm-3+mm-4+mm-5+st-1+24u-c+lk-6b+24y-b+cs-mm) END OF Memory.html -->
