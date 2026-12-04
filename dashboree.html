@@ -31,7 +31,8 @@
      db-r0b3 🧠 think stations: 🌀 Gravity Drop (DashboreeGravity — stand on the ⬆️ box, the cube tips 90°, the camera stays upright) · 🎯 Target Dash (DashboreeTarget — run to 3 spots, pull back + let go to throw)
      db-r0b4 👥 crowd: 4–8 runners (🪶 lite bots: no ink past ~15 m) · ⚡ Hard +: the last runner sits out the next station as a 👻 ghost (see-through, no points) ·
        🎈 Tease Party: sitters toss 🛏️ 💦 🎊 (5 s cooldown → a wobble, never an out) · 🤾 3v3 / 4v4 · 8 runners drawn apart on a cup / cube top / spot ring (visual only) · tests: Test Harness dashboree-3d.js
-       · 🏝️ lab 🎪 Stations tab (🌋 🏃 🎩 🌀 🎯 played by 4 🤖 on a loop). Next: R0b4 👥 👻 🎈.
+       · 🏝️ lab 🎪 Stations tab (🌋 🏃 🎩 🌀 🎯 🪜 played by 4 🤖 on a loop).
+     db-r1a 🪜 Trick Stairs (DashboreeStairs — side cam · 🛝 icy · 🧱 fake (the colour rule) · 🌀 spring · 🎳 rolling balls) + 🗃️ 3d-s1 models (P.models before K.warm: rocks · crates · palms · bushes · clouds · rain pillows; code props = fallback). Next: R1b 🧭 Chase Maze.
      Phases of a run (G.ph): intro → hop → ready (3-2-1) → play → over → vote → link → hop … → final → 🏁 card. The engine (DBE) owns the rules; this page owns cameras, input, HUD, acts. -->
 <script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js", "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js"}}</script>   <!-- 🧊 three.js (same pin as ThreeLab / Paintpult) -->
 <script src="inc/Themes.js"></script>
@@ -272,7 +273,8 @@
 <script src="inc/DashboreeDash.js"></script>
 <script src="inc/DashboreeCups.js"></script>
 <script src="inc/DashboreeGravity.js"></script>
-<script src="inc/DashboreeTarget.js"></script>   <!-- 📏 db-r0b1: the stations = lazy parts (GameParts.need — a run downloads only its own stations; offline + tests = inline) -->
+<script src="inc/DashboreeTarget.js"></script>
+<script src="inc/DashboreeStairs.js"></script>   <!-- 📏 db-r0b1: the stations = lazy parts (GameParts.need — a run downloads only its own stations; offline + tests = inline) -->
 </head>
 <body ontouchstart="">
 <canvas id="gl"></canvas>   <!-- 🧊 the party islands — under every screen, drawn while a run or the 🏝️ lab is on -->
@@ -333,6 +335,7 @@ if(window.UI && UI.GAME_HELP && !UI.GAME_HELP[GAME_ID]) UI.GAME_HELP[GAME_ID] = 
   '🫧 Every tile someone finds stays marked: ✅ real · ❌ trap. Watch the others! 🌧️ Rain Run: run out of the glowing rings before the drops land.',
   '🌋 Floor Is Lava: orange tiles turn to lava (or fall away) — move! A 🌊 wave? ⤴ jump it or stand on a grey rock. 🏃 Dash & Jump: run right, ⤴ jump the gaps + hurdles, run onto 🟡 pads. 🎩 Magic Cups: watch the ball, then run to the ring in front of its cup!',
   '🌀 Gravity Drop: one box lights a ⬆️ face — run onto that box before 3-2-1! The cube tips and that face becomes the top. Everyone else slides into the net and boings back up. 🎯 Target Dash: run to the glowing spot, PULL the stick back (further = further, sideways = steer) and let go — or tap ⤴ / 🎯 when the ring is on the target. Hit all 3 first!',
+  '🪜 Trick Stairs: run up (right on the screen) · ⤴ jump OVER the shiny icy 🛝 steps · the sign at the bottom shows the colour pair that crumbles (🟨 then 🟪 = 💥) · 🌀 springs bounce you up · step up / down the screen to dodge the 🎳 balls.',
   'After each station everyone taps ✅ Pass (or it passes by itself after 10 s).'];
 
 const WEBAPP_URL = ''+__SP("webAppUrl")+'';
@@ -467,7 +470,8 @@ function boot3d(){ if(D3.boot && D3.state !== 'failed') return D3.boot;
         K.WATCH.onLow = () => { K.applyLayers(K.LOOK.L); K.resize(); };
         if(QS.get('meter') === '1') document.body.classList.add('db-meter');
         if(K.preset && K.Bld.bake) K.Bld.bake();   /* ☀️ 3d-k2: baked sun + sky bounce in every geometry built from now on */
-        D3.state = 'ready'; K.loop(frame3d); res(true); }); }, () => { D3.state = 'failed'; res(false); }); });
+        const go = () => { D3.state = 'ready'; K.loop(frame3d); res(true); };
+        if(QS.get('models') === '0' || window.DB_NOMODELS) go(); else D3.P.models().then(go, go); }); }, () => { D3.state = 'failed'; res(false); }); });   /* 🗃️ db-r1a: the 3d-s1 models load behind the loader, before any island is built (K.warm) · ?models=0 = code props only */
   return D3.boot; }
 let LOOPFN = null;
 function padsFit(){ try { if(UI.pad && UI.pad.arcAll) requestAnimationFrame(() => UI.pad.arcAll($('stage'))); } catch(e){} }
@@ -560,8 +564,9 @@ function setPhase(ph){ G.ph = ph; G.pt = 0; G.skip = false; const H = D3.H, o = 
   if(ph === 'ready'){ G.S = DBE.sitOut(G.views[G.k].S0, G.run.sit, G.run.mode === 'tease'); G.V = G.views[G.k]; G.cnt = 3; big('3'); say321(3); if(o.st === 'dodge'){ G.S.run.forEach((P, i) => G.tags.float(i, P.team ? '🩵' : '🩷', 2.4, performance.now() / 1000)); banner('🤾 You + 🤖 ' + G.R[1].name + ' = 🩷 Team Pink'); } }
   if(ph === 'play'){ big('GO!'); UISound.play('success'); G.stT = 0; actLabel();
     if(o.st === 'gravity') setTimeout(() => banner('🌀 Watch for the glowing ⬆️ face — run onto THAT box before the cube turns!'), 700);
-    if(o.st === 'target') setTimeout(() => banner('🎯 Run to spot 1 · 🕹️ pull back + let go = throw (or tap 🎯 when the ring sits on the target)'), 700); }
-  if(ph === 'over'){ big(o.st === 'tiles' || o.st === 'dash' || o.st === 'target' ? 'Finish! 🏁' : o.st === 'cups' ? '🎩 Ta-da!' : o.st === 'gravity' ? '🌀 Last drop!' : 'Time! ⏰'); UISound.play('success'); }
+    if(o.st === 'target') setTimeout(() => banner('🎯 Run to spot 1 · 🕹️ pull back + let go = throw (or tap 🎯 when the ring sits on the target)'), 700);
+    if(o.st === 'stairs') setTimeout(() => banner(G.S.rule ? '🪜 The colour rule: ' + stairsRule() + ' · ⤴ jump the icy 🛝 steps · step aside from the 🎳 balls' : '🪜 Climb! ⤴ Jump over the shiny icy 🛝 steps · 🌀 springs bounce you up · step aside from the 🎳 balls'), 700); }
+  if(ph === 'over'){ big(o.st === 'tiles' || o.st === 'dash' || o.st === 'target' || o.st === 'stairs' ? 'Finish! 🏁' : o.st === 'cups' ? '🎩 Ta-da!' : o.st === 'gravity' ? '🌀 Last drop!' : 'Time! ⏰'); UISound.play('success'); }
   if(ph === 'vote') openVote();
   if(ph === 'link'){ const V = G.views[G.k - 1], st = DBV[G.run.plan.order[G.k - 1].st], ex = st.exit(V.S0), I0 = islOf(G.k - 1), L = G.W.links[G.isl[G.k - 1]];
     const sameIsl = G.isl[G.k] === G.isl[G.k - 1]; G.lk = null;
@@ -662,7 +667,7 @@ function unstack(S0, dt){ const R = G.R, n = R.length, gh = S0.ghost || [], ox =
   const k = Math.min(1, dt * 12); R.forEach((r, i) => { const L = Math.hypot(ox[i], oz[i]), c = L > 0.45 ? 0.45 / L : 1; r.ux = (r.ux || 0) + (ox[i] * c - (r.ux || 0)) * k; r.uz = (r.uz || 0) + (oz[i] * c - (r.uz || 0)) * k; r.x += r.ux; r.z += r.uz; }); }
 function spreadNow(){ if(!G) return 0; let m = 1e9; const R = G.R, gh = (G.S || {}).ghost || []; for(let i = 0; i < R.length; i++) for(let j = i + 1; j < R.length; j++){ if(gh[i] || gh[j] || Math.abs(R[i].y - R[j].y) > 0.6) continue; m = Math.min(m, Math.hypot(R[i].x - R[j].x, R[i].z - R[j].z)); } return m; }   /* 🧪 tests */
 /* ---------- 🕹️ input → the station ---------- */
-const STICK_ST = ['rain', 'dodge', 'lava', 'dash', 'cups', 'gravity', 'target'];   /* 🕹️ stick → the ground, camera-relative (🏃 side cam: screen right = forward) */
+const STICK_ST = ['rain', 'dodge', 'lava', 'dash', 'cups', 'gravity', 'target', 'stairs'];   /* 🕹️ stick → the ground, camera-relative (🏃 side cam: screen right = forward) */
 function inputStation(){ if(window.DB_AUTO) return; const o = cur(), S0 = G.S, IN = G.IN, k = G.keys;
   let sx = IN.m ? IN.sx * IN.m : 0, sy = IN.m ? IN.sy * IN.m : 0;
   if(k.l) sx = -1; if(k.r) sx = 1; if(k.u) sy = -1; if(k.d) sy = 1;
@@ -678,7 +683,7 @@ function jumpPress(){ if(!G || G.paused) return; if(['intro', 'link'].includes(G
 function slidePress(){ if(!G || G.paused) return; if(G.ph === 'hop'){ if(!G.meReady && G.mv.sl <= 0 && G.mv.slcd <= 0 && G.mv.jt < 0){ G.mv.sl = 0.45; G.mv.slcd = 0.95; D3.K.tone(300, 0.12, {type: 'sine'}); } return; }
   if(G.ph !== 'play') return; const o = cur(); if(STICK_ST.includes(o.st)) DBE.ST[o.st].input(G.S, G.me, {slide: true}); }
 /* ✋ interact: 🐧 Dash talks · your ring = "I'm ready" · 🤾 throw in Dodge Ball · else a wave */
-const DASH_TIPS = ['🐧 Dash: Hi! Hop on your glowing ring when you are ready!', '🐧 Dash: 🫧 Watch the others — every tile they find stays marked!', '🐧 Dash: 🌧️ Rings on the floor = something is falling there. Run!', '🐧 Dash: 🤾 Out? Keep throwing from the jail — a hit brings you back in!', '🐧 Dash: 🛝 Slide is a fast dash — and you duck under high balls!', '🐧 Dash: 🌋 Orange tiles turn to lava — and a 🌊 wave? Jump it or find a grey rock!', '🐧 Dash: 🏃 Jump the gaps, run onto the yellow pads — and wait for the pillows!', '🐧 Dash: 🎩 Keep your eyes on the ball when 🐙 Wobbles shuffles!', '🐧 Dash: 🌀 The ⬆️ face goes UP — so its box stays on top!', '🐧 Dash: 🎯 Pull the stick back further to throw further — watch the landing ring!'];
+const DASH_TIPS = ['🐧 Dash: Hi! Hop on your glowing ring when you are ready!', '🐧 Dash: 🫧 Watch the others — every tile they find stays marked!', '🐧 Dash: 🌧️ Rings on the floor = something is falling there. Run!', '🐧 Dash: 🤾 Out? Keep throwing from the jail — a hit brings you back in!', '🐧 Dash: 🛝 Slide is a fast dash — and you duck under high balls!', '🐧 Dash: 🌋 Orange tiles turn to lava — and a 🌊 wave? Jump it or find a grey rock!', '🐧 Dash: 🏃 Jump the gaps, run onto the yellow pads — and wait for the pillows!', '🐧 Dash: 🪜 Read the sign at the bottom of the stairs — that colour pair crumbles!', '🐧 Dash: 🎩 Keep your eyes on the ball when 🐙 Wobbles shuffles!', '🐧 Dash: 🌀 The ⬆️ face goes UP — so its box stays on top!', '🐧 Dash: 🎯 Pull the stick back further to throw further — watch the landing ring!'];
 function teaseMine(){ return !!(G && G.ph === 'play' && G.S && G.S.tease && G.S.ghost && G.S.ghost[G.me]); }
 function teaseTarget(){ const list = DBE.teaseTargets(G.S, G.me); if(!list.length) return null; const rows = DBE.standings(G.run); return rows.map(q => q.i).find(i => list.includes(i)); }   /* 🎈 the points leader first (party fun) */
 function actPress(){ if(!G || G.paused) return; const r = G.R[G.me], now = performance.now() / 1000;
@@ -754,7 +759,7 @@ function onEvent(e){ const o = cur(), V = G.V, C = {K: D3.K, P: D3.P, H: D3.H}; 
   if(e.type === 'roundWin'){ const mineT = G.S.run[G.me].team === e.team; big((e.team ? '🩵' : '🩷') + ' ' + e.rounds[0] + ' : ' + e.rounds[1]); UISound.play(mineT ? 'success' : 'error'); banner(mineT ? '🎉 Your team wins the round!' : '😮 They win this round — next one!'); }
   if(e.type === 'round') banner('🔁 Round ' + e.n + ' — everybody back in!');
   /* 🌋 🏃 🎩 db-r0b2 */
-  if(e.type === 'fall'){ if(mine){ UISound.play('error'); try { navigator.vibrate && navigator.vibrate(40); } catch(x){} banner(o.st === 'dash' ? '🤸 Boing! Back to the edge — jump earlier!' : o.st === 'gravity' ? '🌀 Wheee — into the net! Boing back up the spring pad' : G.S.kind === 'fall' ? '🕳️ Whoops — bounce back!' : '🔥 Hot hot hot!'); } K.tone(o.st === 'lava' && G.S.kind !== 'fall' ? 760 : 260, 0.12, {type: 'triangle'}); }
+  if(e.type === 'fall'){ if(mine){ UISound.play('error'); try { navigator.vibrate && navigator.vibrate(40); } catch(x){} banner(o.st === 'stairs' ? '🧱 Crumble! ' + (G.S.rule ? stairsRule() : 'That step was a trick') + ' — jump over it next time' : o.st === 'dash' ? '🤸 Boing! Back to the edge — jump earlier!' : o.st === 'gravity' ? '🌀 Wheee — into the net! Boing back up the spring pad' : G.S.kind === 'fall' ? '🕳️ Whoops — bounce back!' : '🔥 Hot hot hot!'); } K.tone(o.st === 'lava' && G.S.kind !== 'fall' ? 760 : 260, 0.12, {type: 'triangle'}); }
   if(e.type === 'wobble'){ K.tone(150, 0.25, {type: 'sawtooth'}); if(!G.wobTold){ G.wobTold = true; banner('🐙 Wobbles shakes the floor! Hold on…'); } }
   if(e.type === 'wave' && !G.waveTold){ G.waveTold = true; banner('🌊 A lava wave! ⤴ Jump it — or stand on a grey 🪨 rock'); }
   if(e.type === 'warn' && o.st === 'lava') K.tone(520, 0.05, {type: 'sine'});
@@ -762,7 +767,14 @@ function onEvent(e){ const o = cur(), V = G.V, C = {K: D3.K, P: D3.P, H: D3.H}; 
   if(e.type === 'bonk'){ if(mine){ UISound.play('error'); } K.tone(180, 0.1, {type: 'square'}); }
   if(o.st === 'cups') cupsEvent(e, mine);
   if(o.st === 'gravity') gravityEvent(e, mine);
-  if(o.st === 'target') targetEvent(e, mine); }
+  if(o.st === 'target') targetEvent(e, mine);
+  if(o.st === 'stairs') stairsEvent(e, mine); }
+/* 🪜 Trick Stairs (db-r1a): the colour rule · icy slips · rolling balls */
+function stairsRule(){ const r = G.S.rule, C = DBE.ST.stairs.COLS; return r ? C[r.A].e + ' then ' + C[r.B].e + ' = 💥' : ''; }
+function stairsEvent(e, mine){ const K = D3.K;
+  if(e.type === 'slip'){ K.tone(mine ? 420 : 360, 0.22, {type: 'sine'}); setTimeout(() => K.tone(220, 0.18, {type: 'sine'}), 120); if(mine){ UISound.play('error'); banner('🛝 Wheee — an icy step! ⤴ Jump OVER the shiny blue ones'); } }
+  if(e.type === 'bonk' && e.by === 'ball' && mine && !G.ballTold){ G.ballTold = true; banner('🎳 Bonk! Step up or down the screen to dodge the balls — or ⤴ hop them'); }
+  if(e.type === 'roll' && (e.w || 0) < 2) K.tone(110, 0.35, {type: 'triangle'}); }
 /* 🌀 Gravity Drop: the ⬆️ box · 3-2-1 · whoosh · safe! */
 function gravityEvent(e, mine){ const K = D3.K;
   if(e.type === 'lit'){ K.tone(990, 0.12, {type: 'triangle'}); if(!G.litTold){ G.litTold = true; banner('🌀 That box has a glowing ⬆️ face — that face goes UP. Stand on its box!'); } }
@@ -848,7 +860,7 @@ function stopMood(){ if(G && G.mood && G.mood.stop){ try{ G.mood.stop(); }catch(
 
 /* ================= 🏝️ LAB — ?page=dashboree&db3d=lab (or ⚙️ 🔍 See the 3D islands): every island · the bridge · the 10 traps · the 3 rain kinds · the runners ================= */
 const LABS = [['isl', '🏝️ Islands'], ['link', '🔗 Links'], ['day', '🌅 Day'], ['traps', '🫧 Traps'], ['rain', '🌧️ Rain'], ['st', '🎪 Stations'], ['runners', '🧑 Runners']];   /* db-r0b1: 🏝️ / 🔗 / 🌅 = tap again for the next one · db-r0b3: 🎪 = 🌋 🏃 🎩 🌀 🎯 played by 4 🤖 (tap again) */
-const LAB_ST = [['lava', 1], ['dash', 3], ['cups', 4], ['gravity', 7], ['target', 6]];   /* station → the lab island it stands on (🌋 volcano · ❄️ snow · 🍭 candy · ☁️ sky · 🌙 lantern) */
+const LAB_ST = [['lava', 1], ['dash', 3], ['cups', 4], ['gravity', 7], ['target', 6], ['stairs', 5]];   /* station → the lab island it stands on (🌋 volcano · ❄️ snow · 🍭 candy · ☁️ sky · 🌙 lantern) */
 const LAB_ISL = ['beach', 'volcano', 'jungle', 'snow', 'candy', 'ship', 'lantern', 'sky'], LAB_LINK = ['rope', 'boat', 'zip', 'turtle', 'balloon', 'pads', 'rope'], LAB_DAY = [0.06, 0.35, 0.72, 0.97];
 let LB = null;
 function openLab(){ if(Cover) Cover.hide(); showScreen('play'); document.body.classList.remove('db-ctl'); $('gbar').style.visibility = 'hidden';
@@ -1018,4 +1030,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (db-r0a+db-r0b1+db-r0b2+db-r0b3+db-r0b4) END OF Dashboree.html -->
+<!-- (db-r0a+db-r0b1+db-r0b2+db-r0b3+db-r0b4+db-r1a) END OF Dashboree.html -->
