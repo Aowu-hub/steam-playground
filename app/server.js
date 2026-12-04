@@ -3393,6 +3393,51 @@ function authorizeWordLookup() {
   Logger.log(f.err ? '❌ Still blocked: ' + f.err : '✅ The dictionary works: HELLO = ' + f.m);
   return f;
 }
+/* ================= 🧠 WORDS SEEN (wp-5, 📚 Word Pool chat 2026-12-04, pitch §6 — Aowu "go" 09:00 = every ⭐) =================
+   Settings Seen_<Name> = {"v":1,"d":[["2026-12-04","CAT DOG …"],["2026-12-03","…"]]} — one cell per PLAYER (follows them to every device,
+   📲 offline replays merge in). Each word once, under the day it was FIRST seen, newest day first; the newest 3 000 words kept (≤ 45 000 chars).
+   "Seen" = a word the kid FOUND / solved (every saveWordJournal call — every word game already sends those) or opened on the 📖 card (kit).
+   No Seen_ cell yet → it starts from the player's 📖 word journal (Words_<Name>: the words they found, with the day they first met them).
+   getWordsSeen(name) = {d, count, week} (week = new words in the last 7 days) · saveWordsSeen(name, words) = a merge, so a ✨ wd-1 resend or an
+   offline replay never counts a word twice. Games ask WordPool.fresh(player, words, n) = words the player hasn't met first. */
+const SEEN_MAX_ = 3000, SEEN_CHARS_ = 45000;
+function seenDays_(st, name) {
+  let d = null; try { const o = JSON.parse(st['Seen_' + name] || 'null'); if (o && Array.isArray(o.d)) d = o.d; } catch (e) { d = null; }
+  if (d) return d.filter(r => Array.isArray(r) && /^\d{4}-\d\d-\d\d$/.test(String(r[0]))).map(r => [String(r[0]), String(r[1] || '').split(' ').filter(w => /^[A-Z]{1,20}$/.test(w))]);
+  const by = {}, had = {}; let j = []; try { j = JSON.parse(st['Words_' + name] || '[]') || []; } catch (e) { j = []; }   // first time: the 📖 journal
+  (Array.isArray(j) ? j : []).forEach(r => { const w = String((r && r[0]) || '').toUpperCase(), day = /^\d{4}-\d\d-\d\d$/.test(String(r && r[2])) ? String(r[2]) : '';
+    if (!day || !/^[A-Z]{1,20}$/.test(w) || had[w]) return; had[w] = 1; (by[day] = by[day] || []).push(w); });
+  return Object.keys(by).sort().reverse().map(k => [k, by[k]]);
+}
+function seenWeek_(days, today) {
+  const t = new Date(today + 'T00:00:00Z').getTime();
+  return days.reduce((a, r) => a + ((t - new Date(r[0] + 'T00:00:00Z').getTime()) / 864e5 < 7 ? r[1].length : 0), 0);
+}
+function seenMerge_(name, words, st) {   // no lock here: saveWordsSeen holds it; saveWordJournal never had one
+  const add = [...new Set((Array.isArray(words) ? words : []).slice(0, 300).map(o => String((o && o.w != null ? o.w : o) || '').toUpperCase().replace(/[^A-Z]/g, '')).filter(w => w && w.length <= 20))];
+  st = st || getSettings(); const days = seenDays_(st, name), today = today_(), had = {};
+  days.forEach(r => r[1].forEach(w => { had[w] = 1; }));
+  const fresh = add.filter(w => !had[w]), stored = st['Seen_' + name] != null;
+  if (!fresh.length && stored) return { added: 0, count: Object.keys(had).length, week: seenWeek_(days, today) };
+  if (fresh.length) { const g = days.find(r => r[0] === today); if (g) g[1] = fresh.concat(g[1]); else { days.push([today, fresh]); days.sort((a, b) => a[0] < b[0] ? 1 : -1); } }
+  let n = 0, chars = 0; const keep = [];
+  for (const r of days) { const ws = []; for (const w of r[1]) { if (n >= SEEN_MAX_ || chars + w.length + 1 > SEEN_CHARS_) break; ws.push(w); n++; chars += w.length + 1; } if (ws.length) keep.push([r[0], ws.join(' ')]); if (n >= SEEN_MAX_ || chars >= SEEN_CHARS_) break; }
+  saveSetting('Seen_' + name, JSON.stringify({ v: 1, d: keep }));
+  return { added: fresh.length, count: n, week: seenWeek_(keep.map(r => [r[0], r[1].split(' ')]), today) };
+}
+function getWordsSeen(name) {
+  name = String(name || '').slice(0, 40);
+  try { checkPlayer_(name); } catch (e) { return { ok: false, d: [], count: 0, week: 0 }; }
+  const days = seenDays_(getSettings(), name), today = today_();
+  return { ok: true, d: days.map(r => [r[0], r[1].join(' ')]), count: days.reduce((a, r) => a + r[1].length, 0), week: seenWeek_(days, today), today: today };
+}
+function saveWordsSeen(name, words) {
+  name = String(name || '').slice(0, 40);
+  try { checkPlayer_(name); } catch (e) { return { ok: false }; }
+  if (!Array.isArray(words) || !words.length) return { ok: false };
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try { return Object.assign({ ok: true }, seenMerge_(name, words)); } finally { lock.releaseLock(); }
+}
 // words = [{w, m, e}] met in one game → Settings Words_<Name> as [[word, times, firstDate, meaning, emoji], …] (newest first, ≤ 300)
 // 🏓 SlaBrall: the player's racket design (optional — the game works without one). Settings Racket_<Name> = {v, c1, c2, grip, pat, stk}.
 // 📜 Snakize Snaketale (plan 11y): story progress in Settings 'Snaketale_<Name>' = {diff, st: {'ch-stage': stars}} — best stars kept per stage.
@@ -3466,7 +3511,8 @@ function saveWordJournal(name, words, game) {   // 📚 wp-1: + game (or each wo
       if (g) { const gs = String(r[5] || '').split(',').filter(Boolean); if (gs.indexOf(g) < 0 && gs.length < 6) gs.push(g); r[5] = gs.join(','); } }
     else { list.unshift([w, 1, today, String(o.m || '').slice(0, 90), String(o.e || '').slice(0, 8), g]); seen[w] = -1; } });
   saveSetting(key, JSON.stringify(list.slice(0, 300)));
-  return { ok: true, count: Math.min(300, list.length) };
+  let saw = null; try { saw = seenMerge_(name, words.slice(0, 40).map(o => o && o.w)); } catch (e) { console.error('words seen: ' + e.message); }   // 🧠 wp-5: found words = seen
+  return { ok: true, count: Math.min(300, list.length), seen: saw };
 }
 
 // 🖼️ ImaWord (iw-r2): solved puzzle ids follow the PLAYER (not the device) — Settings ImaWord_<Name> = {done: ['pp-0001', …]} (newest 3 000 kept),
@@ -3672,7 +3718,7 @@ function saveSkillTree(name, game, json) {
   saveSetting(key, JSON.stringify(d));
   return { ok: true, ch: d.ch };
 }
-// (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2+iw-r3+paintpult-r0+wp-1+ss-r2+cw-r1+pp-r1+fbm-1+cc-r3a) END OF Code.gs
+// (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2+iw-r3+paintpult-r0+wp-1+ss-r2+cw-r1+pp-r1+fbm-1+cc-r3a+wp-5) END OF Code.gs
 
 ;
 /* ===== GameData.gs ===== */
@@ -7533,6 +7579,8 @@ return {"include": typeof include === 'function' ? include : undefined,
 "rebuildWordsToRewriteLog": typeof rebuildWordsToRewriteLog === 'function' ? rebuildWordsToRewriteLog : undefined,
 "checkWord": typeof checkWord === 'function' ? checkWord : undefined,
 "authorizeWordLookup": typeof authorizeWordLookup === 'function' ? authorizeWordLookup : undefined,
+"getWordsSeen": typeof getWordsSeen === 'function' ? getWordsSeen : undefined,
+"saveWordsSeen": typeof saveWordsSeen === 'function' ? saveWordsSeen : undefined,
 "saveSnaketale": typeof saveSnaketale === 'function' ? saveSnaketale : undefined,
 "saveGeoJourney": typeof saveGeoJourney === 'function' ? saveGeoJourney : undefined,
 "saveRacket": typeof saveRacket === 'function' ? saveRacket : undefined,
