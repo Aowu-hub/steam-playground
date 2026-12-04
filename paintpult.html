@@ -95,6 +95,15 @@
   .pp-tool{border:none;border-radius:14px;padding:8px 12px;min-height:44px;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:.92rem;background:rgba(255,255,255,.88);color:#173A5C;
     box-shadow:0 3px 0 rgba(0,0,0,.15);cursor:pointer;}
   .pp-tool.on{background:#F5B731;color:#3A2400;}
+  /* 📖 pp-r3b: the Puzzle Book — page tiles on the setup page · the 💡 hint (on touch screens the dock keeps only 💡: the pads are 🎨 / 💧) */
+  #pp-dock.pp-touch .pp-tool:not(#tool-hint){display:none;}
+  #tool-hint{background:#FFF3C4;color:#5A3D00;} #tool-hint.out{opacity:.55;}
+  .pp-pages{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;max-width:640px;}
+  @media (max-width:560px){ .pp-pages{grid-template-columns:repeat(4,minmax(0,1fr));} }
+  .pp-page{border:3px solid transparent;border-radius:16px;min-height:58px;background:var(--card);cursor:pointer;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;color:#173A5C;
+    box-shadow:0 3px 0 rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 2px;}
+  .pp-page b{font-size:1.15rem;} .pp-page span{font-size:.66rem;letter-spacing:-1px;min-height:.9em;} .pp-page.locked{opacity:.5;} .pp-page.done{background:#E9F9EC;}
+  .pp-booknote{grid-column:1/-1;font-weight:700;font-size:.85rem;color:var(--ink-soft);}
   #pads button.pp-on{filter:drop-shadow(0 0 6px #FFD447) drop-shadow(0 0 2px #FFD447);}
   .pp-hide{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom, 0px));display:flex;gap:10px;z-index:6;flex-wrap:wrap;justify-content:center;width:min(560px,94%);}
   .pp-hide .sp-btn{flex:1 1 150px;min-height:52px;font-size:1.02rem;}
@@ -230,6 +239,8 @@
   <div class="cards" id="level-list"></div>
   <div class="section-head hidden" id="players-head">👥 4. Islands</div>
   <div class="cards hidden" id="players-list"></div>
+  <div class="section-head hidden" id="page-head">📄 4. Page</div>
+  <div class="pp-pages hidden" id="page-list"></div>
   <div class="section-head" id="opt-head">⚙️ 4. Options</div>
   <div class="opts" id="opt-list"></div>
   <div class="b3-start"><button class="btn sp-btn sp-secondary hidden" id="btn-cont" data-sound="pop" onclick="continueSaved(PICK.mode)">⏩ Continue</button><button class="btn sp-btn sp-primary" id="btn-start" data-sound="pop" onclick="startSetup()">▶ Start</button></div>
@@ -318,13 +329,14 @@ const MODES = [
   {k: 'power', g: 'party', icon: '🎇', name: 'Power Balls', type: 'Party', sub: '3 splats in a row = a 💥 🔦 🌈 power ball', theme: '🎇 Power'},
   {k: 'puzzle', g: 'puzzle', icon: '🧩', name: 'Paint Puzzle', type: 'Logic puzzle', sub: 'The numbers tell how many squares hide a piece', theme: '🧩 Puzzle'},
   {k: 'daily', g: 'puzzle', icon: '🌟', name: 'Daily Puzzle', type: 'Logic puzzle', sub: 'One new puzzle a day for the whole family', theme: '🌟 Daily'},
+  {k: 'book', g: 'puzzle', icon: '📖', name: 'Puzzle Book', type: 'Logic puzzle', sub: '6 books × 12 pages — 🦜 Splotch teaches one trick at a time', theme: '📖 Book'},   // 📖 pp-r3b (born split: Paintpult_book)
   {k: 'ffa', g: 'party', icon: '👥', name: 'Free-for-All', type: 'Party', sub: '3–4 islands — the last one standing wins', theme: '👥 FFA'}
 ];
-const IS_PUZZLE = m => m === 'puzzle' || m === 'daily';
+const IS_PUZZLE = m => m === 'puzzle' || m === 'daily' || m === 'book';
 window.MODE_TYPE = {}; MODES.forEach(m => { window.MODE_TYPE[m.k] = m.type; });
-const PART_OF = mode => null;   // 🌱 born split: a big new mode (📖 Paint Puzzles book) becomes a part file — Test Harness/parts/README.md
+const PART_OF = mode => mode === 'book' ? 'Paintpult_book' : null;   // 🌱 born split (pp-r3b): 📖 the Puzzle Book = Paintpult_book (Test Harness/parts/Paintpult/book.js)
 function partReady(mode){ const f = PART_OF(mode); return !f || (typeof GameParts !== 'undefined' && GameParts.has(f)); }
-function partPrefetch(mode){ const f = PART_OF(mode); if(f && typeof GameParts !== 'undefined' && !GameParts.has(f)) GameParts.need(f); }
+function partPrefetch(mode){ const f = PART_OF(mode); if(f && typeof GameParts !== 'undefined' && !GameParts.has(f)) GameParts.need(f, ok => { if(ok && PICK.mode === mode && S.player) renderSetup(); }); }   // 📖 the book's pages show once it is here
 function partNeed(mode, go){ const f = PART_OF(mode); if(!f) return go();
   if(typeof GameParts === 'undefined' || !GameParts.need){ UI.toast('📡 This way to play is missing its part file', 'err'); return; }
   if(GameParts.has(f)) return go();
@@ -340,7 +352,7 @@ UI.navBar($('back-btn'), {onclick: false});
 const pickKey = k => 'sp_' + GAME_ID + '_' + k + ':' + (S.player || '');
 const ls = {get: k => { try{ return localStorage.getItem(pickKey(k)); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(pickKey(k), String(v)); }catch(e){} }};
 const gfPick = (el, on) => { if(window.GF && GF.pick) GF.pick(el, on); };
-const PICK = {mode: 'classic', size: 'std', lvl: 0, help: 'auto', noTouch: false, players: 3, view3d: true};
+const PICK = {mode: 'classic', size: 'std', lvl: 0, help: 'auto', noTouch: false, players: 3, view3d: true, page: 0};
 function myAvatar(name){ const a = S.avatars[name || S.player]; return a ? fixAv(a) : defaultAvatar(name || S.player || GAME_ID); }
 function paintOf(av){ try{ const c = OUTFIT_COLS[av.outfitColor]; if(typeof c === 'string' && c !== '#F4F4F4' && c !== '#2B2D42') return c; }catch(e){} return '#FF4FA3'; }   // 🎨 your splats = your outfit colour (too pale / too dark → pink)
 function showScreen(name){
@@ -381,14 +393,43 @@ function openCover(){
   Cover.show(); coverSaves();
 }
 const helpOn = L => L.hardcore ? false : PICK.help === 'auto' ? !!L.help : PICK.help === 'on';
+/* 📖 pp-r3b PUZZLE BOOK progress follows the PLAYER: this device (localStorage) + Settings PpBook_<Name> = {s: {pageId: stars 1–3}} (Code.gs savePpBook — merged, a star never goes away).
+   A book opens with its level OR after 4 solved pages of the book before · pages open in order (solve 1 → 2 opens). */
+const BK_KEY = name => 'pp_book:' + name;
+function bookRec(name){ const out = {s: {}}; const add = r => { if(!r || !r.s) return; Object.keys(r.s).forEach(k => { out.s[k] = Math.max(out.s[k] || 0, Number(r.s[k]) || 0); }); };
+  try{ add(JSON.parse(localStorage.getItem(BK_KEY(name)) || 'null')); }catch(e){} try{ add(JSON.parse((S.settings || {})['PpBook_' + name] || 'null')); }catch(e){} return out; }
+function bookPut(name, rec){ const txt = JSON.stringify({s: rec.s}); try{ localStorage.setItem(BK_KEY(name), txt); }catch(e){} if(S.settings) S.settings['PpBook_' + name] = txt;
+  try{ if(window.google && google.script && google.script.run) google.script.run.withFailureHandler(() => {}).savePpBook(name, rec.s); }catch(e){} }
+const bookOf = lvl => window.PpBook ? PpBook.BOOKS[lvl] : null;
+const bookSolved = lvl => { const b = bookOf(lvl), s = bookRec(S.player).s; return b ? b.pages.filter((x, i) => s[PpBook.id(lvl, i)]).length : 0; };
+const bookStars = lvl => { const b = bookOf(lvl), s = bookRec(S.player).s; return b ? b.pages.reduce((a, x, i) => a + (s[PpBook.id(lvl, i)] || 0), 0) : 0; };
+function bookOpen(i){ return i === 0 || canPlay(i) || bookSolved(i - 1) >= 4; }
+function pageOpen(lvl, i){ return i === 0 || !!bookRec(S.player).s[PpBook.id(lvl, i - 1)]; }
+function firstOpenPage(lvl){ const b = bookOf(lvl); if(!b) return 0; const s = bookRec(S.player).s; const k = b.pages.findIndex((x, i) => !s[PpBook.id(lvl, i)]); return k < 0 ? 0 : k; }
+function pagePick(){ const raw = ls.get('page' + PICK.lvl), v = raw == null ? -1 : Number(raw), b = bookOf(PICK.lvl);
+  PICK.page = b && v >= 0 && v < b.pages.length && pageOpen(PICK.lvl, v) ? v : firstOpenPage(PICK.lvl); return PICK.page; }
+function renderPages(pb){ pb.innerHTML = '';
+  if(!window.PpBook){ pb.innerHTML = '<div class="pp-booknote">⏳ Opening the book…</div>'; partPrefetch('book'); return; }
+  const b = bookOf(PICK.lvl), s = bookRec(S.player).s; pagePick();
+  b.pages.forEach((x, i) => { const open = pageOpen(PICK.lvl, i), st = s[PpBook.id(PICK.lvl, i)] || 0, t = document.createElement('button');
+    t.className = 'pp-page' + (open ? '' : ' locked') + (st ? ' done' : ''); t.dataset.p = i; t.setAttribute('data-sound', open ? 'pop' : 'none');
+    t.innerHTML = '<b>' + (i + 1) + '</b><span>' + (st ? '⭐'.repeat(st) : open ? '' : '🔒') + '</span>';
+    t.onclick = () => { if(!open){ UISound.play('error'); UI.toast('📖 Solve page ' + i + ' first 🔓'); return; } PICK.page = i; ls.set('page' + PICK.lvl, i); markPicks(); };
+    pb.appendChild(t); });
+  const note = document.createElement('div'); note.className = 'pp-booknote';
+  note.textContent = b.icon + ' ' + b.name + ' — ' + b.idea + ' · ⭐ ' + bookStars(PICK.lvl) + ' / ' + b.pages.length * 3 + (PICK.lvl < LEVELS.length - 1 ? ' · solve 4 to open the next book' : '');
+  pb.appendChild(note); }
 function renderSetup(){
-  const mode = PICK.mode, daily = mode === 'daily', puz = IS_PUZZLE(mode), ffa = mode === 'ffa';
+  const mode = PICK.mode, daily = mode === 'daily', puz = IS_PUZZLE(mode), ffa = mode === 'ffa', book = mode === 'book';
   UI.modeGroups($('mode-box'), MODE_GROUPS, MODES.map(m => Object.assign({}, m, {on: m.k === PICK.mode})), {onPick: k => { PICK.mode = k; ls.set('mode', k); partPrefetch(k); renderSetup(); return false; },
     next: () => PICK.mode === 'daily' ? $('opt-head') : $('level-head'), moreText: '👇 More below'});
-  ['map-head', 'map-list', 'level-head', 'level-list'].forEach(id => $(id).classList.toggle('hidden', daily));
+  ['map-head', 'map-list'].forEach(id => $(id).classList.toggle('hidden', daily || book));   // 📖 each book has its own island size
+  ['level-head', 'level-list'].forEach(id => $(id).classList.toggle('hidden', daily));
   ['players-head', 'players-list'].forEach(id => $(id).classList.toggle('hidden', !ffa));
+  ['page-head', 'page-list'].forEach(id => $(id).classList.toggle('hidden', !book));
   let k = 1; const head = (id, txt) => { $(id).textContent = txt.replace('#', String(++k)); };
-  if(!daily){ head('map-head', '🗺️ #. Island size'); head('level-head', '🎚️ #. Level'); }
+  if(!daily){ if(!book) head('map-head', '🗺️ #. Island size'); head('level-head', book ? '📖 #. Book' : '🎚️ #. Level'); }
+  if(book) head('page-head', '📄 #. Page');
   if(ffa) head('players-head', '👥 #. Islands');
   head('opt-head', '⚙️ #. Options');
   const mb = $('map-list'); mb.innerHTML = '';
@@ -397,14 +438,15 @@ function renderSetup(){
     b.innerHTML = '<div class="big">' + m.icon + '</div><div class="nm">' + m.name + '</div><div class="sub">' + (m.k === 'std' ? L.n + '×' + L.n + ' · ×' + L.sizeMult : m.sub) + '</div>';
     b.onclick = () => { PICK.size = m.k; ls.set('size', m.k); markPicks(); }; mb.appendChild(b); });
   const lb = $('level-list'); lb.innerHTML = ''; const pr = progressOf(S.player);
-  LEVELS.forEach((L, i) => { const open = canPlay(i), done = (pr.unlocked || 0) > i, b = document.createElement('button');
+  LEVELS.forEach((L, i) => { const B = book ? bookOf(i) : null, open = book ? bookOpen(i) : canPlay(i), done = book ? !!B && bookSolved(i) >= B.pages.length : (pr.unlocked || 0) > i, b = document.createElement('button');
     b.className = 'pick card lvl' + (open ? '' : ' locked') + (L.hardcore ? ' hardcore' : ''); b.dataset.i = i; b.setAttribute('data-sound', open ? 'pop' : 'none');
-    const goal = puz ? '🧩 ' + L.n + '×' + L.n + ' puzzle' : (ffa ? '👥 vs ' + (PICK.players - 1) + ' rivals' : '🦀 vs Pinchy') + ' · ' + L.n + '×' + L.n;
-    const blurb = puz ? (L.hardcore ? '3 mistakes and you are out · ×3' : ['Lots of squares given · glow helps', 'A few squares given', 'One square given', 'One square given · big island', 'No extra squares given', ''][i]) : L.blurb;
+    const goal = B ? '📖 ' + bookSolved(i) + '/' + B.pages.length + ' · ' + B.n + '×' + B.n : puz ? '🧩 ' + L.n + '×' + L.n + ' puzzle' : (ffa ? '👥 vs ' + (PICK.players - 1) + ' rivals' : '🦀 vs Pinchy') + ' · ' + L.n + '×' + L.n;
+    const blurb = B ? B.icon + ' ' + B.name : puz ? (L.hardcore ? '3 mistakes and you are out · ×3' : ['Lots of squares given · glow helps', 'A few squares given', 'One square given', 'One square given · big island', 'No extra squares given', ''][i]) : L.blurb;
     b.innerHTML = '<span class="num">' + (i + 1) + '</span>' + (done ? '<span class="badge">🏅</span>' : open ? '' : '<span class="badge">🔒</span>') +
-      '<div class="big">' + L.emoji + '</div><div class="nm">' + L.name + '</div><div class="goal">' + goal + '</div><div class="sub">' + (L.hardcore && !open ? 'Beat Extreme to open 💀' : blurb) + '</div>';
-    b.onclick = () => { if(!open){ UISound.play('error'); UI.toast(i === 5 ? 'Beat Extreme to open 💀 Hardcore!' : 'Win the level before to unlock it 🔓'); return; } PICK.lvl = i; ls.set('lvl', i); renderSetup(); };
+      '<div class="big">' + L.emoji + '</div><div class="nm">' + L.name + '</div><div class="goal">' + goal + '</div><div class="sub">' + (L.hardcore && !open && !book ? 'Beat Extreme to open 💀' : blurb) + '</div>';
+    b.onclick = () => { if(!open){ UISound.play('error'); UI.toast(book ? '📖 Solve 4 pages of the book before (or win that level) to open it 🔓' : i === 5 ? 'Beat Extreme to open 💀 Hardcore!' : 'Win the level before to unlock it 🔓'); return; } PICK.lvl = i; ls.set('lvl', i); renderSetup(); };
     lb.appendChild(b); });
+  if(book) renderPages($('page-list'));
   const pb = $('players-list'); pb.innerHTML = '';
   [3, 4].forEach(np => { const b = document.createElement('button'); b.className = 'pick card isl'; b.dataset.np = np; b.setAttribute('data-sound', 'pop');
     b.innerHTML = '<div class="big">' + '🏝️'.repeat(np) + '</div><div class="nm">' + np + ' islands</div><div class="sub">You + ' + PPE_FOES().slice(0, np - 1).map(f => f.icon + ' ' + f.name).join(' + ') + '</div>';
@@ -425,6 +467,7 @@ const PPE_FOES = () => window.PPE ? PPE.FOES : [PINCHY];
 function startText(){
   const M = MODES.find(m => m.k === PICK.mode) || MODES[0];
   if(PICK.mode === 'daily') return '▶ Start · 🌟 Daily Puzzle · ' + todayStr().slice(5).replace('-', '/');
+  if(PICK.mode === 'book'){ const b = bookOf(PICK.lvl); return b ? '▶ Start · 📖 ' + LEVELS[PICK.lvl].emoji + ' ' + b.name + ' · page ' + ((PICK.page | 0) + 1) : '▶ Start · 📖 Puzzle Book'; }
   const L = levelFor(PICK.lvl, PICK.size);
   return '▶ Start · ' + M.icon + ' ' + M.name + ' · ' + L.emoji + ' ' + L.name + ' · ' + L.n + '×' + L.n + (PICK.mode === 'ffa' ? ' · 👥 ' + PICK.players : '');
 }
@@ -432,6 +475,7 @@ function markPicks(){
   document.querySelectorAll('#map-list .map').forEach(b => gfPick(b, b.dataset.k === PICK.size));
   document.querySelectorAll('#level-list .lvl').forEach(b => gfPick(b, Number(b.dataset.i) === PICK.lvl));
   document.querySelectorAll('#players-list .isl').forEach(b => gfPick(b, Number(b.dataset.np) === PICK.players));
+  document.querySelectorAll('#page-list .pp-page').forEach(b => gfPick(b, Number(b.dataset.p) === (PICK.page | 0)));
   const L = levelFor(PICK.mode === 'daily' ? 1 : PICK.lvl, PICK.size), puz = IS_PUZZLE(PICK.mode);
   const hp = $('opt-help'); if(hp) hp.textContent = (puz ? '🌱 Kid help (water fills in): ' : '🌱 Kid help (glow): ') + (L.hardcore ? 'Off in 💀' : PICK.help === 'auto' ? 'Auto · ' + (L.help ? 'On' : 'Off') : PICK.help === 'on' ? 'On' : 'Off');
   const nt = $('opt-touch'); if(nt) nt.textContent = '🧱 Pieces never touch: ' + (PICK.noTouch ? 'On' : 'Off');
@@ -443,6 +487,7 @@ function markPicks(){
 function msNow(){ return PICK.mode; }
 function msOpen(id){ if(!MODES.some(m => m.k === id)) return; PICK.mode = id; ls.set('mode', id); renderSetup(); }
 function startSetup(){
+  if(PICK.mode === 'book'){ if(window.PpBook && (!bookOpen(PICK.lvl) || !pageOpen(PICK.lvl, PICK.page | 0))){ UISound.play('error'); UI.toast('📖 Pick a book + page that is open 🔓'); return; } return startGame(PICK.lvl); }
   if(PICK.mode !== 'daily' && !canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; }
   startGame(PICK.mode === 'daily' ? 0 : PICK.lvl);
 }
@@ -533,6 +578,7 @@ function placeDock(){
   if(!G.pz){ const fo = {l: V.foe.x + (V.upright ? 0 : 0), t: V.foe.y, r: V.foe.x + V.foe.s * V.foe.n, b: V.foe.y + V.foe.s * V.foe.n}; obs.push(grow(fo, V.foe.s, V.upright ? 1.9 : 2.6)); }
   if(G.pz){ const pr = boardRect(V.me); obs.push({l: pr.l - V.me.s, t: pr.t - V.me.s, r: pr.r + V.me.s * 1.3, b: pr.b + V.me.s * 2.6}); }
   const C = V.crew; if(C) obs.push({l: C.x - C.h * 0.45, t: C.feet - C.h * 1.08, r: C.x + C.h * 0.95, b: C.feet + 4});
+  if(C && G.pz){ const px = C.x + C.h * 0.5, py = C.feet - C.h * 0.98; obs.push({l: px - C.h * 0.42, t: py - C.h * 0.48, r: px + C.h * 0.42, b: py + C.h * 0.36}); }   // 📖 pp-r3b: 💡 never sits on 🦜 Splotch (a sideways phone)
   if(!G.pz){ const pr = pillAt(); obs.push({l: pr.x - 120, t: pr.y - 16, r: pr.x + 120, b: pr.y + 16}); }
   ['pp-tabs'].forEach(id => { const e = $(id); if(e && !e.classList.contains('hidden')){ const q = e.getBoundingClientRect(); obs.push({l: q.left - st.left - 4, t: q.top - st.top - 4, r: q.right - st.left + 4, b: q.bottom - st.top + 4}); } });
   if(V.touch) document.querySelectorAll('#pads button').forEach(b => { const q = b.getBoundingClientRect(); if(q.width) obs.push({l: q.left - st.left - 6, t: q.top - st.top - 6, r: q.right - st.left + 6, b: q.bottom - st.top + 6}); });
@@ -564,6 +610,7 @@ addEventListener('keydown', e => { if(!G || G.paused) return; const k = e.code, 
     if(mv){ C[0] = ppClamp(C[0] + mv[0], 0, G.pz.P.n - 1); C[1] = ppClamp(C[1] + mv[1], 0, G.pz.P.n - 1); G.aimed = true; e.preventDefault(); }
     else if(k === 'Enter' || k === 'Space'){ if(!e.repeat) puzzleTap(C[0], C[1]); e.preventDefault(); }
     else if(k === 'KeyX' || k === 'Tab'){ setTool(G.pz.tool === 'paint' ? 'water' : 'paint'); e.preventDefault(); }
+    else if(k === 'KeyH' && G.pz.book){ useHint(); e.preventDefault(); }   // 📖 💡
     return; }
   if(G.M.over || G.phase !== 'battle') return;
   const mv = {ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0]}[k];
@@ -1025,22 +1072,26 @@ function drawTop(){
 // 🎨 Paint = throw paint at a square you are SURE about (splat = found · splash = a mistake, the square shows water) · 💧 Water = a note for yourself.
 // Pieces never touch, not even corner to corner. 🌱 kid help: a finished row / column / piece fills its water in by itself. 💀 3 mistakes = out.
 function startPuzzle(lvl, from){
-  const daily = PICK.mode === 'daily', L = levelFor(daily ? 1 : lvl, daily ? '8' : PICK.size);
-  let P = null; try { P = daily ? PPE.dailyPuzzle(todayStr()) : PPE.puzzle({n: from ? from.n : L.n, level: lvl, seed: from ? from.seed : (Date.now() >>> 0) ^ 0x2b8f}); } catch(e){ UI.toast('🧩 Could not make a puzzle — try again', 'err'); return; }
+  const daily = PICK.mode === 'daily', bp = PICK.mode === 'book' && window.PpBook ? PpBook.page(lvl, PICK.page | 0) : null;
+  if(PICK.mode === 'book' && !bp){ UI.toast('📖 Could not open that page — try again', 'err'); return; }
+  const L = levelFor(daily ? 1 : lvl, daily ? '8' : bp ? String(bp.book.n) : PICK.size);
+  let P = null; try { P = bp ? bp.P : daily ? PPE.dailyPuzzle(todayStr()) : PPE.puzzle({n: from ? from.n : L.n, level: lvl, seed: from ? from.seed : (Date.now() >>> 0) ^ 0x2b8f}); } catch(e){ UI.toast('🧩 Could not make a puzzle — try again', 'err'); return; }
   G = newG(lvl, L, PICK.mode); G.M = null; G.phase = 'puzzle'; G.help = !L.hardcore && helpOn(L);
   const n = P.n, mark = new Int8Array(n * n), given = new Uint8Array(n * n); P.given.forEach(q => { given[q.i] = q.v ? 1 : 2; });
-  G.pz = {P, n, mark, given, mistakes: 0, lives: L.hardcore ? 3 : 0, tool: 'paint', done: false, won: false, total: P.sol.reduce((a, v) => a + v, 0), daily: daily ? P.daily : null, t0: 0};
+  G.pz = {P, n, mark, given, mistakes: 0, lives: L.hardcore ? 3 : 0, tool: 'paint', done: false, won: false, total: P.sol.reduce((a, v) => a + v, 0), daily: daily ? P.daily : null, t0: 0,
+    book: bp ? {lvl, i: bp.i, id: bp.id, tip: bp.tip, name: bp.book.name, icon: bp.book.icon, idea: bp.book.idea, last: bp.i === bp.book.pages.length - 1} : null, hints: 0, hintMax: lvl <= 1 ? 99 : 3, hint: null};   // 📖 pp-r3b: 💡 unlimited on 🌱 🐣, 3 a page after
   G.cursor = [Math.floor(n / 2), Math.floor(n / 2)];
   if(from && from.mark && from.mark.length === n * n){ from.mark.split('').forEach((ch, i) => { mark[i] = Number(ch) || 0; }); G.pz.mistakes = from.mistakes || 0; G.t = from.t || 0; }
   autoWater(); V.cam = V.camTo = 0; dressPads(true);
-  BAR.level(daily ? '🌟 Daily · ' + P.daily.slice(5).replace('-', '/') : '🧩 ' + L.emoji + ' ' + L.name + ' · ' + n + '×' + n, L.hardcore ? 'hc' : ''); BAR.score(0);
+  BAR.level(bp ? '📖 ' + L.emoji + ' ' + bp.book.name + ' · ' + (bp.i + 1) + '/' + bp.book.pages.length : daily ? '🌟 Daily · ' + P.daily.slice(5).replace('-', '/') : '🧩 ' + L.emoji + ' ' + L.name + ' · ' + n + '×' + n, L.hardcore ? 'hc' : ''); BAR.score(0);
   $('pp-hide').classList.add('hidden'); $('pp-tabs').classList.add('hidden');
   const d = $('pp-dock'); d.classList.remove('hidden'); d.dataset.k = '';
-  d.innerHTML = '<button class="pp-tool" id="tool-paint" data-sound="pop">🎨 Paint</button><button class="pp-tool" id="tool-water" data-sound="pop">💧 Water</button>';
+  d.innerHTML = '<button class="pp-tool" id="tool-paint" data-sound="pop">🎨 Paint</button><button class="pp-tool" id="tool-water" data-sound="pop">💧 Water</button>' + (bp ? '<button class="pp-tool" id="tool-hint" data-sound="none">💡 Hint</button>' : '');
   $('tool-paint').onclick = e => { e.stopPropagation(); setTool('paint'); }; $('tool-water').onclick = e => { e.stopPropagation(); setTool('water'); };
+  if(bp){ $('tool-hint').onclick = e => { e.stopPropagation(); useHint(); }; dressHint(); }
   showScreen('play'); BAR.fit(); setTool('paint'); layout(); hud();
   G.mood = startMood(); calloutSetup(); saveWatch();
-  UI.banner && UI.banner(from ? '⏩ Welcome back to your puzzle' : daily ? '🌟 Today’s puzzle — the same for the whole family!' : '🧩 The numbers tell how many squares in that row or column hide a piece', {icon: GAME_ICON});
+  UI.banner && UI.banner(from ? '⏩ Welcome back to your puzzle' : bp ? bp.book.icon + ' ' + bp.book.idea + ' · page ' + (bp.i + 1) : daily ? '🌟 Today’s puzzle — the same for the whole family!' : '🧩 The numbers tell how many squares in that row or column hide a piece', {icon: GAME_ICON});
   G.last = performance.now(); rafId = requestAnimationFrame(loop);
 }
 function setTool(t){ if(!G || !G.pz) return; G.pz.tool = t; ['paint', 'water'].forEach(k => { const b = $('tool-' + k); if(b) b.classList.toggle('on', k === t); });
@@ -1060,7 +1111,7 @@ function layoutPuzzle(r, touch, band, side){
     V.crew = {x: 14 + crewW * 0.45, feet: V.h - 14, h: Math.min(crewW * 0.9, V.h * 0.42, 200)};
   }
   V.me = {x: x0, y: y0, s: cell, n, dx: 0}; V.foe = V.me; V.band = band; V.touch = touch;
-  $('pp-dock').classList.toggle('hidden', touch);   // 👆 touch screens: the 🎨 / 💧 pads ARE the tools
+  $('pp-dock').classList.toggle('hidden', touch && !G.pz.book); $('pp-dock').classList.toggle('pp-touch', !!touch);   // 👆 touch screens: the 🎨 / 💧 pads ARE the tools (📖 the dock keeps only 💡)
   placeDock();
 }
 const pzRow = (pz, r) => { let a = 0; for(let c = 0; c < pz.n; c++){ const i = r * pz.n + c; if(pz.mark[i] === 1 || pz.given[i] === 1) a++; } return a; };
@@ -1093,6 +1144,16 @@ function puzzleTap(r, c){
   }
   keepNow(false);
 }
+// 📖 💡 pp-r3b hint: ONE sure square from what you know now (PpBook.hint = the easiest kid rule that finds it) — your wrong 💧 notes are not used
+function pzKnown(pz){ const K = new Int8Array(pz.n * pz.n); for(let i = 0; i < K.length; i++){ const m = pz.mark[i];
+    K[i] = pz.given[i] ? pz.given[i] : m === 1 ? 1 : m === 3 || m === 4 ? 2 : m === 2 && !pz.P.sol[i] ? 2 : 0; } return K; }
+function dressHint(){ const b = $('tool-hint'), pz = G && G.pz; if(!b || !pz) return; const left = pz.hintMax - pz.hints;
+  b.textContent = '💡 Hint' + (pz.hintMax < 99 ? ' ' + Math.max(0, left) : ''); b.classList.toggle('out', left <= 0); }
+function useHint(){ const pz = G && G.pz; if(!pz || !pz.book || pz.done || G.paused || !window.PpBook) return;
+  if(pz.hints >= pz.hintMax){ UISound.play('error'); say('💡 No hints left on this page — you can do it!', 'small'); return; }
+  const h = PpBook.hint(pz.P, pzKnown(pz)); if(!h){ UISound.play('error'); return; }
+  pz.hints++; pz.hint = {i: h.i, v: h.v, t: G.t}; G.cursor = [Math.floor(h.i / pz.n), h.i % pz.n]; G.guideShown = true;
+  UISound.play('pop'); parrotAct('squawk'); say(h.icon + ' ' + (h.v === 1 ? '🎨 Paint ' : '💧 Water at ') + PPE.coord(G.cursor[0], G.cursor[1]) + ' — ' + h.why, 'big'); dressHint(); }
 function stepPuzzle(){
   const pz = G.pz;
   if(!pz.done && window.PP_AUTO && G.t >= (G.autoAt || 0)){ G.autoAt = G.t + 0.06; const i = pz.P.sol.findIndex((v, k) => v && pz.mark[k] !== 1 && pz.given[k] !== 1);
@@ -1124,6 +1185,11 @@ function drawPuzzle(){
   // 🌈 a found piece flashes
   G.flash = G.flash.filter(f => G.t - f.t < 1); G.flash.forEach(f => { if(!f.cells) return; const a = 1 - (G.t - f.t); f.cells.forEach(i => { const r = Math.floor(i / n), c = i % n;
     g.strokeStyle = 'hsla(' + Math.round(G.t * 600 % 360) + ',95%,60%,' + a + ')'; g.lineWidth = Math.max(2, s * 0.12); g.strokeRect(R0.l + c * s + 2, R0.t + r * s + 2, s - 4, s - 4); }); });
+  // 📖 💡 the hint square pulses (gold = paint it · blue = water) until you mark it
+  if(pz.hint && (pz.mark[pz.hint.i] || pz.done)) pz.hint = null;
+  if(pz.hint){ const r = Math.floor(pz.hint.i / n), c = pz.hint.i % n, pu = 0.5 + 0.5 * Math.sin((G.t - pz.hint.t) * 7);
+    g.strokeStyle = pz.hint.v === 1 ? 'rgba(255,212,71,' + (0.55 + pu * 0.45) + ')' : 'rgba(80,170,255,' + (0.55 + pu * 0.45) + ')'; g.lineWidth = Math.max(3, s * (0.1 + pu * 0.06));
+    g.beginPath(); g.arc(R0.l + (c + 0.5) * s, R0.t + (r + 0.5) * s, s * (0.4 + pu * 0.08), 0, 7); g.stroke(); }
   // cursor (keys / pads)
   if(G.aimed && !pz.done){ const [r, c] = G.cursor; g.strokeStyle = '#FFD447'; g.lineWidth = Math.max(2, s * 0.09); g.strokeRect(R0.l + c * s + 2, R0.t + r * s + 2, s - 4, s - 4); }
   // the pieces to find (legend): one chip per piece, ticked when found
@@ -1160,7 +1226,7 @@ let SV = null, SAVED = {};   // SAVED[mode] = the meta of the kept battle (null 
 function saves(){ if(!window.GF || !GF.saves || !S.player) return null; if(!SV || SV.who !== S.player){ SV = GF.saves({game: GAME_ID, me: S.player, slots: 3, avatarOf: myAvatar}); SV.who = S.player; } return SV; }
 function gameState(){
   if(!G || G.done || G.ended) return null; const md = MODES.find(m => m.k === G.mode) || MODES[0], L = G.L;
-  if(G.pz){ const pz = G.pz; if(pz.done || pz.daily || (!pzFound(pz) && !pz.mistakes && !pz.mark.some(v => v === 2))) return null;
+  if(G.pz){ const pz = G.pz; if(pz.done || pz.daily || pz.book || (!pzFound(pz) && !pz.mistakes && !pz.mark.some(v => v === 2))) return null;
     return {data: {pz: 1, n: pz.n, seed: pz.P.seed, lvl: G.lvl, size: L.size, mark: Array.from(pz.mark).join(''), mistakes: pz.mistakes, t: Math.round(G.t), mode: G.mode},
       meta: {title: md.icon + ' ' + md.name + ' · ' + pz.n + '×' + pz.n, level: L.emoji + ' ' + L.name, chapter: pzFound(pz) + ' of ' + pz.total + ' found', playSec: Math.round(G.t), av: myAvatar(), mode: G.mode}}; }
   const M = G.M; if(!M || M.over || !M.started || G.phase !== 'battle') return null;
@@ -1230,24 +1296,31 @@ function finishGame(quiet){
 }
 function finishPuzzle(){
   if(!G || G.done) return; G.done = true; const thisGame = G, pz = G.pz, L = G.L, win = pz.won, secs = Math.max(1, Math.round(G.t));
-  const stars = !win ? 0 : pz.mistakes === 0 ? 3 : pz.mistakes <= 2 ? 2 : 1, score = puzzleScore(win), md = MODES.find(m => m.k === G.mode) || MODES[0];
-  const firstClear = win && !pz.daily && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
+  const bk = pz.book, base = !win ? 0 : pz.mistakes === 0 ? 3 : pz.mistakes <= 2 ? 2 : 1, stars = bk && pz.hints ? Math.min(2, base) : base, score = puzzleScore(win), md = MODES.find(m => m.k === G.mode) || MODES[0];   // 📖 a 💡 hint = max ⭐⭐
+  const firstClear = win && !pz.daily && !bk && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
+  let firstPage = false, bookDone = false;   // 📖 pp-r3b: the page's stars (best kept) · a book finished for the first time = 🏅
+  if(bk && win){ const rec = bookRec(S.player), was = bookSolved(bk.lvl), B = bookOf(bk.lvl); firstPage = !rec.s[bk.id]; rec.s[bk.id] = Math.max(rec.s[bk.id] || 0, stars); bookPut(S.player, rec);
+    bookDone = firstPage && !!B && was < B.pages.length && bookSolved(bk.lvl) >= B.pages.length; }
   stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){}
   if(!pz.daily) dropSave(G.mode);
-  const theme = pz.daily ? '🌟 Daily ' + pz.daily : md.theme + ' · ' + pz.n + '×' + pz.n;
-  saveWin(pz.daily ? 0 : G.lvl, {timeSec: secs, stars, score, theme, cleared: win, stats: win ? Object.assign({puzzles: 1}, pz.daily ? {daily: 1} : {}) : {}});
-  const hasNext = win && !pz.daily && G.lvl < LEVELS.length - 1;
+  const theme = bk ? '📖 Book ' + LEVELS[bk.lvl].emoji + ' · page ' + (bk.i + 1) : pz.daily ? '🌟 Daily ' + pz.daily : md.theme + ' · ' + pz.n + '×' + pz.n;
+  saveWin(pz.daily ? 0 : G.lvl, {timeSec: secs, stars, score, theme, cleared: bk ? false : win,
+    stats: win ? Object.assign({puzzles: 1}, pz.daily ? {daily: 1} : {}, firstPage ? {bookPages: 1} : {}, bookDone ? {books: 1} : {}) : {}});
+  const nextBook = !!bk && bk.last && bk.lvl < LEVELS.length - 1 && bookOpen(bk.lvl + 1);
+  const hasNext = bk ? win && (!bk.last || nextBook) : win && !pz.daily && G.lvl < LEVELS.length - 1;
+  if(bookDone) setTimeout(() => { parrotAct('cheer'); say('🏅 ' + bk.icon + ' ' + bk.name + ' — the whole book is done!', 'big'); }, 600);
   setTimeout(() => {
     if(G !== thisGame) return;
     GF.result({wrap: $('result'), card: $('result-card'), win, icon: win ? '🧩' : GAME_ICON,
-      title: win ? (pz.daily ? 'Today’s puzzle is solved!' : 'Puzzle solved!') : 'Out of tries!',
-      sub: win ? 'Every hidden piece found' + (pz.mistakes ? ' with ' + pz.mistakes + ' splash' + (pz.mistakes > 1 ? 'es' : '') : ' with no mistakes!') : 'Look at the numbers again — try a new puzzle!', stars: win ? stars : null,
+      title: win ? (bookDone ? '📖 Book done! 🏅' : bk ? 'Page ' + (bk.i + 1) + ' solved!' : pz.daily ? 'Today’s puzzle is solved!' : 'Puzzle solved!') : 'Out of tries!',
+      sub: win && bk ? '🦜 Splotch: ' + bk.tip + (pz.hints ? ' · 💡 ' + pz.hints + ' hint' + (pz.hints > 1 ? 's' : '') : '') : win ? 'Every hidden piece found' + (pz.mistakes ? ' with ' + pz.mistakes + ' splash' + (pz.mistakes > 1 ? 'es' : '') : ' with no mistakes!') : 'Look at the numbers again — try a new puzzle!', stars: win ? stars : null,
       steps: GAME_STEPS, misses: pz.mistakes, first: firstClear, score,
       stats: [['🎨', pzFound(pz) + '/' + pz.total + ' found'], ['💦', pz.mistakes + ' mistake' + (pz.mistakes === 1 ? '' : 's')], ['⏱️', GF.fmt ? GF.fmt(secs) : secs + ' s']],
       save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()},
       levels: () => backToMenu(), again: () => startGame(G.lvl),
-      next: hasNext ? () => { hideResult(); if(canPlay(G.lvl + 1)){ PICK.lvl = G.lvl + 1; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); } : null,
-      nextText: G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next level ▶'});
+      next: !hasNext ? null : bk ? () => { hideResult(); if(bk.last){ PICK.lvl = bk.lvl + 1; ls.set('lvl', PICK.lvl); PICK.page = 0; } else PICK.page = bk.i + 1; ls.set('page' + PICK.lvl, PICK.page); startGame(PICK.lvl); }
+        : () => { hideResult(); if(canPlay(G.lvl + 1)){ PICK.lvl = G.lvl + 1; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); },
+      nextText: bk ? (bk.last ? 'Next book ▶' : 'Next page ▶') : G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next level ▶'});
     ppResultBadge();
   }, 200);
 }
@@ -1398,6 +1471,8 @@ boot();
 <script src="inc/PaintpultArt.js"></script>
 <script src="inc/Paintpult3DPieces.js"></script>
 <script src="inc/Paintpult3D.js"></script>
+<script src="inc/PaintpultParts.js"></script>
+<script src="inc/Paintpult_book.js"></script>   <!-- 📖 pp-r3b: the part loader + the Puzzle Book (Paintpult_book) — online it loads when 📖 is picked; offline + tests inline -->
 </body>
 </html>
-<!-- (paintpult-r0+pp-r1+pp-r3a+pp-r2a+pp-r2b) END OF Paintpult.html -->
+<!-- (paintpult-r0+pp-r1+pp-r3a+pp-r2a+pp-r2b+pp-r3b) END OF Paintpult.html -->
