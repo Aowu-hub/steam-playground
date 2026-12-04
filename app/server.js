@@ -2983,6 +2983,7 @@ const FEEDBACK_HEADERS = [
   ['Status', 'status', 'new / seen / fixed (set on the Admin page)'],
   ['Reply', 'reply', 'Answer shown to the player'],
   ['Updated', 'updated', 'yyyy-MM-dd HH:mm of the last status / reply change'],
+  ['Fixed by', 'by', 'Which chat fixed or looked at it + its round (from "Feedback Marks.md", fbm-1)'],
 ];
 const FEEDBACK_WIDTH = FEEDBACK_HEADERS.length;
 const FEEDBACK_KINDS = { bug: '🐞 Something\'s broken', idea: '💡 Idea', wish: '🎮 New game wish', love: '😊 It\'s great', notok: '😕 Not OK' };
@@ -2997,7 +2998,19 @@ function feedbackSheet_() {
     sh.getRange(1, 1, 1, FEEDBACK_WIDTH).setValues([FEEDBACK_HEADERS.map(h => h[0] + '\n' + h[1])]);
     styleFeedbackSheet();
   }
+  feedbackHeadOk_(sh);
   return sh;
+}
+// fbm-1: tabs made before the "Fixed by" column get its header (once per run; adds columns if the tab was trimmed).
+let FB_HEAD_OK_ = false;
+function feedbackHeadOk_(sh) {
+  if (FB_HEAD_OK_ || !sh) return;
+  FB_HEAD_OK_ = true;
+  try {
+    if (sh.getMaxColumns && sh.getMaxColumns() < FEEDBACK_WIDTH) sh.insertColumnsAfter(sh.getMaxColumns(), FEEDBACK_WIDTH - sh.getMaxColumns());
+    const h = FEEDBACK_HEADERS[FEEDBACK_WIDTH - 1], c = sh.getRange(1, FEEDBACK_WIDTH);
+    if (!String(c.getValue ? c.getValue() : '')) c.setValue('✏️ ' + h[0] + '\n' + h[1]);
+  } catch (e) { Logger.log('Feedback head: ' + e.message); }
 }
 // Look of the Feedback tab (sheet standard). Safe to re-run from the editor.
 function styleFeedbackSheet() {
@@ -3012,7 +3025,7 @@ function styleFeedbackSheet() {
     sh.setRowHeight(1, 46); sh.setFrozenRows(1); sh.setFrozenColumns(3);
     sh.getRange(2, 1, sh.getMaxRows() - 1, FEEDBACK_WIDTH).setNumberFormat('@').setFontSize(10).setVerticalAlignment('middle').setWrap(false);
     sh.getRange(2, 6, sh.getMaxRows() - 1, 1).setWrap(true);
-    [150, 120, 90, 80, 55, 320, 110, 110, 70, 150, 70, 240, 120].forEach((w, i) => sh.setColumnWidth(i + 1, w));
+    [150, 120, 90, 80, 55, 320, 110, 110, 70, 150, 70, 240, 120, 170].forEach((w, i) => sh.setColumnWidth(i + 1, w));
     sh.getRange(2, 1, sh.getMaxRows() - 1, 1).setFontFamily('Roboto Mono').setFontColor('#757575');
     sh.getBandings().forEach(b => b.remove());
     sh.getRange(1, 1, sh.getMaxRows(), FEEDBACK_WIDTH).applyRowBanding().setHeaderRowColor('#0F766E').setFirstRowColor('#FFFFFF').setSecondRowColor('#E6FFFA');
@@ -3026,6 +3039,7 @@ function styleFeedbackSheet() {
 function feedbackRows_() {
   const sh = ss_().getSheetByName(FEEDBACK_TAB);
   if (!sh || sh.getLastRow() < 2) return [];
+  feedbackHeadOk_(sh);
   return sh.getRange(2, 1, sh.getLastRow() - 1, FEEDBACK_WIDTH).getValues().map((r, i) => {
     const o = { row: i + 2 }; FEEDBACK_HEADERS.forEach((h, j) => { o[h[1]] = r[j] instanceof Date ? Utilities.formatDate(r[j], Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm') : String(r[j] === undefined ? '' : r[j]); });
     return o;
@@ -3049,23 +3063,28 @@ function sendFeedback(fb) {
     if (player && feedbackRows_().filter(r => r.player === player && r.when.indexOf(day) === 0).length >= FEEDBACK_PER_DAY) throw new Error('That\'s a lot of messages today — thank you! Send more tomorrow 💖');
     const now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
     row = ['FB' + Date.now() + Math.floor(Math.random() * 100), now, player, kind, moodOk ? String(mood) : '', text,
-      cleanText_(fb.page, 40), cleanText_(fb.game, 40), cleanText_(fb.level, 40), cleanText_(fb.device, 120), 'new', '', now];
+      cleanText_(fb.page, 40), cleanText_(fb.game, 40), cleanText_(fb.level, 40), cleanText_(fb.device, 120), 'new', '', now, ''];
     sh.getRange(sh.getLastRow() + 1, 1, 1, FEEDBACK_WIDTH).setNumberFormat('@').setValues([row]);
   } finally { lock.releaseLock(); }
+  try { applyFeedbackMarks_(); } catch (e) { Logger.log('Feedback Marks: ' + e.message); }
   writeFeedbackLog_();
   return { ok: true, id: row[0] };
 }
 // The player's own last messages with any reply ("📬 Replies for you").
 function getMyFeedback(player) {
   if (!player) return [];
+  try { applyFeedbackMarks_(); } catch (e) { Logger.log('Feedback Marks: ' + e.message); }
   return feedbackRows_().filter(r => r.player === player).slice(-8).reverse()
-    .map(r => ({ id: r.id, when: r.when, kind: r.kind, text: r.text, status: r.status || 'new', reply: r.reply }));
+    .map(r => ({ id: r.id, when: r.when, kind: r.kind, text: r.text, status: r.status || 'new', reply: r.reply, by: r.by || '' }));
 }
 // Admin page: every message, newest first (needs the Admin PIN).
 function getFeedbackList(pin) {
   if (!verifyAdminPin(pin)) throw new Error('Wrong Admin PIN.');
+  let marks = null;
+  try { marks = applyFeedbackMarks_(); } catch (e) { Logger.log('Feedback Marks: ' + e.message); }
   const rows = feedbackRows_().reverse();
-  return { rows: rows.map(r => { delete r.row; return r; }), kinds: FEEDBACK_KINDS, moods: FEEDBACK_MOODS };
+  return { rows: rows.map(r => { delete r.row; return r; }), kinds: FEEDBACK_KINDS, moods: FEEDBACK_MOODS,
+    marks: marks ? { applied: marks.applied.length, skipped: marks.skipped.length } : null };
 }
 function setFeedbackStatus(pin, id, status, reply) {
   if (!verifyAdminPin(pin)) throw new Error('Wrong Admin PIN.');
@@ -3082,9 +3101,9 @@ function feedbackLogText_(rows) {
   const open = rows.filter(r => r.status !== 'fixed'), count = k => rows.filter(r => r.kind === k).length;
   const line = r => '- **[' + (r.status || 'new') + ']** ' + r.when + ' · ' + (r.player || 'grown-up') + ' · ' + (FEEDBACK_KINDS[r.kind] || r.kind)
     + (r.mood !== '' ? ' ' + (FEEDBACK_MOODS[Number(r.mood)] || '') : '') + ' · ' + [r.page, r.game, r.level].filter(Boolean).join(' / ')
-    + (r.text ? '\n  > ' + r.text.replace(/\n+/g, ' ') : '') + (r.reply ? '\n  ↳ Reply: ' + r.reply.replace(/\n+/g, ' ') : '') + '\n  `' + r.id + '` · ' + r.device;
+    + (r.text ? '\n  > ' + r.text.replace(/\n+/g, ' ') : '') + (r.reply ? '\n  ↳ Reply: ' + r.reply.replace(/\n+/g, ' ') : '') + (r.by ? '\n  ✅ by ' + r.by : '') + '\n  `' + r.id + '` · ' + r.device;
   return '# STEAM Playground — Feedback Log\n\nRewritten by the app after every message (' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm') + '). '
-    + 'Source of truth: the **Feedback** tab. Status is set on the Admin page.\n\n'
+    + 'Source of truth: the **Feedback** tab. Status is set on the Admin page — or by a chat: add a line to **' + FEEDBACK_MARKS_NAME + '** (fbm-1).\n\n'
     + '| Open (new + seen) | Fixed | 🐞 Broken | 💡 Ideas | 🎮 Game wishes | 😊 Great | 😕 Not OK |\n|---|---|---|---|---|---|---|\n'
     + '| ' + open.length + ' | ' + (rows.length - open.length) + ' | ' + count('bug') + ' | ' + count('idea') + ' | ' + count('wish') + ' | ' + count('love') + ' | ' + count('notok') + ' |\n\n'
     + '## Open — newest first\n\n' + (open.length ? open.slice().reverse().slice(0, 150).map(line).join('\n') : '_Nothing open._') + '\n\n'
@@ -3098,6 +3117,84 @@ function writeFeedbackLog_() {
     if (it.hasNext()) it.next().setContent(text); else folder.createFile(FEEDBACK_LOG_NAME, text, MimeType.PLAIN_TEXT);
     return true;
   } catch (e) { Logger.log('Feedback Log not written: ' + e.message); return false; }
+}
+
+/* ---- fbm-1 💬 Feedback Marks: Claude chats mark Tell us notes through Drive (Aowu 2026-12-04 07:13 "go") ----
+   "Feedback Marks.md" sits next to "Feedback Log.md". A chat that fixed or looked at a note adds ONE line under
+   "📥 To apply":   - FB179448019519839 · fixed · ✨ Polish chat · 24g c78f7ea · Same buttons everywhere now 🙂
+   (ID · seen|fixed · who · round + commit · optional reply for the kid). The app applies the lines whenever someone
+   sends a message, opens 💬 Tell us (📬 Your messages) or opens the Admin feedback list, then moves them to
+   "✅ Applied" (or "⚠️ Skipped" with the reason). Chats can only set seen / fixed, never move a fixed note back,
+   and their reply only fills an EMPTY reply — the Admin page always wins. */
+const FEEDBACK_MARKS_NAME = 'Feedback Marks.md';
+const FEEDBACK_MARKS_KEEP = 200;
+function feedbackMarksFile_() {
+  const folder = DriveApp.getFileById(SHEET_ID).getParents().next();
+  const it = folder.getFilesByName(FEEDBACK_MARKS_NAME);
+  return it.hasNext() ? it.next() : null;
+}
+// Splits the file into its 3 lists. Lines in "To apply" that start with "- " are marks; anything else there is kept as text.
+function parseFeedbackMarks_(text) {
+  const out = { todo: [], skipped: [], applied: [] };
+  let sec = '';
+  String(text || '').split(/\r?\n/).forEach(line => {
+    const l = line.trim();
+    if (/^#{2,}\s/.test(l)) { sec = /apply/i.test(l) ? 'todo' : /skip/i.test(l) ? 'skipped' : /applied/i.test(l) ? 'applied' : ''; return; }
+    if (!sec || l.indexOf('- ') !== 0) return;
+    if (sec !== 'todo') { out[sec].push(l); return; }
+    const parts = l.slice(2).split(/\s+·\s+/).map(s => s.replace(/^`|`$/g, '').trim());
+    const st = String(parts[1] || '').toLowerCase();
+    out.todo.push({ line: l, id: parts[0] || '', status: /fix/.test(st) ? 'fixed' : /seen|look|on it/.test(st) ? 'seen' : '',
+      by: parts[2] || '', round: parts[3] || '', reply: parts.slice(4).join(' · ') });
+  });
+  return out;
+}
+function feedbackMarksText_(P) {
+  const now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
+  return '# 💬 Feedback Marks — chats mark Tell us notes here\n\n'
+    + 'Read by the app (fbm-1). Last applied ' + now + '. A chat that **fixed** or **looked at** a 💬 Tell us note adds ONE line under 📥 To apply:\n\n'
+    + '`- <note ID from Feedback Log.md> · fixed or seen · <icon> <Chat> chat · <round> <commit> · <short reply for the kid (optional)>`\n\n'
+    + 'The app sets the note\'s status + **Fixed by** the next time someone sends a message, opens 💬 Tell us or opens the Admin feedback list, '
+    + 'then moves the line to ✅ Applied (or ⚠️ Skipped with the reason). Chats: only seen / fixed, never back from fixed; your reply only fills an empty reply. The Admin page always wins.\n\n'
+    + '## 📥 To apply\n\n' + (P.todo.length ? P.todo.join('\n') + '\n' : '') + '\n'
+    + '## ⚠️ Skipped (fix the line and move it back up)\n\n' + (P.skipped.length ? P.skipped.join('\n') + '\n' : '') + '\n'
+    + '## ✅ Applied (newest first, last ' + FEEDBACK_MARKS_KEEP + ')\n\n' + (P.applied.length ? P.applied.slice(0, FEEDBACK_MARKS_KEEP).join('\n') + '\n' : '');
+}
+function applyFeedbackMarks_() {
+  const res = { applied: [], skipped: [] };
+  const file = feedbackMarksFile_();
+  if (!file) return res;
+  const P = parseFeedbackMarks_(file.getBlob().getDataAsString());
+  if (!P.todo.length) return res;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(8000)) return res;
+  try {
+    const sh = feedbackSheet_(), rows = feedbackRows_();
+    const now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
+    const skip = (m, why) => res.skipped.push('- ' + now + ' · ' + why + ' · ' + m.line.slice(2));
+    P.todo.forEach(m => {
+      if (!/^FB\d+$/.test(m.id)) return skip(m, 'no note ID at the start');
+      if (!m.status) return skip(m, 'status must be seen or fixed');
+      if (!m.by) return skip(m, 'say which chat');
+      const r = rows.find(x => x.id === m.id);
+      if (!r) return skip(m, 'no note with this ID');
+      if (r.status === 'fixed' && m.status === 'seen') return skip(m, 'already fixed — a chat never moves it back');
+      const by = cleanText_(m.by + (m.round ? ' · ' + m.round : ''), 80);
+      const reply = m.reply && !r.reply ? cleanText_(m.reply, 500) : r.reply;
+      sh.getRange(r.row, 11, 1, 4).setNumberFormat('@').setValues([[m.status, reply, now, by]]);
+      r.status = m.status; r.reply = reply; r.by = by;
+      res.applied.push('- ' + now + ' · ' + m.line.slice(2));
+    });
+    file.setContent(feedbackMarksText_({ todo: [], skipped: res.skipped.concat(P.skipped), applied: res.applied.slice().reverse().concat(P.applied) }));
+  } finally { lock.releaseLock(); }
+  if (res.applied.length) writeFeedbackLog_();
+  return res;
+}
+// Run ▶ applyFeedbackMarks from the editor to apply the marks now (it also runs by itself — see above).
+function applyFeedbackMarks() {
+  const res = applyFeedbackMarks_();
+  Logger.log('Feedback Marks: ' + res.applied.length + ' applied, ' + res.skipped.length + ' skipped.');
+  return { applied: res.applied.length, skipped: res.skipped.length };
 }
 
 // Run this ONCE from the Apps Script editor (Run ▶ rebuildFeedbackLog): it asks Google for Drive permission and writes
@@ -3575,7 +3672,7 @@ function saveSkillTree(name, game, json) {
   saveSetting(key, JSON.stringify(d));
   return { ok: true, ch: d.ch };
 }
-// (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2+iw-r3+paintpult-r0+wp-1+ss-r2+cw-r1+pp-r1) END OF Code.gs
+// (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2+iw-r3+paintpult-r0+wp-1+ss-r2+cw-r1+pp-r1+fbm-1) END OF Code.gs
 
 ;
 /* ===== GameData.gs ===== */
@@ -7421,6 +7518,7 @@ return {"include": typeof include === 'function' ? include : undefined,
 "getMyFeedback": typeof getMyFeedback === 'function' ? getMyFeedback : undefined,
 "getFeedbackList": typeof getFeedbackList === 'function' ? getFeedbackList : undefined,
 "setFeedbackStatus": typeof setFeedbackStatus === 'function' ? setFeedbackStatus : undefined,
+"applyFeedbackMarks": typeof applyFeedbackMarks === 'function' ? applyFeedbackMarks : undefined,
 "rebuildFeedbackLog": typeof rebuildFeedbackLog === 'function' ? rebuildFeedbackLog : undefined,
 "getShowroom": typeof getShowroom === 'function' ? getShowroom : undefined,
 "saveShowroom": typeof saveShowroom === 'function' ? saveShowroom : undefined,
