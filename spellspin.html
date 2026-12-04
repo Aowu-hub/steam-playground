@@ -116,6 +116,12 @@
   .jr-card .big{font-size:2.6rem;line-height:1;} .jr-card .nm{font:700 1.25rem 'Fredoka',sans-serif;} .jr-card .sub{font-size:.8rem;font-weight:800;color:var(--ink-soft);}
   .jr-bar{height:10px;border-radius:6px;background:var(--panel);overflow:hidden;margin:6px 0 4px;} .jr-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--game-a),var(--game-b));}
   .jr-lands{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  /* 🗺️ ss-r3c: the Journey map (canvas) + ◀ ▶ pages + one caption line */
+  .jr-map{position:relative;height:clamp(300px,58vh,560px);border-radius:22px;overflow:hidden;box-shadow:0 6px 0 rgba(0,0,0,.08);background:#1B1230;touch-action:manipulation;}
+  .jr-map canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  .jr-map .jr-pg{position:absolute;bottom:10px;width:46px;height:42px;border:0;border-radius:16px;font:700 1.15rem 'Fredoka',sans-serif;color:#3B2466;background:rgba(255,255,255,.92);box-shadow:0 3px 0 rgba(0,0,0,.25);cursor:pointer;}
+  .jr-map .jr-pg:disabled{opacity:.35;cursor:default;} .jr-map #jr-prev{left:10px;} .jr-map #jr-next{right:10px;}
+  .jr-map .jr-cap{position:absolute;left:64px;right:64px;bottom:12px;text-align:center;font:700 .9rem 'Fredoka',sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none;line-height:1.15;}
   .jr-land{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:14px;background:var(--card);font-weight:800;font-size:.8rem;color:var(--ink-soft);box-shadow:0 3px 0 rgba(0,0,0,.06);}
   .jr-land.now{background:var(--game-a);color:#fff;} .jr-land.done{color:var(--ink);} .jr-land.later{opacity:.55;}
   .result{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;background:rgba(20,16,50,.55);padding:16px;overflow:auto;}
@@ -420,7 +426,7 @@ function choosePlayer(name){
   if(UI.guideOnce) UI.guideOnce(GAME_ID, [{icon: GAME_ICON, title: GAME_NAME, text: GAME_GOAL}], {btn: '.gf-cover:not(.gf-hide) .gf-help'});
 }
 function changePlayer(){ renderPlayers(); showScreen('player'); }
-// 🎬 the cover (GameFrame) with the game's OWN code logo (logoSrc) until the 🏷️ logo chat moves it into GameLogos
+// 🎬 the cover (GameFrame) — 🏷️ logo from GameLogos since ss-r3c (SS_LOGO_SRC kept for tools that still ask for it)
 const SS_LOGO_SRC = {has: () => !!window.SpellArt, box: (id, kind) => kind === 'main' ? [760, 420] : null, pic: () => SpellArt.logo(760)};
 let Cover = null;
 function openCover(){
@@ -428,8 +434,8 @@ function openCover(){
   if(Cover && Cover.who !== S.player){ Cover.destroy(); Cover = null; }
   if(!Cover){ Cover = GF.cover(document.body, {game: GAME_ID, title: GAME_NAME, icon: GAME_ICON, version: GAME_VERSION, story: GAME_GOAL, me: S.player, players: S.players, avatarOf: myAvatar,
       seats: {min: 1, max: 1}, steps: GAME_STEPS, acts: [GAME_ID + '.cast', GAME_ID + '.bonus', GAME_ID + '.cheer'], backTo: WEBAPP_URL + '?page=gameroom' + sessionQuery(), backKind: 'rooms',
-      logoSrc: SS_LOGO_SRC, logo: {kind: 'main'},
-      onPlay: () => { Cover.hide(); showScreen('menu'); isleKits(); } }); Cover.who = S.player; }   /* 🌸 ss-r2: the islet's kits come while the setup shows */
+      logo: {kind: 'main'},   /* 🏷️ ss-r3c: the logo now comes from GameLogos ('spellspin', gl-r27b) */
+      onPlay: () => { Cover.hide(); showScreen('menu'); isleKits(); try{ if(window.WordPool && WordPool.seen) WordPool.seen(S.player).catch(() => {}); }catch(e){} } });   /* 🧠 ss-r3c: warm the seen list */ Cover.who = S.player; }   /* 🌸 ss-r2: the islet's kits come while the setup shows */
   Cover.show();
 }
 // ✨ MODE SPOTLIGHT (modes-3, ss-r2): which way to play is picked · open one (modegroups.js · modes3.js) — startGame calls UI.modeTried
@@ -466,13 +472,51 @@ function renderSetup(){
   if(!$('skin-box').classList.contains('hidden')) renderSkins();
   markPicks();
 }
-function renderJourney(){
-  const n = J.stop, L = journeyLevel(n), ld = landOf(n), box = $('journey-box');
-  const hint = L.hints >= 99 ? '💡 free' : '💡 ×' + L.hints, pic = L.pics === 0 ? ' · 🖼️ pictures' : L.pics ? ' · 🖼️ after ' + L.pics + ' s' : '', tm = L.timer ? ' · ⏱ ' + Math.round(L.timer / 60) + ' min' : '';
-  box.innerHTML = '<div class="jr-card" id="jr-card"><div class="big">' + ld.icon + '</div><div style="flex:1;min-width:0"><div class="nm">Stop ' + n + ' · ' + UI.esc(ld.label) + '</div>' +
-    '<div class="jr-bar"><i style="width:' + Math.round((ld.at - 1) / STOPS_A_LAND * 100) + '%"></i></div><div class="sub">' + ld.at + ' of ' + STOPS_A_LAND + ' in this land · ' + L.letters + ' letters · ' + L.words[0] + '–' + L.words[1] + ' words · ' + hint + pic + tm + '</div></div></div>' +
-    '<div class="jr-lands">' + LANDS.map((x, i) => '<span class="jr-land ' + (i === ld.index ? 'now' : (ld.lap > 1 || i < ld.index) ? 'done' : 'later') + '">' + x.icon + ' ' + x.name + (i < ld.index || ld.lap > 1 ? (i === ld.index ? '' : ' ✅') : '') + '</span>').join('') + '</div>';
+function renderJourney(){   // 🗺️ ss-r3c (pitch §12a): the painted Journey map replaces the stop card + land chips
+  const box = $('journey-box'); if(!box) return;
+  if(!$('jr-cv')){ box.innerHTML = '<div class="jr-map" id="jr-map"><canvas id="jr-cv" aria-label="Your journey map"></canvas><button class="jr-pg" id="jr-prev" data-sound="tap" aria-label="Earlier stops">◀</button>' +
+      '<div class="jr-cap" id="jr-cap"></div><button class="jr-pg" id="jr-next" data-sound="tap" aria-label="Later stops">▶</button></div>';
+    $('jr-prev').onclick = () => mapPage(-1); $('jr-next').onclick = () => mapPage(1); $('jr-cv').addEventListener('pointerup', mapTap); }
+  if(J.walk && J.walk.from + 1 === J.stop){ MAP.view = null; MAP.walk = {from: J.walk.from, to: J.stop, t0: 0}; J.walk = null; requestAnimationFrame(() => { try{ $('jr-map').scrollIntoView({block: 'center', behavior: 'smooth'}); }catch(e){} }); }
+  mapShow(MAP.view || J.stop);
 }
+const MAP = {view: null, pg: null, bake: null, raf: 0, walk: null, pop: null, gate: null, tap: 0, t: 0, last: 0};
+function mapPageOf(n){ const li = Math.floor((Math.max(1, n) - 1) / STOPS_A_LAND), s0 = li * STOPS_A_LAND + 1, at = n - s0, first = s0 + Math.floor(at / 7) * 7;
+  return {first, n: Math.min(7, s0 + STOPS_A_LAND - first), land: landOf(first)}; }
+function mapPage(d){ const pg = MAP.pg || mapPageOf(J.stop), to = d < 0 ? pg.first - 1 : pg.first + pg.n; if(to < 1 || to > mapPageOf(J.stop).first + 13) return; MAP.walk = null; MAP.gate = null; MAP.view = to; mapShow(to); }
+function mapShow(n){
+  const pg = MAP.pg = mapPageOf(n), L = journeyLevel(J.stop), land = pg.land.k, top = mapPageOf(J.stop).first + 13;
+  $('jr-prev').disabled = pg.first <= 1; $('jr-next').disabled = pg.first + pg.n > top;
+  const hint = L.hints >= 99 ? '💡 free' : '💡 ×' + L.hints;
+  $('jr-cap').textContent = pg.land.label + ' · stops ' + pg.first + '–' + (pg.first + pg.n - 1) + (J.stop >= pg.first && J.stop < pg.first + pg.n ? ' · ' + L.letters + ' letters · ' + hint : '');
+  MAP.bake = null; const want = land; isleLook(land).then(ok => ok && window.SpellArt && SpellArt.isleNeeds() ? SpellArt.isleBake(land, SpellArt.isleState(land, 8, 8), ISLE_DPR()) : null).then(b => { if(MAP.pg && MAP.pg.land.k === want) MAP.bake = b; }).catch(() => {});
+  if(!MAP.raf){ MAP.last = performance.now(); MAP.raf = requestAnimationFrame(mapFrame); }
+}
+function mapStars(){ try{ return JSON.parse(localStorage.getItem('sp_spellspin_jstars:' + S.player) || '{}') || {}; }catch(e){ return {}; } }
+function mapFrame(now){
+  MAP.raf = 0; const cv = $('jr-cv'), menu = $('scr-menu');
+  if(!cv || !window.SpellArt || !SpellArt.mapDraw || menu.classList.contains('hidden') || $('journey-sec').classList.contains('hidden') || PICK.mode !== 'journey') return;
+  MAP.raf = requestAnimationFrame(mapFrame); const dt = Math.min(0.05, (now - MAP.last) / 1000); MAP.last = now; MAP.t += dt;
+  const W = cv.clientWidth, H = cv.clientHeight; if(!W || !H) return; const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if(cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext('2d'), pg = MAP.pg; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const land = pg.land, o = {land: land.k, sky: land.lap > 1 ? 'cosmic' : land.k, first: pg.first, n: pg.n, cur: J.stop, done: mapStars(), bake: MAP.bake, who: {name: S.player, av: myAvatar()}, t: MAP.t, tap: MAP.tap};
+  // 🧑 the walk: stone to stone (one rising chime per stone, on contact), then the stop pops ✨, then a 🚪 land gate when it is a new land
+  const w = MAP.walk; if(w){ if(!w.t0) w.t0 = MAP.t; const fromI = w.from - pg.first, toI = w.to - pg.first; w.dur = w.dur || Math.max(1.2, 0.42 * (w.n || 4));
+    const q = (MAP.t - w.t0) / w.dur; o.walk = {from: fromI < 0 ? -1 : fromI, to: toI, q: Math.min(1, q)};
+    if(q >= 1){ MAP.walk = null; MAP.pop = {i: toI, t0: MAP.t}; UISound.play('success'); if(landOf(w.to).at === 1) MAP.gate = {t0: MAP.t + 0.5, land: landOf(w.to)}; } }
+  if(MAP.pop){ const q = (MAP.t - MAP.pop.t0) / 0.6; if(q >= 1) MAP.pop = null; else o.pop = {i: MAP.pop.i, q}; }
+  if(MAP.gate && MAP.t >= MAP.gate.t0){ const G0 = MAP.gate, q = (MAP.t - G0.t0) / 0.5, e = G0.land.k === 'jungle' ? 'to the Jungle' : G0.land.k === 'farm' ? 'back to the Farm' : 'to ' + G0.land.name;
+    if(!G0.rang){ G0.rang = true; UISound.play('unlock'); }
+    o.gate = {title: 'Welcome ' + e + '!', sub: 'Stops ' + pg.first + ' – ' + (pg.first + STOPS_A_LAND - 1) + ' · new music · new islet', q}; if(MAP.t - G0.t0 > 4) MAP.gate = null; }
+  const r = SpellArt.mapDraw(g, W, H, o); MAP.gim = r.gimmick;
+  if(w && r.stones){ const dNow = (o.walk.from < 0 ? 0 : r.stopD[o.walk.from]) + ((r.stopD[o.walk.to] || 0) - (o.walk.from < 0 ? 0 : r.stopD[o.walk.from])) * o.walk.q;
+    const a = o.walk.from < 0 ? 0 : r.stopD[o.walk.from], on = r.stones.filter(s => s.d >= a && s.d <= dNow).length; if(!w.n) w.n = r.stones.filter(s => s.d >= a && s.d <= r.stopD[o.walk.to]).length;
+    if(on > (w.rung || 0)){ const hit = r.stones.filter(s => s.d >= a && s.d <= dNow); (MAP.log = MAP.log || []).push({stone: hit[on - 1].d, at: dNow, n: on}); w.rung = on; chime(Math.min(8, on)); } }   // 🎵 one chime per stone, on contact (MAP.log for the test)
+}
+function mapTap(e){ const cv = $('jr-cv'), b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+  if(MAP.gate){ MAP.gate = null; return; }
+  const m = MAP.gim; if(m && Math.hypot(x - m.x, y - m.y) < m.r + 14){ MAP.tap = MAP.t; UISound.play('pop'); } }
 function renderSkins(){ LetterSkins.chips($('skin-box'), skinNow(), k => { LetterSkins.set(S.player, k); markPicks(); },
   {noAuto: true, noCraft: true, owned: skinsOwned(), lockText: '🔒 Win it in 🔤 GeoRead / Lettercraft (🎨 Letter looks item line)'}); }
 // ✏️ Set a Spell: type → check → saved hidden; cards show ●●●● + who made it
@@ -525,6 +569,7 @@ function isleKits(){
   ISLE_KP = (async () => {
     if(!window.Iso){ const s = ssSrc('IsoKit'); if(!s || !(await ssScript(s)) || !window.Iso) return false; }
     if(!window.Props){ const s = ssSrc('IsoProps'); if(!s || !(await ssScript(s)) || !window.Props) return false; }
+    if(!Props.BLOOM){ const s = ssSrc('IsoPropsBloom'); if(s) await ssScript(s); }   // 🌸 ss-r3c: 🌳 ip-18 bloom pieces (born split); without it the old stand-ins draw
     const map = {}; LANDS.forEach(L => { const s = ssSrc('IsoLook_' + L.k); if(s) map[L.k] = s; }); if(Object.keys(map).length && Props.sources) Props.sources(map);
     return !!(window.Iso && window.Props && Props.place); })().then(ok => { SS_ISLE.kits = ok; if(!ok) ISLE_KP = null; return ok; }, () => { ISLE_KP = null; SS_ISLE.kits = false; return false; });
   return ISLE_KP; }
@@ -682,23 +727,28 @@ function journeyPuzzle(L){
   for(let k = 0; k < 8 && D.length; k++){ const base = D[k ? (i + Math.floor(len / 2) + k) % len : i]; const P = E.makePuzzle(Object.assign({}, o, {base})); if(P && P.grid.words.length >= Math.min(2, L.words[0])) return P; }
   return E.makePuzzle({letters: L.letters, words: L.words, baseRank: L.baseRank, gridRank: L.gridRank, starInGrid: !!L.starInGrid, seed: E.hash('journey|' + n), picBoost: pf ? 1.5 : 0});
 }
-function newPuzzle(L, mode){
+function newPuzzle(L, mode, k){
   const E = ENG(); if(mode === 'journey') return journeyPuzzle(L);
   if(mode === 'set'){ const s = curSpell(); return s ? E.makePuzzle({letters: s.w.length, words: L.words, baseRank: L.baseRank, gridRank: L.gridRank, starInGrid: !!L.starInGrid, seed: E.hash('set|' + s.w + '|' + L.name), base: s.w, onlyBase: true, spell: true}) : null; }
-  const seed = mode === 'daily' ? E.dailySeed(todayKey(), L.letters + ':' + L.name) : ((Date.now() >>> 0) ^ 0x5eed) >>> 0;
+  const seed = mode === 'daily' ? E.dailySeed(todayKey(), L.letters + ':' + L.name) : (((Date.now() >>> 0) ^ 0x5eed) + (k || 0) * 7919) >>> 0;
   return E.makePuzzle({letters: L.letters, words: L.words, baseRank: L.baseRank, gridRank: L.gridRank, starInGrid: !!L.starInGrid, seed, avoid: mode === 'daily' ? null : new Set(recentBases()),
     picBoost: L.pics != null ? 1.5 : 0});   // 🖼️ picture levels lean to wheels with words a picture can show (by level only → 🌟 Daily is the same for everyone)
 }
-function startGame(lvl, jStop){
+function startGame(lvl, jStop, P0){
   if(!partReady(PICK.mode)) return partNeed(PICK.mode, () => startGame(lvl, jStop));
   if(!wordsReady()){ UI.toast('📡 The word list did not load — check the internet, then tap ▶ Start again', 'err'); return; }
   cancelAnimationFrame(rafId); hideResult(); if(Cover) Cover.hide();
-  const mode = PICK.mode, L = mode === 'journey' ? journeyLevel(jStop || J.stop) : levelFor(lvl, curSize()); if(L.journey) lvl = L.tier; const P = newPuzzle(L, mode);
+  const mode = PICK.mode, L = mode === 'journey' ? journeyLevel(jStop || J.stop) : levelFor(lvl, curSize()); if(L.journey) lvl = L.tier;
+  // 🧠 ss-r3c (📚 wp-5 note): Free Spin picks a wheel word this player has NOT met yet (5 candidates, WordPool.isSeen — the seen list is warmed at the menu by
+  // WordPool.seen, same order as WordPool.fresh) · 🗺️ Journey / 🌟 Daily / ✏️ Set stay the family's puzzle
+  if(mode === 'free' && !P0 && window.WordPool && WordPool.isSeen && S.player){ const cands = []; for(let k = 0; k < 5; k++){ const c = newPuzzle(L, mode, k); if(c && !cands.some(x => x.base === c.base)) cands.push(c); }
+    P0 = cands.find(c => !WordPool.isSeen(c.base, S.player)) || cands[0] || null; }
+  const P = P0 || newPuzzle(L, mode);
   if(!P){ UI.toast(mode === 'set' ? 'That spell did not make a puzzle — try another word' : 'Could not make a puzzle — try another letter count', 'err'); return; }
   if(mode === 'free') rememberBase(P.base);
   if(UI.modeTried) try{ UI.modeTried(S.player, GAME_ID, mode); }catch(e){}   // ✨ ss-r2: this way to play is no longer suggested
   if(!L.journey){ L.theme = mode === 'daily' ? '🌟 Daily' : mode === 'set' ? '✏️ Set a Spell' : 'Free Spin'; }   // 🌀 ss-r2: the Theme column tells the ✨ mode spotlight which way was played
-  if(window.SpellArt) SpellArt.S.skin = skinNow();
+  if(window.SpellArt){ SpellArt.S.skin = skinNow(); SpellArt.S.landTiles = SpellArt.S.skin === 'spell'; }   // 🔤 ss-r3c: no LetterSkin picked → the land's own tiles
   const M = ENG().newRound(P, {mult: L.mult || 1, sizeMult: L.sizeMult, jar: L.jar});
   G = {lvl, M, L, mode, t: 0, last: performance.now(), pz: {}, paused: false, fx: [], pop: {}, grow: {}, bloom: 0, sel: [], finger: null, ended: false, spinT: -9, whirlyT: -9,
     me: {key: 'me', who: {name: S.player, av: myAvatar()}, act: null}, bloomAt: null, cheerT: -9};
@@ -768,7 +818,7 @@ function hud(){
 // 🌿 the ground wakes in a green wave (word 1) · a 🍂 dry piece flashes green (Props.morphFx) · a new piece pops 0 → 1.15 → 1 · the 💡 lamp pops in lit.
 const ISLE_DPR = () => Math.min(2, window.devicePixelRatio || 1);
 window.SS_ISLE_LOG = [];
-function isleInit(){ const R = roundLand(G.L, G.lvl), G0 = G; G.land = R.land; G.sky = R.sky; G.isl = {cur: null, c: 0, anim: [], chain: Promise.resolve(), log: []};
+function isleInit(){ const R = roundLand(G.L, G.lvl), G0 = G; G.land = R.land; G.sky = R.sky; if(window.SpellArt){ SpellArt.S.land = R.land; SpellArt.S.lap2 = R.sky === 'cosmic'; }   /* 〰️ ss-r3c: line + tiles + ring follow the land */ G.isl = {cur: null, c: 0, anim: [], chain: Promise.resolve(), log: []};
   isleLook(R.land).then(ok => { if(G !== G0 || !ok) return; isleGet(0).then(b => { if(G === G0 && b && !G.isl.cur && G.isl.c === 0) G.isl.cur = b; isleWarm(G0); }); }); }
 // 🐢 ss-r3a: bake the round's islet states one by one while the finger is up and no act is playing (next word first), so a found word never waits on a bake
 function isleWarm(G0){ if(!window.SpellArt || !SpellArt.isleState) return; const n = G0.M.P.grid.words.length, seen = new Set(), todo = [];
@@ -916,7 +966,8 @@ function finishGame(quiet){
     stats: Object.assign({words, bonus: M.bonus.size, longest: M.longest, starword: M.starFound ? 1 : 0, hints: M.hints, games: 1}, L.journey && cleared ? {stops: L.journey} : {})});
   journalSave(M);   // 📖 ss-r1b: every word found → the player's word journal (Collection cards)
   if(quiet) return;
-  const jn = L.journey; if(jn && cleared) saveJourney(jn + 1);
+  const jn = L.journey; if(jn && cleared){ saveJourney(jn + 1); J.walk = {from: jn};   // 🧑 ss-r3c: the map walks the Avatar on next time it shows
+    try{ const k = 'sp_spellspin_jstars:' + S.player, m = JSON.parse(localStorage.getItem(k) || '{}') || {}; m[jn] = Math.max(m[jn] || 0, stars || 0); localStorage.setItem(k, JSON.stringify(m)); }catch(e){} }
   const hasNext = jn ? cleared : cleared && G.lvl < LEVELS.length - 1;
   setTimeout(() => {
     if(G !== thisGame) return;
@@ -927,7 +978,7 @@ function finishGame(quiet){
       score: M.score, stats: [['📖', words + ' words'], ['✨', M.bonus.size + ' bonus'], ['🔤', 'longest ' + M.longest], ['💡', M.hints + ' hints' + (M.freeHints ? ' + ' + M.freeHints + ' ✨' : '')], ['⏱', secs + ' s']],
       save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()}, extra: [{text: '📖 Word book', fn: () => openBook(thisGame), id: 'ss-book'}].concat(M.bonus.size ? [{text: '✨ My ' + M.bonus.size + ' extra word' + (M.bonus.size > 1 ? 's' : ''), fn: () => openBonus(thisGame), id: 'ss-bonus'}] : []),
       levels: () => backToMenu(), again: () => jn ? startGame(G.lvl, jn) : startGame(G.lvl),
-      next: hasNext ? () => { hideResult(); if(jn){ startGame(journeyLevel(jn + 1).tier, jn + 1); return; } if(canPlay(G.lvl + 1)){ PICK.lvl = G.lvl + 1; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); } : null,
+      next: hasNext ? () => { hideResult(); if(jn){ backToMenu(); return; }   /* 🗺️ ss-r3c: back on the map → the walk → ▶ */ if(canPlay(G.lvl + 1)){ PICK.lvl = G.lvl + 1; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); } : null,
       nextText: jn ? (landOf(jn + 1).at === 1 ? 'On to ' + landOf(jn + 1).label + ' ▶' : 'Next stop ▶') : G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next level ▶'});
   }, 200);
 }
@@ -1022,4 +1073,4 @@ if(document.readyState === 'loading') addEventListener('DOMContentLoaded', boot)
 <script src="inc/IsoLook_coral.js"></script>   <!-- 🌸 ss-r2: the islet's kits (IsoKit · IsoProps · 6 IsoLook) — online they come lazily (isleKits), offline + tests inline -->
 </body>
 </html>
-<!-- (ss-r0+ss-r1+ss-r1b+ss-r2+wp-1+ss-r3a+ss-r3b) END OF Spellspin.html -->
+<!-- (ss-r0+ss-r1+ss-r1b+ss-r2+wp-1+ss-r3a+ss-r3b+ss-r3c) END OF Spellspin.html -->
