@@ -3943,6 +3943,7 @@ const MODES_ = [
   { game: 'spellspin', id: 'journey', icon: '🗺️', name: 'SpellSpin Journey', pitch: 'Stop after stop — the lands bloom!', route: 'spellspin', added: '2026-11-29', tried: { board: 'spellspin', themeStart: 'Journey' } },   // 🌀 ss-r2
   { game: 'spellspin', id: 'free', icon: '🌀', name: 'SpellSpin Free Spin', pitch: 'A fresh letter wheel every time', route: 'spellspin', added: '2026-11-29', tried: { board: 'spellspin' } },   // 🌀 ss-r2
   { game: 'spellspin', id: 'daily', icon: '🌟', name: 'Daily Spell', pitch: 'One spell a day for the whole family', route: 'spellspin', added: '2026-11-29', tried: { board: 'spellspin', themeStart: '🌟 Daily' } },   // 🌀 ss-r2
+  { game: 'spellspin', id: 'storm', icon: '⚡', name: 'SpellSpin Spell Storm', pitch: 'Beat the clock — every real word scores!', route: 'spellspin', added: '2026-12-04', tried: { board: 'spellspin', themeStart: '⚡ Storm' } },   // 🌀 ss-r3d
   { game: 'spellspin', id: 'set', icon: '✏️', name: 'SpellSpin Set a Spell', pitch: 'Hide a word — the family spells it', route: 'spellspin', added: '2026-11-29', tried: { board: 'spellspin', themeStart: '✏️ Set' } },   // 🌀 ss-r2
   { game: 'paintpult', id: 'classic', icon: '🎯', name: 'Paintpult Classic', pitch: 'Splat the hidden fort — one throw a turn', route: 'paintpult', added: '2026-11-29', tried: { board: 'paintpult', themeStart: '🎯 Classic' } },   // 🏝️ pp-r1
   { game: 'paintpult', id: 'salvo', icon: '💥', name: 'Paintpult Salvo', pitch: 'Throws a turn = your pieces left', route: 'paintpult', added: '2026-11-29', tried: { board: 'paintpult', themeStart: '💥 Salvo' } },   // 🏝️ pp-r1
@@ -3993,7 +3994,7 @@ const MODE_GROUPS_ = {
   'georead': [{k: 'sounds', icon: '🔊', en: 'Sounds', th: 'เสียง', modes: ['phonics', 'rhyme', 'say']}, {k: 'words', icon: '🧱', en: 'Words', th: 'คำ', modes: ['build', 'sight', 'case', 'trace']}, {k: 'reading', icon: '📖', en: 'Reading', th: 'อ่าน', modes: ['story', 'types']}, {k: 'journey', icon: '🗺️', en: 'Journey', th: 'ผจญภัย', modes: ['journey']}],
   'pose-party': [{k: 'pose', icon: '🎯', en: 'Pose', th: 'ท่าโพส', modes: ['classic', 'speed', 'copy']}, {k: 'move', icon: '💃', en: 'Move', th: 'ขยับตัว', modes: ['dance', 'statue', 'freeze']}, {k: 'together', icon: '🧑‍🤝‍🧑', en: 'Together', th: 'เล่นด้วยกัน', modes: ['group', 'mirror', 'letters']}, {k: 'calm', icon: '🧘', en: 'Calm', th: 'ยืดเหยียด', modes: ['yoga']}],
   'imaword': [{k: 'classic', icon: '🧩', en: 'Classic', th: 'คลาสสิก', modes: ['plus', 'four', 'six']}, {k: 'play', icon: '🔤', en: 'Word play', th: 'เล่นคำ', modes: ['sound', 'chain']}, {k: 'make', icon: '✏️', en: 'Make', th: 'ประดิษฐ์', modes: ['lab']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'รายวัน', modes: ['daily']}],   // 🖼️ iw-r3
-  'spellspin': [{k: 'classic', icon: '🌀', en: 'Classic', th: 'คลาสสิก', modes: ['journey', 'free']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', modes: ['daily']}, {k: 'make', icon: '✏️', en: 'Make', th: 'สร้างเอง', modes: ['set']}],   // 🌀 ss-r2
+  'spellspin': [{k: 'classic', icon: '🌀', en: 'Classic', th: 'คลาสสิก', modes: ['journey', 'free']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', modes: ['daily']}, {k: 'speed', icon: '⚡', en: 'Speed', th: 'ความเร็ว', modes: ['storm']}, {k: 'make', icon: '✏️', en: 'Make', th: 'สร้างเอง', modes: ['set']}],   // 🌀 ss-r2 · ⚡ ss-r3d
   'paintpult': [{k: 'classic', icon: '🏝️', en: 'Classic', th: 'คลาสสิก', modes: ['classic', 'salvo', 'aim']}, {k: 'island', icon: '🗺️', en: 'Island', th: 'เกาะ', modes: ['terrain']}, {k: 'party', icon: '🎉', en: 'Party', th: 'ปาร์ตี้', modes: ['power', 'ffa']}, {k: 'puzzle', icon: '🧩', en: 'Puzzle', th: 'ปริศนา', modes: ['puzzle', 'daily']}],   // 🏝️ pp-r1 + pp-r3a 🏹 aim
   'gopalm': [{k: 'classic', icon: '🏛️', en: 'Classic Go', th: 'โกะแบบดั้งเดิม', modes: ['classic', 'capture', 'blitz']}, {k: 'magic', icon: '🎩', en: 'Magic Show', th: 'มายากลโชว์', modes: ['hidden', 'cards']}, {k: 'family', icon: '👨‍👩‍👧', en: 'Family', th: 'ครอบครัว', modes: ['pair']}, {k: 'puzzles', icon: '🧩', en: 'Puzzles', th: 'ปริศนา', modes: ['tricks']}],   // ⚫⚪ gp-r3 + gp-r4 + gp-r5 🧩 + gp-r6 ⏱️ (Blitz in 🏛️)
   'crackaword': [{k: 'classic', icon: '🔐', en: 'Classic', th: 'คลาสสิก', modes: ['classic', 'any']}, {k: 'chase', icon: '🏦', en: 'Chase', th: 'ไล่จับ', modes: ['corner', 'grand', 'endless']}, {k: 'speed', icon: '⚡', en: 'Challenge', th: 'ท้าทาย', modes: ['double', 'rush']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', modes: ['daily']}, {k: 'family', icon: '👥', en: 'Family', th: 'ครอบครัว', modes: ['setcode']}],   // 🔐 cw-r3c
@@ -4394,6 +4395,7 @@ const FEAT_DEFS = {
     starword: { name: 'Star Words', icon: '⭐', kind: 'sum', tiers: [1, 10, 50] },
     hints: { name: 'Hints used', icon: '💡', kind: 'sum', hidden: true },
     games: { name: 'Puzzles', icon: '🌀', kind: 'sum', hidden: true },
+    storm: { name: 'Best Storm', icon: '⚡', kind: 'max', unit: 'points', hidden: true },   // 🌀 ss-r3d ⚡ Spell Storm score (R4 gives it tiers + a title)
   },
   'closecret': {   // 🌡️ cc-r0 — the stats the page sends with saveLevelResult (rename them with your game's own)
     found: { name: 'Secrets Found', icon: '🌡️', kind: 'sum', tiers: [10, 50, 200] },
@@ -5692,7 +5694,7 @@ const DAILY_GOALS = [
   { id: 'cwdaily', icon: '🌟', how: 'Crack today\'s 🌟 Daily Vault in Crackaword', r: d => d.rows.some(r => r.game === 'crackaword' && String(r.theme || '').indexOf('🌟 Daily Vault') === 0 && r.stars > 0) },   // 🔐 cw-r3c
 ];
 
-// (s1+ar-r1c+ar-r1c-b+pk-7b+ar-r2-6b+24ink-x3+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+iw-r3+paintpult-r0+ss-r2+pp-r1+gp-r3+pp-r3a+pb-r0+cw-r3c+iw-r9b) END OF GameData.gs
+// (s1+ar-r1c+ar-r1c-b+pk-7b+ar-r2-6b+24ink-x3+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+iw-r3+paintpult-r0+ss-r2+pp-r1+gp-r3+pp-r3a+pb-r0+cw-r3c+iw-r9b+ss-r3d) END OF GameData.gs
 ;
 /* ===== PosePartyCode.gs ===== */
 // PosePartyCode.gs — 📷 Pose Party server (plan 11j S2). Separate file so it doesn't clash with other chats in Code.gs.
