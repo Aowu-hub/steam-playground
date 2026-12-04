@@ -716,6 +716,7 @@ function getDashboardData() {
     settings: getSettings(),
   };
   out.events = typeof safeEvents_ === 'function' ? safeEvents_(out.players, out.settings) : null;   // 🎪 b5a: today's special day + STEAM week + family goals (Events.gs) — reuses the payload's settings + Scores memo = 0 extra reads
+  out.rev = typeof DEPLOY_REV_ !== 'undefined' ? DEPLOY_REV_ : null;   // 🏷️ gr-23: {rev, at} written by tools/deploy.mjs into Rev.gs (deploy copy only)
   return out;
 }
 
