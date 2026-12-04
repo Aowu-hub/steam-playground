@@ -202,6 +202,7 @@
 <script src="inc/AvatarKitSpell.js"></script>
 <script src="inc/AvatarKitThings.js"></script>
 <script src="inc/AvatarKitDetective.js"></script>
+<script src="inc/AvatarKitInventor.js"></script>
 <script src="inc/LetterSkins.js"></script>  <!-- 🔤 the shared letter-tile looks (GeoRead · Lettercraft · Eyes Brain Riot) -->
 <script src="inc/GameFrame.js"></script>
 <script src="inc/EventKit.js"></script>
@@ -651,7 +652,7 @@ function renderPlayers(){
 function skinOwned(){ return (S.lsk || {})[S.player] || 0; }
 function choosePlayer(name){
   UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true}));
-  const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
+  const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : ''; invLoad(name);   // 🔬 iw-r13
   PICK.pack = PACKS.some(m => m.k === ls.get('pack')) ? ls.get('pack') : 'mixed';
   PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.labels = ls.get('labels') === '1';
   PICK.mode = MODES.some(m => m.k === ls.get('mode')) && !modeLocked(ls.get('mode')) ? ls.get('mode') : 'plus'; fitLevel();
@@ -1261,13 +1262,23 @@ function saveWin(lvlIdx, extra, tries){
   const p = S.progress[name] || (S.progress[name] = {unlocked: 0, tokens: [], best: []}); if(extra.cleared) p.unlocked = Math.max(p.unlocked, lvlIdx + 1);
   google.script.run.withSuccessHandler(res => {
       const best = (p.best || []).slice(); if(res.best) best[lvlIdx] = res.best; S.progress[name] = {unlocked: res.unlocked, tokens: res.tokens, best}; flushPending();
-      const put = () => { const n2 = $('save-note'); if(n2) n2.innerHTML = saveText(res); }; if(!$('save-note')) setTimeout(put, 1500); else put();
+      const put = () => { const n2 = $('save-note'); if(n2) n2.innerHTML = saveText(res); invCheck(name, true); }; if(!$('save-note')) setTimeout(put, 1500); else put();   // 🔬 iw-r13: then did it earn an Inventor step?
     }).withFailureHandler(err => {
       if(tries < 1){ setTimeout(() => saveWin(lvlIdx, extra, tries + 1), 1200); return; }
       writePending(readPending().concat([{name, lvl: lvlIdx, extra}]));
       const put = () => { const n2 = $('save-note'); if(n2) n2.innerHTML = '⚠️ Could not save yet — it will be sent again next time.'; }; if(!$('save-note')) setTimeout(put, 1500); else put();
     }).saveLevelResult(GAME_ID, name, lvlIdx, extra);
 }
+// 🔬 iw-r13 — the 🔬 Inventor set (ITEM_LINES 'inventor', drawn everywhere by AvatarKitInventor): learn my step when I pick a player, and after a save tell me when I earned the next one
+const INV_STEPS = [['🥽', 'Inventor goggles'], ['🥼', 'Lab coat'], ['🎒', 'Gadget backpack'], ['⚡', 'Spark gloves'], ['🌟', 'Master Inventor']], INV = {};
+function invLoad(name){ if(!name || INV[name] != null || !(window.google && google.script && google.script.run)) return;
+  google.script.run.withSuccessHandler(r => { if(r && r.owned && INV[name] == null) INV[name] = Math.min(INV_STEPS.length, r.owned.inventor || 0); }).getMyItems(name); }
+function invCheck(name, onCard){ if(!name || INV[name] == null || !(window.google && google.script && google.script.run)) return;
+  google.script.run.withSuccessHandler(r => { if(!r || !r.owned) return; const was = INV[name], now = Math.min(INV_STEPS.length, r.owned.inventor || 0); INV[name] = Math.max(was, now); if(now <= was) return;
+    const got = INV_STEPS.slice(was, now); window.IW_INV = {name, was, now};
+    try{ UISound.play('success'); }catch(e){}
+    UI.toast(got.map(s => s[0] + ' You earned ' + s[1] + '!').join(' ') + ' 🔬 Wear it in the Wardrobe');
+    const n = onCard && $('save-note'); if(n) n.innerHTML += got.map(s => '<br>' + s[0] + ' New look: <b>' + UI.esc(s[1]) + '</b> · 🔬 Inventor set').join(''); }).getMyItems(name); }
 function saveText(res){
   let h = res.newBadge ? '🏅 New badge: ' + UI.esc(res.newBadge) : res.newHighScore && !res.firstTime ? '🎉 New high score!' : res.best && res.best.score ? 'Your best: 🏆 ' + Number(res.best.score).toLocaleString() : '✅ Score saved';
   const fe = res.feats; if(fe){ (fe.newTitles || []).forEach(t => { h += '<br>🏷️ New title: ' + t.icon + ' ' + UI.esc(t.name); }); (fe.newBadges || []).forEach(b => { h += '<br>' + b.medal + ' ' + b.icon + ' ' + UI.esc(b.name) + ' · ' + b.tierName; }); }
@@ -1344,7 +1355,7 @@ function saveInvention(){
   const done = list => { if(Array.isArray(list)) S.settings.ImaLab = JSON.stringify(list); else S.settings.ImaLab = JSON.stringify([local].concat(labList()).slice(0, 60));
     if(G && G.lab){ G.lab.made++; hud(); } openWall(inv.word); if(G && G.lab) labRound(); };
   if(!(window.google && google.script && google.script.run)) return done(null);
-  google.script.run.withSuccessHandler(res => done(res && res.wall)).withFailureHandler(() => { UI.toast('⚠️ Could not save it — check the connection', 'err'); btn.disabled = false; btn.textContent = '💾 Save to the family wall'; })
+  google.script.run.withSuccessHandler(res => { done(res && res.wall); invCheck(S.player); }).withFailureHandler(() => { UI.toast('⚠️ Could not save it — check the connection', 'err'); btn.disabled = false; btn.textContent = '💾 Save to the family wall'; })
     .saveImaLab(S.player, inv);
 }
 // 🧪 the family wall: every invention, newest first · ⭐ = votes · one vote per player (it moves when you vote again; your own can't get yours)
@@ -1388,4 +1399,4 @@ boot();
 <script src="inc/ImaWordDuel.js"></script>   <!-- 👥 iw-r12: 1 v 1 on one device — 🔄 take turns · ⚡ split race (📏 born split, a plain include) -->
 </body>
 </html>
-<!-- (iw-r0+iw-r1+iw-r2+iw-r3+iw-r3b+iw-r4b+iw-r6b+iw-r9+iw-r9b+iw-r10+iw-r11b+iw-r12) END OF ImaWord.html -->
+<!-- (iw-r0+iw-r1+iw-r2+iw-r3+iw-r3b+iw-r4b+iw-r6b+iw-r9+iw-r9b+iw-r10+iw-r11b+iw-r12+iw-r13) END OF ImaWord.html -->
