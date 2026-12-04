@@ -221,9 +221,28 @@ if(RW.R0){ const gr = new T.RingGeometry(RW.R0 + 0.2, RW.R1 - 0.2, 64, 1); gr.ro
   NL.glow = new T.Mesh(gr, new T.MeshBasicMaterial({color: 0x3FF2E0, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending})); NL.glow.renderOrder = 4; scene.add(NL.glow);
   NL.balls = glowLayer(6, 2.0); NL.ball = Array.from({length: 6}, (_, i) => ({a: i / 6 * 6.28 + 0.4, r: (RW.R0 + RW.R1) / 2 + (i % 2 ? 0.6 : -0.6), t: i / 6})); }
 let NIGHT = 0;   /* 0 day … 1 night (dusk / dawn in between) — set by applyTod */
+/* 💡 LIGHT RULE (Guide §9): a FIXED pool of real lights (never added / removed → no new shader) · 3 warm omni lights follow the lit lamps nearest the hero · 1 cyan light under the moat (the naga) ·
+   every lit lamp ALSO paints a soft floor pool (ONE instanced additive layer) · the hero gets a directional lamp shadow (away from the nearest lit lamp, longer + softer with distance). Lamp design → LAMP_TYPES. */
+const LAMP_TYPES = {lantern: {col: 0xFFB45A, range: 4.5, k: 2.2, pool: 2.6, edge: 'soft'}, torch: {col: 0xFF8A3A, range: 5.5, k: 2.8, pool: 3.0, edge: 'soft', flick: 1}, shaded: {col: 0xFFD89A, range: 4.0, k: 2.6, pool: 1.8, edge: 'hard'}};
+const LP = {real: [0, 1, 2].map(() => { const l = new T.PointLight(LAMP_TYPES.lantern.col, 0, LAMP_TYPES.lantern.range, 2); scene.add(l); return l; }), naga: new T.PointLight(0x3FF2E0, 0, 9, 1.6)};
+scene.add(LP.naga); if(RW.R0) LP.naga.position.set(RW.cx, LV.water - 0.3, RW.cz);
+{ const POOLTEX = (K.radialTex || (() => null))([[0, 'rgba(255,190,110,0.9)'], [0.45, 'rgba(255,170,80,0.35)'], [1, 'rgba(255,160,60,0)']]), n = Math.max(1, NL.lamps.length + 1), g = new T.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2);
+  LP.pools = new T.InstancedMesh(g, new T.MeshBasicMaterial({map: POOLTEX, transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4}), n); LP.pools.frustumCulled = false; LP.pools.renderOrder = 3; scene.add(LP.pools);
+  const STEX = (K.radialTex || (() => null))([[0, 'rgba(10,10,30,0.75)'], [0.6, 'rgba(10,10,30,0.35)'], [1, 'rgba(10,10,30,0)']]), sg = new T.PlaneGeometry(1, 1); sg.rotateX(-Math.PI / 2); sg.translate(0, 0, 0.5);
+  LP.shadow = new T.Mesh(sg, new T.MeshBasicMaterial({map: STEX, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6})); LP.shadow.renderOrder = 4; scene.add(LP.shadow); }
+const _m4 = new T.Matrix4(), _q = new T.Quaternion(), _sv = new T.Vector3(), _pv = new T.Vector3();
+function lampLight(all, lit, t){ const on = all.map((L, i) => ({L, i, k: L.lf <= lit ? NIGHT * (0.88 + 0.12 * Math.sin(t * 7 + i * 2.1) * Math.sin(t * 3.3 + i)) : 0})), ty = LAMP_TYPES.lantern;
+  on.forEach(({L, k}, i) => { const sz = ty.pool * 2 * (k > 0.01 ? 1 : 0.0001); _m4.compose(_pv.set(L.x, hAt(L.x, L.z) + 0.03, L.z), _q.identity(), _sv.set(sz, 1, sz)); LP.pools.setMatrixAt(i, _m4); }); LP.pools.instanceMatrix.needsUpdate = true;
+  const near = on.filter(o => o.k > 0.01).sort((a, b) => Math.hypot(a.L.x - H.x, a.L.z - H.z) - Math.hypot(b.L.x - H.x, b.L.z - H.z));
+  LP.real.forEach((l, i) => { const o = near[i]; if(o){ l.position.set(o.L.x, o.L.y + 0.05, o.L.z); l.intensity = ty.k * o.k; } else l.intensity = 0; });
+  LP.naga.intensity = NIGHT * (STATE === 'alive' ? 3.2 : STATE === 'waking' ? 1.8 : 0.9) * (0.75 + 0.25 * Math.sin(t * (STATE === 'alive' ? 1.4 : 0.5)));
+  const nl = near[0], d = nl ? Math.hypot(nl.L.x - H.x, nl.L.z - H.z) : 99;   /* 🌑 lamp shadow: points away from the lamp · hard near (short, dark) → soft far (long, faint) · gone past the range */
+  if(nl && d < ty.range){ const a = Math.atan2(H.x - nl.L.x, H.z - nl.L.z), len = 0.5 + d * 0.45, w = 0.55 + d * 0.06; LP.shadow.visible = true; LP.shadow.position.set(H.x, (H.y || 0) + 0.025, H.z); LP.shadow.rotation.set(0, a, 0);
+    LP.shadow.scale.set(w, 1, len); LP.shadow.material.opacity = nl.k * Math.max(0, 1 - d / ty.range) * 0.9; } else LP.shadow.visible = false; }
 function nightLights(t, dt){ if(!NL.lampPts) return; const lit = {asleep: 0, waking: 1, alive: 2}[STATE], P = NL.lampPts.geometry.attributes.position, C = NL.lampPts.geometry.attributes.color;
   const all = NL.lamps.concat(PROPS.ferrypost4 ? [{x: PROPS.ferrypost4.position.x + 0.4 * Math.cos(PROPS.ferrypost4.rotation.y), y: 1.3, z: PROPS.ferrypost4.position.z - 0.4 * Math.sin(PROPS.ferrypost4.rotation.y), lf: 0}] : []);
   (NL.cores || []).forEach((m, i) => { m.visible = NIGHT > 0.2 && NL.lamps[i].lf <= lit; });
+  lampLight(all, lit, t);
   all.forEach((L, i) => { const on = L.lf <= lit ? NIGHT * (0.85 + 0.15 * Math.sin(t * 7 + i * 2.1) * Math.sin(t * 3.3 + i)) : 0; P.setXYZ(i, L.x, L.y, L.z); C.setXYZ(i, 1.6 * on, 1.1 * on, 0.45 * on); }); P.needsUpdate = C.needsUpdate = true;
   const fP = NL.flies.geometry.attributes.position, fC = NL.flies.geometry.attributes.color, fk = Math.max(0, NIGHT * 1.15 - 0.15);
   NL.fly.forEach((f, i) => { const w = t * f.s + f.p; fP.setXYZ(i, f.x + Math.sin(w * 0.7) * 0.6, f.h + Math.sin(w * 1.3) * 0.25, f.z + Math.cos(w * 0.5) * 0.6); const b = fk * Math.max(0, Math.sin(w * 2.2)) ** 2; fC.setXYZ(i, 1.1 * b, 1.6 * b, 0.5 * b); }); fP.needsUpdate = fC.needsUpdate = true;
@@ -304,7 +323,7 @@ let merged = 0; try { Bld.bake(); const byMat = new Map();   /* 📦 phone budge
 /* ---------- 🧑 hero + 🐘 Pudding (start: the ⛴️ ferry path, looking east at the prang) ---------- */
 const start = (L.paths && L.paths[0] && L.paths[0][1]) || [L.cx - L.r * 0.7, L.cy], H = {x: TX(start[0]), z: TZ(start[1]), yaw: Math.PI / 2};
 let hero = CH.makeAvatar({preset: 'adv', main: 'none', off: 'none'}, {look: CH.lookOf(null)}); scene.add(hero.root);
-const pet = CH.makePet('trunklet', {body: 'thai', head: 'flower'}); pet.root.scale.setScalar(0.8); scene.add(pet.root); const PT = {x: H.x - 1, z: H.z + 0.6, yaw: Math.PI / 2};
+const pet = CH.makePet('trunklet', {body: 'thai', head: 'flower'}); pet.root.scale.setScalar(0.8); const petHold = new T.Group(); petHold.add(pet.root); scene.add(petHold);   /* 🐘 carried at floor height: CH.petPose measures the feet AFTER lifting by baseY (📨 3DKit) → baseY stays 0, the holder does the height */ const PT = {x: H.x - 1, z: H.z + 0.6, yaw: Math.PI / 2};
 try { if(window.google && google.script && google.script.run && CURRENT_PLAYER) google.script.run.withSuccessHandler(d => { const a = d && d.avatars && d.avatars[CURRENT_PLAYER]; if(!a) return;
   const old = hero; hero = CH.makeAvatar({preset: 'adv', main: 'none', off: 'none'}, {look: CH.lookOf(a)}); scene.remove(old.root); CH.disposeAvatar(old); scene.add(hero.root); if(BL) BL.follow(hero.root, 0.95); }).withFailureHandler(() => {}).getMazeData(CURRENT_PLAYER); } catch(e){}
 
@@ -382,16 +401,16 @@ K.loop((dt, raw, now) => { frames++; const t = now / 1000; let mx = 0, mz = 0;
   const Lm = Math.hypot(mx, mz), spd = 3.2 * Math.min(1, IN.m > 0 ? IN.m * 1.3 : 1);
   if(Lm > 0.01){ const vx = mx / Lm * spd * dt, vz = mz / Lm * spd * dt; if(free(H.x + vx, H.z + vz)){ H.x += vx; H.z += vz; walked += Math.hypot(vx, vz); } else if(free(H.x + vx, H.z)) H.x += vx; else if(free(H.x, H.z + vz)) H.z += vz;
     const ty = Math.atan2(mx, mz); let d = ty - H.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); H.yaw += d * Math.min(1, dt * 12); }
-  H.y = (H.y == null ? hAt(H.x, H.z) : H.y + (hAt(H.x, H.z) - H.y) * Math.min(1, dt * 14)); hero.root.position.set(H.x, H.y, H.z); hero.root.rotation.y = H.yaw; CH.poseAvatar(hero, Lm > 0.01 ? 'walk' : 'idle', t, dt);
+  H.y = (H.y == null ? hAt(H.x, H.z) : H.y + (hAt(H.x, H.z) - H.y) * Math.min(1, dt * 14)); hero.baseY = H.y; hero.root.position.set(H.x, H.y, H.z);   /* 📐 Guide §2b: the rig puts the feet on baseY (it resets root.y every pose) */ hero.root.rotation.y = H.yaw; CH.poseAvatar(hero, Lm > 0.01 ? 'walk' : 'idle', t, dt);
   const bx = H.x - Math.sin(H.yaw) * 1.0, bz = H.z - Math.cos(H.yaw) * 1.0, pd = Math.hypot(bx - PT.x, bz - PT.z), pm = pd > 0.3;   /* 🐘 Pudding trots after you */
   if(pm){ const sp = Math.min(pd, 3.4 * dt * (pd > 3 ? 1.6 : 1)); PT.x += (bx - PT.x) / pd * sp; PT.z += (bz - PT.z) / pd * sp; PT.yaw = Math.atan2(bx - PT.x, bz - PT.z); }
-  PT.y = (PT.y == null ? hAt(PT.x, PT.z) : PT.y + (hAt(PT.x, PT.z) - PT.y) * Math.min(1, dt * 12)); pet.root.position.set(PT.x, PT.y, PT.z); FOAM.forEach(f => { const k = 1 + Math.sin(t * 1.3 + f.userData.k * 2) * 0.004; f.scale.set(k, 1, k); }); pet.root.rotation.y = PT.yaw; CH.petPose(pet, pm ? 'walk' : 'idle', t + 0.7, dt);
+  PT.y = (PT.y == null ? hAt(PT.x, PT.z) : PT.y + (hAt(PT.x, PT.z) - PT.y) * Math.min(1, dt * 12)); petHold.position.set(PT.x, PT.y, PT.z); pet.root.position.set(0, pet.root.position.y, 0); FOAM.forEach(f => { const k = 1 + Math.sin(t * 1.3 + f.userData.k * 2) * 0.004; f.scale.set(k, 1, k); }); pet.root.rotation.y = PT.yaw; CH.petPose(pet, pm ? 'walk' : 'idle', t + 0.7, dt);
   nightLights(t, dt); placeCam(dt); K.render(cam); });
 
 const info = () => ({calls: K.renderer.info.render.calls, tris: K.renderer.info.render.triangles, tiles: tiles.length, props: mine.length, missing: missing.slice(), decor: DEC.length,
   modelMissing: DEC.filter(o => o.userData.modelMissing).map(o => o.userData.modelMissing), merged, solid: SOLID.length, warmMs: w.ms, tier, hero: {x: H.x, z: H.z}, walked});
 window.AV3D = {K, CH, I, L, get hero(){ return hero; }, pet, cam, CAM, H, PT, nav, free, info, frames: () => frames, tapTo: (x, z) => { if(!free(x, z)) return false; const path = nav.path(H.x, H.z, x, z, 0.2); if(path) go = {x, z, path, k: 0}; return !!path; },
-  TX, TZ, PROPS, hAt, RW, STATE, SETTING, get TOD(){ return TOD; }, applyTod, get NIGHT(){ return NIGHT; }, NL, ready: true, url2d, get go(){ return go; }};
+  TX, TZ, PROPS, hAt, RW, STATE, SETTING, get TOD(){ return TOD; }, applyTod, get NIGHT(){ return NIGHT; }, NL, LP, ready: true, url2d, get go(){ return go; }};
 }).catch(e => { console.error('🧳 3D', e); try { UI.toast('😢 3D could not start — 🗺️ back to 2.5D'); } catch(x){} });
 })();
 </script>
