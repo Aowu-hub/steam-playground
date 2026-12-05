@@ -244,6 +244,7 @@
 <script src="inc/BoxsteryEngine.js"></script>
 <script src="inc/BoxsteryParts.js"></script>   <!-- pb-r1d-a: the lock builders + 🔬 Secret Sight -->
 <script src="inc/BoxsteryZoo.js"></script>   <!-- 🦓 pb-zoo1: the Puzzle Zoo (🧩 tiles · 🔄 rings · 💡 lamps · 🕰️ clock · ⚖️ scale · 🧲 magnet) -->
+<script src="inc/BoxsteryStory.js"></script>   <!-- 📖 pb-zoo2a: the story layer (🔁 finishers · 🏷️ maker chips · 🐭 Pip · 🏁 stickers · 📖 Tock's diary) -->
 </head>
 <body ontouchstart="">
 <button class="top-btn" id="back-btn" data-sound="none" onclick="goGameroom()">◀ Back</button>
@@ -451,6 +452,7 @@ function buildWorld(){
   W.chibiAt = (av) => { if(W.chibi){ scene.remove(W.chibi.root); W.CH.disposeTree && W.CH.disposeTree(W.chibi.root); }
     const look = W.CH.lookOf(av); look.item = null;   /* 🧊 the kit's avatar (ThreeChibi — 3d-a1 brings the new STEAM Anime Soft body); no sword at a puzzle box */
     W.chibi = W.CH.makeChibi(look, {scale: 0.62}); scene.add(W.chibi.root); };
+  if(window.pipMake && !W.pip) W.pip = pipMake(scene);   // 🐭 pb-zoo2a Pip, Toymaker Tock's box-mouse (BoxsteryStory)
   // shared lock geometry pieces (made once)
   W.parts = [];
   W.beadGeo = new Bld().add(GE.ico1, '#FFFFFF').geo(); W.beads = K.instanced(W.beadGeo, K.TOON, 140, false);   /* white vertex colours × the bead colour (a bare geometry has no colour = black) */
@@ -593,7 +595,8 @@ function animLock(P, dt, t){
   const e = 1 - Math.exp(-dt * 9);
   if(l.mod === 'plate' || l.mod === 'twin' || l.mod === 'tilt' || ENG.G2[l.mod] || P.zoo){ const up = P.zoo ? P.pose.zz && P.zoo.sk > 0.6 : ENG.G2[l.mod] ? P.pose.g2 : l.mod === 'plate' ? P.pose.held : l.mod === 'twin' ? P.pose.twin : P.pose.tilted;
     n.pop += ((up ? 1 : 0) - n.pop) * (1 - Math.exp(-dt * 12));   // 🦓 the pin rises once the puzzle has sunk   // 🐞 pb-zoo1b: this line had slid INTO the comment above → no pin ever showed (🌀✊✌️✋🦓 = black hole, a tap = reset)
-    pz.knob.visible = n.pop > 0.05; pz.knob.position.z = (n.pop - 1) * 0.18 + n.out * r * 0.45 - n.press * 0.04; }
+    pz.knob.visible = n.pop > 0.05; pz.knob.position.z = (n.pop - 1) * 0.18 + n.out * r * 0.45 - n.press * 0.04;
+    if(l.fin === 'slide') pz.knob.position.x = (pz.knob.userData.x0 || 0) + (n.slid - 0.5) * r * 0.5; }   // 🔩 pb-zoo2a the bolt slides ▶
   if(pz.plate){ const hk = P.pose.held ? 1 : (P.holdK || 0); n.hk += (hk - n.hk) * (P.holdK ? 0.5 : e); pz.plate.position.z = -n.hk * 0.055; pz.plate.rotation.z = wob * 0.2; }
   if(P.tw){ ['twinA', 'twinB'].forEach(q => { pz[q].position.z = -((P.tw[q] || P.pose.twin) ? 0.05 : 0); pz[q].rotation.z = wob * 0.3; }); }
   if(pz.drawer){ pz.drawer.position.z = n.out * r * 0.9; pz.drawer.rotation.z = (P.knockT > 0 ? Math.sin(t * 60) * 0.04 * P.knockT : 0) + wob * 0.15; P.knockT = Math.max(0, (P.knockT || 0) - dt * 2.5);
@@ -694,6 +697,7 @@ function bindInput(){
     if(p.mode === 'g2'){ g2End(); PT.forEach(q => { if(q.mode === 'g2') q.mode = 'pinch'; }); return; }   // ✋ the other finger never turns the box after
     if(isTwin(p.hit)) twinUp(p); if(p.hold){ const done = p.hold.done; endHold(p); if(!p.mode || p.mode === 'stay' || done) return; }
     if(p.mode === 'pinch' || p.mode === 'twin' || p.mode === 'stay'){ if(p.mode === 'stay' && isTwin(p.hit) && !W.locks[p.hit.id].pose.twin) showMoveTip(p.hit.id, 'twin', true); return; }
+    if(!p.mode && window.pipHit && (!p.hit || !lockActive(p.hit.id)) && pipHit(e)){ pipTap(); return; }   // 🐭 pb-zoo2a tap Pip (twirling tail = a hint · napping = wake up)
     if(!p.mode){ const now = performance.now(); if(p.hit) tapPart(p.hit); else if(now - lastTap < 320) focusActive(); lastTap = now; if(p.hit && now - (p.hit.tapAt || 0) < 0) return; }
     else if(p.mode === 'g1') g2OneEnd(p); else if(p.mode !== 'orbit') endDrag(p); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { const p = PT.get(e.pointerId); if(p){ if(p.mode === 'g2') g2End(); dropDrag(p); if(isTwin(p.hit)) twinUp(p); if(p.hold) endHold(p); PT.delete(e.pointerId); } });
@@ -721,7 +725,8 @@ function decide(p, dx, dy){   // what a finger that started on a part means
   if(part === 'switch') return 'flip';
   if(part === 'slider') return 'slide';
   if(part === 'dial') return 'turn';
-  if(part === 'knob'){ const upward = -dy > Math.abs(dx) * 1.2;
+  if(part === 'knob'){ const upward = -dy > Math.abs(dx) * 1.2, fin = P.l.fin;   // 🔁 pb-zoo2a the finisher decides: 🔩 bolt = slide · 🔑 key = turn · 💎 gem = a tap (a drag turns the box)
+    if(fin === 'slide' && !P.pose.slid) return 'slide'; if(fin === 'turn') return 'turn'; if(fin === 'press') return 'orbit';
     if(upward && P.pose.out === 0) return 'pull';
     /* 🔩 bolt: GRAB the knob and drag = slide · circle round it on the plate = turn */
     if(P.l.mod === 'bolt' && h.direct && P.pose.out === 1 && !P.pose.slid){ const ax = trackAxis(P), along = Math.abs(dx * ax.x + dy * ax.y) / (Math.hypot(dx, dy) || 1); if(along > 0.8) return 'slide'; }
@@ -820,7 +825,8 @@ function layout(){
 function camTick(dt){ const cam = W.cam; if(W.zoomTo != null){ W.zoom += (W.zoomTo - W.zoom) * (1 - Math.exp(-dt * 6)); if(Math.abs(W.zoomTo - W.zoom) < 0.01) W.zoomTo = null; }
   const d = W.dist * (1 - 0.42 * W.zoom), dir = new K.T.Vector3(0, 0.36, 1).normalize(); cam.position.copy(dir.multiplyScalar(d)).add(W.aim); cam.lookAt(W.aim);
   // the chibi stands at the table's front corner, inside the view
-  if(W.chibi){ const hw = Math.tan(cam.fov * Math.PI / 360) * cam.aspect * d * 0.86; if(W.upright){ W.chibi.root.position.set(-Math.min(1.3, hw * 0.55), -1.96, 2.15); } else W.chibi.root.position.set(-Math.min(2.7, Math.max(1.9, hw * 0.78)), -1.96, 1.1); W.chibi.root.rotation.y = 0.5;   /* left side: the 🌸 ring is on the right */ W.chibi.root.visible = W.zoom < 0.22;   /* zoomed on a lock: the chibi would fill the screen (pb-r0b) */ } }
+  if(W.chibi){ const hw = Math.tan(cam.fov * Math.PI / 360) * cam.aspect * d * 0.86; if(W.upright){ W.chibi.root.position.set(-Math.min(1.3, hw * 0.55), -1.96, 2.15); } else W.chibi.root.position.set(-Math.min(2.7, Math.max(1.9, hw * 0.78)), -1.96, 1.1); W.chibi.root.rotation.y = 0.5;   /* left side: the 🌸 ring is on the right */ W.chibi.root.visible = W.zoom < 0.22;   /* zoomed on a lock: the chibi would fill the screen (pb-r0b) */ }
+  if(W.pip) pipPlace(d); }   // 🐭 pb-zoo2a: Pip sits on the other front corner
 
 /* ---------- 👆 guide hand + 💡 hints ---------- */
 function hideHand(){ $('bx-hand').classList.add('hidden'); }
@@ -850,6 +856,7 @@ function frame(dt, raw, now){
   if(G.dirtyBeads){ G.dirtyBeads = false; placeBeads(); }
   holdTick(dt); sparkTick(dt); endTick(dt, t); miniTick(); guideTick(dt); hudClock(); sightTintTick(); thinkTick();
   if(W.chibi) W.CH.poseChibi(W.chibi, dt, t);
+  if(W.pip) pipTick(dt, t);   // 🐭 pb-zoo2a
   K.render(W.cam);
 }
 function sparkTick(dt){ const {T} = K, m = new T.Matrix4(), q = new T.Quaternion(); let n = 0;
@@ -862,7 +869,7 @@ function burst(obj, n, sz){ const {T} = K, c = new T.Vector3(); obj.getWorldPosi
 /* ---------- 📣 engine events → parts · sounds · acts · words ---------- */
 function flushEvents(){ if(!G) return; ENG.takeEvents(G.M).forEach(onEvent); }
 function onEvent(e){
-  const P = e.lock !== undefined ? W.locks[e.lock] : null; if(P && P.sg) sightEvent(e, P); if(P && P.zoo) zooEvent(e, P);
+  const P = e.lock !== undefined ? W.locks[e.lock] : null; if(P && P.sg) sightEvent(e, P); if(P && P.zoo) zooEvent(e, P); if(window.pipOn) pipOn(e, P);   // 🐭 pb-zoo2a
   if(e.type === 'step'){ syncPose(P); if(e.v !== 'chime') sfx(e.v); if(e.i < e.of) act('pet');
     if(e.v === 'tilt'){ burst(P.parts.knob || P.g, 8, 0.05); say('Plop! The marble is in 🌀', 'small'); } if(e.v === 'mirror') P.wobJ = -1;
     if(e.v === 'knock'){ P.knockT = 1; burst(P.g, 8, 0.04); say('Hollow! Something rattles inside 🤔', 'small'); }
@@ -899,6 +906,7 @@ function tipWord(n){ const P = W.locks[n.lock];   // pb-r1b: the words name WHIC
   if(n.v === 'turn' && n.k !== undefined) return '🔄 Turn the dial to ' + ENG.GEM_ICONS[n.k] + ' at the top';
   if(P && P.sg){ const w = sightTip(P, n); if(w) return w; }
   if(P && P.zoo){ const w = zooTip(P, n); if(w) return w; }   // 🦓
+  if(window.finTip){ const w = finTip(n); if(w) return w; }   // 🔁 pb-zoo2a
   if(n.v === 'chime') return '🎵 Tap the ' + CHIME_ICON[n.k] + ' bar (▶ hears the tune again)';
   if(n.v === 'tilt'){ const t = tiltNeed(n.lock); return '🌀 Turn the whole box so the marble rolls ' + (t ? t.arrow : '') + ' (circle the maze with a finger · 💻 Q / E)'; }
   if(n.v === 'crank'){ const j = P.l.steps.slice(0, P.l.step + 1).filter(x => x.v === 'crank').length - 1; return '⚙️ Crank till the big arrow points at the ' + ['yellow', 'purple', 'blue', 'green'][j] + ' gem'; }
@@ -938,10 +946,10 @@ function startGame(lvl){
       const w = K.warm([W.cam]); K.PERF.warmMs = w.ms; W.inner.material.opacity = 0; W.beam.material.opacity = 0; W.curio.visible = false; W.spark.count = 0; }
     K.applyLayers(K.LOOK.L); layout(); camTick(0);
     BAR.level(L.emoji + ' ' + L.name + ' · ' + L.locks + ' locks', L.hardcore ? 'hc' : ''); BAR.score(0); hud();
-    G.mood = startMood(); calloutSetup();
+    G.mood = startMood(); calloutSetup(); if(window.storyStart) storyStart();   // 📖 pb-zoo2a
     UI.banner && UI.banner(L.guided ? '👆 Open the glowing lock — then find the next one!' : L.clock ? '⏳ ' + L.locks + ' locks before the sand runs out!' : 'Open ' + L.locks + ' locks in order 🔢', {icon: GAME_ICON});
     if(K.LOOP.on) K.resume(); else K.loop(frame);
-    window.BOX = {G, W, K, ENG, move, focusLock, doHint, pick, screenOf, layout, tiltNeed, rollBox, crankQ, sightPath, g2Key, tipWord, PICK, zooPlan, zoo: id => W.locks[id] && W.locks[id].zoo, playTune: id => W.locks[id] && playTune(W.locks[id]), partFor: n => { const P = W.locks[n.lock]; return P ? partFor(P, n) : null; }};
+    window.BOX = {pipTap: () => window.pipTap && pipTap(), pip: () => W.pip, G, W, K, ENG, move, focusLock, doHint, pick, screenOf, layout, tiltNeed, rollBox, crankQ, sightPath, g2Key, tipWord, PICK, zooPlan, zoo: id => W.locks[id] && W.locks[id].zoo, playTune: id => W.locks[id] && playTune(W.locks[id]), partFor: n => { const P = W.locks[n.lock]; return P ? partFor(P, n) : null; }};
   });
 }
 // 📱 the play box changed size (rotate, toolbar) → lay out again (ls-1 rule)
@@ -970,17 +978,19 @@ function finishGame(quiet){
   stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){}
   if(opened > 0) saveWin(G.lvl, {timeSec: secs, stars, score, theme: L.theme, cleared, stats: {locksOpened: opened, boxesOpened: cleared ? 1 : 0, noHintBoxes: cleared && !M.hints ? 1 : 0, stepsDone: steps, games: 1}});
   if(quiet) return;
-  const hasNext = cleared && G.lvl < LEVELS.length - 1;
+  const hasNext = cleared && G.lvl < LEVELS.length - 1, story = window.storyResult ? storyResult(M, L, cleared, S.player) : {rewards: [], diary: ''};   // 📖 pb-zoo2a 🏁 stickers + Tock's diary
+  window.BX_STORY = story.page;
   setTimeout(() => {
     if(G !== thisGame) return;
     GF.result({wrap: $('result'), card: $('result-card'), win: cleared, icon: cleared ? '🎁' : GAME_ICON,
       title: cleared ? 'The box is open!' : 'The sand ran out!', sub: cleared ? 'You opened all ' + M.locks.length + ' locks — a curio was inside!' : 'You opened ' + opened + ' of ' + M.locks.length + ' locks — try again!',
       stars: cleared ? stars : null, steps: GAME_STEPS, misses: M.wrong, first: firstClear,
-      score, stats: [['🔓', opened + '/' + M.locks.length + ' locks'], ['⚙️', steps + ' moves'], ['💡', M.hints + ' hints'], ['⏱', secs + ' s']],
+      score, stats: [['🔓', opened + '/' + M.locks.length + ' locks'], ['⚙️', steps + ' moves'], ['💡', M.hints + ' hints'], ['⏱', secs + ' s']], rewards: story.rewards,
       save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()},
       levels: () => backToMenu(), again: () => startGame(G.lvl),
       next: hasNext ? () => { hideResult(); if(canPlay(G.lvl + 1)){ PICK.lvl = G.lvl + 1; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); } : null,
       nextText: G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next level ▶'});
+    if(story.diary){ const row = $('result-card').querySelector('.gf-r-btns'); if(row) row.insertAdjacentHTML('beforebegin', story.diary); }
   }, 200);
 }
 const PENDING_KEY = 'sp_' + GAME_ID + '_pending';
@@ -1026,4 +1036,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (pb-r0+pb-r0b+pb-r1a+pb-r1b+pb-r1d+pb-r1e+pb-zoo1+pb-zoo1b) END OF Boxstery.html -->
+<!-- (pb-r0+pb-r0b+pb-r1a+pb-r1b+pb-r1d+pb-r1e+pb-zoo1+pb-zoo1b+pb-zoo2a) END OF Boxstery.html -->
