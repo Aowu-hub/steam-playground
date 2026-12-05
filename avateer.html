@@ -989,7 +989,7 @@ function villageApi(){ return {G, toast, sticker, sound, tone, talkP, talkTo, ga
   dropTag: tag => G.mobs.filter(m => m.tag === tag).forEach(dropMob), bag: () => LW ? LW.bag : null, lwSave: () => { if(LW) lwSave(); }}; }
 
 /* ---------- ⏱️ loop ---------- */
-function step(dt){ if(!G.ready || G.battle || G.v3on) return; G.playSec += dt; stepS1b(dt); if(VIL) VIL.step(dt); if(PETS) PETS.step(dt); G.H.step(dt); G.J.step(dt); if(G.pending === 'hop' && G.J.on && !G.J.busy){ G.pending = null; G.J.press(); }
+function step(dt){ if(!G.ready || G.battle || G.v3on) return; G.playSec += dt; G.H.spd = (G.runKey || G.runStick) && !G.talking ? 5 : 3.1;   /* 🏃 av-3d3a run */ stepS1b(dt); if(VIL) VIL.step(dt); if(PETS) PETS.step(dt); G.H.step(dt); G.J.step(dt); if(G.pending === 'hop' && G.J.on && !G.J.busy){ G.pending = null; G.J.press(); }
   if(G.H.hop >= 0){ G.H.hop += dt; if(G.H.hop > 0.5) G.H.hop = -1; }
   G.P.step(dt); if(G.act && G.act.run.done) G.act = null;
   G.footT -= dt; if(G.footT <= 0){ G.footT = 0.5; footsteps(); }
@@ -1040,10 +1040,11 @@ function controls(){
     G.H.to(x, y); }
   const st = $('stick'), kn = st.querySelector('.knob'), T = UI.stickTracker(st, {player: CURRENT_PLAYER}); let on = null;
   const move = v => { const m = Math.min(1, v.m); kn.style.transform = 'translate(' + (v.fx * 30) + '%,' + (v.fy * 30) + '%)';
+    G.runStick = v.m >= 0.95;   /* 🏃 pulled to the rim = run */
     if(m < 0.2){ G.H.vx = G.H.vy = 0; return; } const sx = v.x / (v.m || 1), sy = v.y / (v.m || 1), [wx, wy] = scr2map(sx, sy), L = Math.hypot(wx, wy) || 1; G.H.vx = wx / L * m; G.H.vy = wy / L * m; };
   st.addEventListener('pointerdown', e => { if(G.talking) return; closeEmotes(); on = e.pointerId; st.setPointerCapture(e.pointerId); move(T.start(e)); e.preventDefault(); });
   UI.onFastMove(st, e => { if(e.pointerId === on) move(T.at(e)); });
-  const up = e => { if(e.pointerId !== on) return; on = null; G.H.vx = G.H.vy = 0; kn.style.transform = ''; }; st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+  const up = e => { if(e.pointerId !== on) return; on = null; G.H.vx = G.H.vy = 0; G.runStick = false; kn.style.transform = ''; }; st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
   if(UI.stickZone) UI.stickZone(st, null);   // 🕹️ 24js-r: the shared stick zone — lands under the thumb (off the edges + home bar), follows a little past the rim, 👆 on a lost touch
   const press = (b, fn) => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if(!G.talking) fn(); });
   press($('b-jump'), jumpPress); press($('b-emote'), openEmotes); press($('b-swing'), swingPress); press($('b-act'), interactPress);   /* ✋ av-int1 */
@@ -1053,6 +1054,7 @@ function controls(){
   const keys = {}; const kv = () => { const x = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), y = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
     if(!x && !y){ if(on == null){ G.H.vx = G.H.vy = 0; } return; } const [wx, wy] = scr2map(x, y), L = Math.hypot(wx, wy) || 1; G.H.vx = wx / L; G.H.vy = wy / L; };
   addEventListener('keydown', e => { if(e.target.tagName === 'INPUT') return; if(/^(Arrow|Key[WASD])/.test(e.code)){ keys[e.code] = 1; if(!G.talking) kv(); } }); addEventListener('keyup', e => { if(keys[e.code]){ delete keys[e.code]; kv(); } });
+  addEventListener('keydown', e => { if(e.key === 'Shift') G.runKey = true; }); addEventListener('keyup', e => { if(e.key === 'Shift') G.runKey = false; }); addEventListener('blur', () => { G.runKey = false; });   /* 🏃 hold Shift = run */
   addEventListener('pagehide', () => { saveLocal(); saveServer('leave'); }); document.addEventListener('visibilitychange', () => { if(document.hidden){ saveLocal(); saveServer('hide'); } });
   phoneBar(); fpsTaps(); dressPads(); G.padReady = true; layoutPads(); addEventListener('resize', () => requestAnimationFrame(() => { layoutPads(); drawTracker(); placeGoal(); }));
 }

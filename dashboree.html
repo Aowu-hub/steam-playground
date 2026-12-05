@@ -332,7 +332,7 @@ const DEMO = false;
 if(window.UI && UI.KINDS && !UI.KINDS[GAME_ID]) UI.KINDS[GAME_ID] = [GAME_ICON, 'Getting the party ready', 'a-bounce'];
 if(window.UI && UI.GAME_HELP && !UI.GAME_HELP[GAME_ID]) UI.GAME_HELP[GAME_ID] = ['A party run! Hop from station to station and win the most party points.',
   'Run with the 🕹️ stick (or the arrow keys / W A S D) · ⤴ jump (Space) · 🛝 slide (Shift) · ✋ interact (E): talk to 🐧 Dash, wave, 🤾 throw. Between stations, walk to your glowing ring.',
-  '🫧 Trick Tiles: tip the stick left / right to pick a tile, push up or ⤴ to hop — or tap a tile. 🤾 Dodge Ball: run onto a ball, ✋ throw it · 🛝 slide under, ⤴ jump over · out? keep throwing from the 🟧 jail — a hit brings you back!',
+  '🫧 Trick Tiles: tip the stick left / right to pick a tile, push up or ⤴ to hop — or tap a tile. 🤾 Dodge Ball: run onto a ball · HOLD 🤾 Throw (or press on the court) to aim — the arrow snaps to a rival, hold longer = faster ball · let go = throw · 🛝 slide under, ⤴ jump over · out? keep throwing from the 🟧 jail — a hit brings you back!',
   '🫧 Every tile someone finds stays marked: ✅ real · ❌ trap. Watch the others! 🌧️ Rain Run: run out of the glowing rings before the drops land.',
   '🌋 Floor Is Lava: orange tiles turn to lava (or fall away) — move! A 🌊 wave? ⤴ jump it or stand on a grey rock. 🏃 Dash & Jump: run right, ⤴ jump the gaps + hurdles, run onto 🟡 pads. 🎩 Magic Cups: watch the ball, then run to the ring in front of its cup!',
   '🌀 Gravity Drop: one box lights a ⬆️ face — run onto that box before 3-2-1! The cube tips and that face becomes the top. Everyone else slides into the net and boings back up. 🎯 Target Dash: run to the glowing spot, PULL the stick back (further = further, sideways = steer) and let go — or tap ⤴ / 🎯 when the ring is on the target. Hit all 3 first!',
@@ -672,10 +672,16 @@ const STICK_ST = ['rain', 'dodge', 'lava', 'dash', 'cups', 'gravity', 'target', 
 function inputStation(){ if(window.DB_AUTO) return; const o = cur(), S0 = G.S, IN = G.IN, k = G.keys;
   let sx = IN.m ? IN.sx * IN.m : 0, sy = IN.m ? IN.sy * IN.m : 0;
   if(k.l) sx = -1; if(k.r) sx = 1; if(k.u) sy = -1; if(k.d) sy = 1;
-  if(STICK_ST.includes(o.st)){ const w = toWorld(sx, sy); DBE.ST[o.st].input(S0, G.me, o.st === 'target' ? {mx: w[0], mz: w[1], sx, sy} : {mx: w[0], mz: w[1]}); }   /* 🎯 also gets the raw stick: pull back = power · sideways = steer */   /* stick → the ground, camera-relative (screen up = away from the camera) */
+  if(STICK_ST.includes(o.st)){ const w = toWorld(sx, sy); DBE.ST[o.st].input(S0, G.me, o.st === 'target' ? {mx: w[0], mz: w[1], sx, sy} : o.st === 'dodge' ? {mx: w[0], mz: w[1], adir: aimDir(w, Math.hypot(sx, sy))} : {mx: w[0], mz: w[1]}); }   /* 🎯 also gets the raw stick: pull back = power · sideways = steer */   /* stick → the ground, camera-relative (screen up = away from the camera) */
   if(o.st === 'tiles'){ const P0 = S0.run[G.me];
     const want = sx > 0.55 ? 1 : sx < -0.55 ? -1 : 0; if(want !== G.aimX){ G.aimX = want; if(want) DBE.ST.tiles.input(S0, G.me, {aim: P0.aim + want}); }
     if(sy < -0.6 && !G.upHeld){ G.upHeld = true; DBE.ST.tiles.input(S0, G.me, {hop: true}); } if(sy > -0.3) G.upHeld = false; } }
+/* 🎯 db-r1a4 dodge aim (Aowu 22:21 "click hold aim release"): a press on the court = aim at that spot · else the stick's direction · else the engine picks the nearest rival */
+function aimDir(w, m){ if(G.ptr){ const g = groundAt(G.ptr.x, G.ptr.y), P = G.S.run[G.me]; if(g){ const d = [g[0] - P.x, g[1] - P.z]; if(Math.hypot(d[0], d[1]) > 0.5) return d; } return null; } return m > 0.3 ? w : null; }
+function groundAt(cx, cy){ const I = islOf(G.k), rc = new D3.T.Raycaster(), y = (I.c.y || 0) + 0.3; rc.setFromCamera(new D3.T.Vector2(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1), D3.cam);
+  const r = rc.ray; if(Math.abs(r.direction.y) < 1e-4) return null; const k = (y - r.origin.y) / r.direction.y; if(k <= 0) return null; return [r.origin.x + r.direction.x * k - I.c.x - DBV.dodge.AX, r.origin.z + r.direction.z * k - I.c.z]; }
+function dodgeAim(on){ if(!G || G.ph !== 'play' || !cur() || cur().st !== 'dodge' || !G.S) return false; DBE.ST.dodge.input(G.S, G.me, {aim: on}); return true; }
+function actRelease(){ grabHold(false); if(!G || !G.ptr) dodgeAim(false); }
 function stickNow(){ const IN = G.IN, k = G.keys; let sx = IN.m ? IN.sx * IN.m : 0, sy = IN.m ? IN.sy * IN.m : 0; if(k.l) sx = -1; if(k.r) sx = 1; if(k.u) sy = -1; if(k.d) sy = 1; return [sx, sy]; }
 function toWorld(sx, sy){ const f = new D3.T.Vector3(); D3.cam.getWorldDirection(f); f.y = 0; f.normalize(); return [-f.z * sx - f.x * sy, f.x * sx - f.z * sy]; }
 function jumpPress(){ if(!G || G.paused) return; if(['intro', 'link'].includes(G.ph)){ G.skip = true; return; } if(G.ph === 'hop'){ if(!G.meReady && G.mv.jt < 0 && G.mv.sl <= 0){ G.mv.jt = 0; D3.K.tone(520, 0.08, {type: 'triangle'}); } return; }
@@ -684,14 +690,14 @@ function jumpPress(){ if(!G || G.paused) return; if(['intro', 'link'].includes(G
 function slidePress(){ if(!G || G.paused) return; if(G.ph === 'hop'){ if(!G.meReady && G.mv.sl <= 0 && G.mv.slcd <= 0 && G.mv.jt < 0){ G.mv.sl = 0.45; G.mv.slcd = 0.95; D3.K.tone(300, 0.12, {type: 'sine'}); } return; }
   if(G.ph !== 'play') return; const o = cur(); if(STICK_ST.includes(o.st)) DBE.ST[o.st].input(G.S, G.me, {slide: true}); }
 /* ✋ interact: 🐧 Dash talks · your ring = "I'm ready" · 🤾 throw in Dodge Ball · else a wave */
-const DASH_TIPS = ['🐧 Dash: Hi! Hop on your glowing ring when you are ready!', '🐧 Dash: 🫧 Watch the others — every tile they find stays marked!', '🐧 Dash: 🌧️ Rings on the floor = something is falling there. Run!', '🐧 Dash: 🤾 Out? Keep throwing from the jail — a hit brings you back in!', '🐧 Dash: 🛝 Slide is a fast dash — and you duck under high balls!', '🐧 Dash: 🌋 Orange tiles turn to lava — and a 🌊 wave? Jump it or find a grey rock!', '🐧 Dash: 🏃 Jump the gaps, run onto the yellow pads — and wait for the pillows!', '🐧 Dash: 🪜 Read the sign at the bottom of the stairs — that colour pair crumbles!', '🐧 Dash: ✋ See a ❗ over you? Somebody is reaching — jump!', '🐧 Dash: 🎩 Keep your eyes on the ball when 🐙 Wobbles shuffles!', '🐧 Dash: 🌀 The ⬆️ face goes UP — so its box stays on top!', '🐧 Dash: 🎯 Pull the stick back further to throw further — watch the landing ring!'];
+const DASH_TIPS = ['🐧 Dash: Hi! Hop on your glowing ring when you are ready!', '🐧 Dash: 🫧 Watch the others — every tile they find stays marked!', '🐧 Dash: 🌧️ Rings on the floor = something is falling there. Run!', '🐧 Dash: 🤾 Out? Keep throwing from the jail — a hit brings you back in!', '🐧 Dash: 🎯 Hold Throw to aim, let go to throw — wait for the red arrow for a super-fast ball!', '🐧 Dash: 🛝 Slide is a fast dash — and you duck under high balls!', '🐧 Dash: 🌋 Orange tiles turn to lava — and a 🌊 wave? Jump it or find a grey rock!', '🐧 Dash: 🏃 Jump the gaps, run onto the yellow pads — and wait for the pillows!', '🐧 Dash: 🪜 Read the sign at the bottom of the stairs — that colour pair crumbles!', '🐧 Dash: ✋ See a ❗ over you? Somebody is reaching — jump!', '🐧 Dash: 🎩 Keep your eyes on the ball when 🐙 Wobbles shuffles!', '🐧 Dash: 🌀 The ⬆️ face goes UP — so its box stays on top!', '🐧 Dash: 🎯 Pull the stick back further to throw further — watch the landing ring!'];
 function teaseMine(){ return !!(G && G.ph === 'play' && G.S && G.S.tease && G.S.ghost && G.S.ghost[G.me]); }
 function teaseTarget(){ const list = DBE.teaseTargets(G.S, G.me); if(!list.length) return null; const rows = DBE.standings(G.run); return rows.map(q => q.i).find(i => list.includes(i)); }   /* 🎈 the points leader first (party fun) */
 function actPress(){ if(!G || G.paused) return; const r = G.R[G.me], now = performance.now() / 1000;
   if(teaseMine()){ const q = DBE.tease(G.S, G.me, teaseTarget()); if(!q){ UISound.play('error'); if(G.S.tcd[G.me] > 0) UI.toast('🎈 Ready again in ' + Math.ceil(G.S.tcd[G.me]) + ' s'); } return; }
   if(G.ph === 'play' && cur().st === 'target'){ DBE.ST.target.input(G.S, G.me, {act: true}); return; }
   if(grabHold(true)) return;
-  if(G.ph === 'play' && cur().st === 'dodge'){ const [sx, sy] = stickNow(), w = toWorld(sx, sy), m = Math.hypot(sx, sy); DBE.ST.dodge.input(G.S, G.me, {act: true, dir: m > 0.5 ? w : null}); return; }
+  if(dodgeAim(true)) return;   /* 🎯 hold = aim · let go (actRelease) = throw */
   if(G.ph === 'hop' && !G.meReady){ const h = G.host.position, d = Math.hypot(h.x - r.x, h.z - r.z), s = G.mySpot;
     if(d < 3.2){ G.tip = ((G.tip || 0) + 1) % DASH_TIPS.length; banner(DASH_TIPS[G.tip]); G.tags.float(G.me, '💬', 1.2, now); D3.K.tone(880, 0.08, {type: 'square'}); G.hostHop = 0.6; return; }
     if(Math.hypot(s[0] - r.x, s[2] - r.z) < 3.0){ r.set(s[0], s[1], s[2], 0); G.meReady = true; UISound.play('pop'); return; } }
@@ -702,8 +708,12 @@ function actLabel(){ const st = G && G.ph !== 'hop' && cur() ? cur().st : '', do
   if(st === 'stairs' && G.ph === 'play' && G.S && G.S.run[G.me]){ const P = G.S.run[G.me], left = P.gcd || 0, key = 'grab' + Math.ceil(left) + (P.gc > 0 ? 'h' : '');   /* ✋ db-r1a2: Grab + its cooldown sweep */
     try { if(UI.pad.cool) UI.pad.cool(b, P.gc > 0 ? 1 - P.gc / DBE.ST.stairs.GRAB_T : left / DBE.ST.stairs.GRAB_CD); } catch(x){}
     if(b.dataset.lb !== key){ b.dataset.lb = key; try { UI.pad.dress(b, '✋', left > 0 ? Math.ceil(left) + ' s' : P.gc > 0 ? 'Hold…' : 'Grab', '#9B5DE5'); } catch(x){ b.textContent = '✋'; } padsFit(); } return; }
-  if(b.dataset.lb){ b.dataset.lb = ''; try { if(UI.pad.cool) UI.pad.cool(b, 0); } catch(x){} padsFit(); }
-  try { UI.pad.dress(b, dodge ? '🤾' : tg ? '🎯' : '✋', dodge || tg ? 'Throw' : 'Hi', dodge ? '#FF5A4D' : tg ? '#FF9F1C' : '#9B5DE5'); } catch(x){ b.textContent = dodge ? '🤾' : tg ? '🎯' : '✋'; }
+  if(dodge && G.ph === 'play' && G.S && G.S.run[G.me] && G.S.run[G.me].aiming){ const P = G.S.run[G.me], pw = P.ach / DBE.ST.dodge.CHARGE, key = 'aim' + (pw >= 0.999 ? 'f' : '');   /* 🎯 aiming: power sweep + "Let go!" */
+    try { if(UI.pad.cool) UI.pad.cool(b, 1 - pw); } catch(x){}
+    if(b.dataset.lb !== key){ b.dataset.lb = key; try { UI.pad.dress(b, '🎯', pw >= 0.999 ? 'GO!' : 'Let go', pw >= 0.999 ? '#FF3B3B' : '#FF9A3C'); } catch(x){ b.textContent = '🎯'; } padsFit(); } return; }
+  const key0 = 'plain-' + (dodge ? 'd' : tg ? 't' : 'h');   /* dressed once per change (actLabel runs every frame in 🤾 / 🪜) */
+  if(b.dataset.lb !== key0){ const was = b.dataset.lb; b.dataset.lb = key0; try { if(UI.pad.cool) UI.pad.cool(b, 0); } catch(x){}
+    try { UI.pad.dress(b, dodge ? '🤾' : tg ? '🎯' : '✋', dodge || tg ? 'Throw' : 'Hi', dodge ? '#FF5A4D' : tg ? '#FF9F1C' : '#9B5DE5'); } catch(x){ b.textContent = dodge ? '🤾' : tg ? '🎯' : '✋'; } if(was) padsFit(); }
   const sl = $('b-slide'); sl.style.opacity = G && G.ph === 'play' && cur() && cur().st === 'tiles' ? 0.45 : 1; }
 /* 🏃 you, free on the island: stick / keys · ⤴ jump · 🛝 slide · ✋ — reach your ring (or ✋ next to it) = ready */
 function walkMe(dt, now){ const r = G.R[G.me], mv = G.mv, I = islOf(G.k), s = G.mySpot; if(G.skip && !G.meReady){ r.set(s[0], s[1], s[2], 0); G.meReady = true; }
@@ -725,7 +735,10 @@ function tapWorld(e){ if(!G || G.ph !== 'play' || cur().st !== 'tiles') return; 
   if(r >= S0.rows){ DBE.ST.tiles.input(S0, G.me, {hop: true}); return; }
   for(let l = 0; l < 4; l++){ v.set(I.c.x + DBV.tiles.laneX(l), DBV.tiles.TY, I.c.z + DBV.tiles.rowZ(r)).project(D3.cam); const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight, d = Math.hypot(x - e.clientX, y - e.clientY); if(d < bd){ bd = d; best = l; } }
   if(best >= 0){ DBE.ST.tiles.input(S0, G.me, {aim: best, hop: true}); } }
-$('gl').addEventListener('pointerdown', e => { if(G && G.ph === 'play') tapWorld(e); else if(G && ['intro', 'link'].includes(G.ph)) G.skip = true; });
+$('gl').addEventListener('pointerdown', e => { if(G && G.ph === 'play' && !G.paused && cur() && cur().st === 'dodge'){ G.ptr = {id: e.pointerId, x: e.clientX, y: e.clientY}; try { $('gl').setPointerCapture(e.pointerId); } catch(x){} dodgeAim(true); return; }   /* 🎯 press the court = aim there · drag · let go = throw */
+  if(G && G.ph === 'play') tapWorld(e); else if(G && ['intro', 'link'].includes(G.ph)) G.skip = true; });
+$('gl').addEventListener('pointermove', e => { if(G && G.ptr && e.pointerId === G.ptr.id){ G.ptr.x = e.clientX; G.ptr.y = e.clientY; } });
+['pointerup', 'pointercancel'].forEach(ev => $('gl').addEventListener(ev, e => { if(G && G.ptr && e.pointerId === G.ptr.id){ G.ptr = null; dodgeAim(false); } }));
 $('db-skip').addEventListener('pointerdown', e => { e.preventDefault(); if(G) G.skip = true; });
 (function controls(){ const st = $('stick'), kn = st.querySelector('.knob'); let TR = null, on = null; try { TR = UI.stickTracker(st, {player: CURRENT_PLAYER}); } catch(e){}
   const mv = v => { kn.style.transform = 'translate(' + (v.fx * 30) + '%,' + (v.fy * 30) + '%)'; if(!G) return; const m = Math.min(1, v.m); if(m < 0.15){ G.IN.m = 0; return; } G.IN.sx = v.x / (v.m || 1); G.IN.sy = v.y / (v.m || 1); G.IN.m = m; };
@@ -737,14 +750,15 @@ $('db-skip').addEventListener('pointerdown', e => { e.preventDefault(); if(G) G.
   try { UI.pad.dress($('b-jump'), '⤴', 'Jump', '#FFC93C', true); UI.pad.dress($('b-slide'), '🛝', 'Slide', '#2EC4B6'); UI.pad.dress($('b-act'), '✋', 'Hi', '#9B5DE5'); UI.pad.fan($('btns'), $('b-jump'), [$('b-slide'), $('b-act')]); }
   catch(x){ $('b-jump').textContent = '⤴'; $('b-slide').textContent = '🛝'; $('b-act').textContent = '✋'; }
   const press = (b, fn) => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(); });
-  press($('b-jump'), jumpPress); press($('b-slide'), slidePress); press($('b-act'), actPress);
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('b-act').addEventListener(ev, () => grabHold(false)));   /* ✋ let go = stop reaching */
+  press($('b-jump'), jumpPress); press($('b-slide'), slidePress);
+  $('b-act').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); try { $('b-act').setPointerCapture(e.pointerId); } catch(x){} actPress(); });   /* captured: a thumb that slides off the button still holds */
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('b-act').addEventListener(ev, actRelease));   /* ✋ let go = stop reaching · 🎯 let go = throw */
   const KM = {ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd'};
   addEventListener('keydown', e => { if(!G) return; if(e.code === 'Space' || e.code === 'Enter'){ if(!e.repeat){ if(G.ph === 'vote') votePass(); else jumpPress(); } e.preventDefault(); return; }
     if(e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyQ'){ if(!e.repeat) slidePress(); e.preventDefault(); return; }
     if(e.code === 'KeyE' || e.code === 'KeyF'){ if(!e.repeat) actPress(); e.preventDefault(); return; }
     const k = KM[e.code]; if(k){ G.keys[k] = 1; e.preventDefault(); } });
-  addEventListener('keyup', e => { if(e.code === 'KeyE' || e.code === 'KeyF') grabHold(false); const k = KM[e.code]; if(k && G) G.keys[k] = 0; });
+  addEventListener('keyup', e => { if(e.code === 'KeyE' || e.code === 'KeyF') actRelease(); const k = KM[e.code]; if(k && G) G.keys[k] = 0; });
   document.addEventListener('contextmenu', e => { if(G) e.preventDefault(); }); })();
 /* ---------- events → sounds · FX · floaties (the act's CONTACT = the engine's event tick) ---------- */
 function onEvent(e){ const o = cur(), V = G.V, C = {K: D3.K, P: D3.P, H: D3.H}; if(e.type === 'toss' || e.type === 'teased') return teaseEvent(e); DBV[o.st].onEvent(V, G.S, C, e, G.t);
@@ -759,7 +773,8 @@ function onEvent(e){ const o = cur(), V = G.V, C = {K: D3.K, P: D3.P, H: D3.H}; 
   if(e.type === 'out' && mine) banner('😵 Out! Watch the others…');
   if(e.type === 'slide' && mine) K.tone(300, 0.12, {type: 'sine'});
   if(e.type === 'throw'){ K.tone(mine ? 420 : 360, 0.08, {type: 'triangle'}); }
-  if(e.type === 'pick' && mine) K.tone(700, 0.06, {type: 'sine'});
+  if(e.type === 'pick' && mine){ K.tone(700, 0.06, {type: 'sine'}); if(o.st === 'dodge' && !G.aimTold){ G.aimTold = true; banner('🎯 Got it! HOLD 🤾 Throw (or press on the court) to aim · let go to throw · hold till the arrow goes red = super fast!'); } }
+  if(e.type === 'aim' && mine) K.tone(560, 0.05, {type: 'triangle'});
   if(o.st === 'dodge' && e.type === 'hit'){ if(e.by === G.me) { UISound.play('success'); G.tags.float(G.me, '🎯', 1.2, G.t); } if(mine){ banner('😵 Out! Go to the 🟧 jail and keep throwing — a hit brings you back!'); } }
   if(e.type === 'back' && e.i === G.me){ banner('🎉 Back in!'); UISound.play('success'); }
   if(e.type === 'roundWin'){ const mineT = G.S.run[G.me].team === e.team; big((e.team ? '🩵' : '🩷') + ' ' + e.rounds[0] + ' : ' + e.rounds[1]); UISound.play(mineT ? 'success' : 'error'); banner(mineT ? '🎉 Your team wins the round!' : '😮 They win this round — next one!'); }
@@ -859,7 +874,7 @@ const BAR = UI.gameBar($('gbar'), {game: GAME_ID, icon: GAME_ICON, name: GAME_NA
 function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(G.mood && G.mood.pause) G.mood.pause(G.paused); }
 function hud(){ if(!G) return; const n = G.run.plan.order.length, k = Math.min(G.k + 1, n); BAR.score(G.run.pts[G.me]);
   BAR.count('st', cur() ? DBE.STATIONS[cur().st].icon : '🏁', k + '/' + n, 'Station');
-  if(teaseMine() || $('b-act').dataset.lb || (G.ph === 'play' && cur() && cur().st === 'stairs')) actLabel();
+  if(teaseMine() || $('b-act').dataset.lb || (G.ph === 'play' && cur() && (cur().st === 'stairs' || cur().st === 'dodge'))) actLabel();
   if(G.ph === 'play' && G.S){ const left = G.S.cap != null ? G.S.cap - G.S.t : G.S.dur - G.S.t;   /* 🫧 + 🤾 cap · 🌧️ duration */ BAR.left(Math.max(0, Math.round(left * 1000)), left < 8); } }
 let boardKey = '';
 function board(){ if(!G) return; const rows = DBE.standings(G.run), key = rows.map(q => q.i + ':' + q.pts).join(); if(key === boardKey) return; boardKey = key;
