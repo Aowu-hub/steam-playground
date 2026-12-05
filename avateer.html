@@ -437,6 +437,7 @@ async function boot(){ const lb = (p, txt) => { $('load-bar').style.width = Math
   const tall = G.V.H > G.V.W * 1.2, d = G.V.dpr || 1; G.V.zoom = Iso.stepFor((tall ? 1 : G.V.W > 1000 ? 1.5 : 1) * d) / d; G.V.follow(G.H.it); G.V.centerOn(G.H.x, G.H.y);
   controls(); lwStart(); setLang(G.lang);
   G.ready = true; G.loop = Iso.loop({update: step, render, idle: () => !!G.battle || !!G.v3on});
+  if(!DEV.v2 && !DEV.v3) v3World();   /* 🏝️ av-3d3a (⭐ av-3d3p): Avateer is 3D from the start — no 🧊 chip · &view=2d = the hidden 2.5D test door */
   if(!G.save.name){ const n = await askName(); G.save.name = n; saveLocal(); }
   Story.vars({name: G.save.name});
   if(!G.save.job) await create();   /* 🧑 av-s1b: weapon · pet · help (an S1a save gets it once, the quest stays where it was) */
@@ -921,7 +922,7 @@ function reachName(g, V){ const t = G.reach; if(!t || !t.name || G.talking || G.
   g.fillStyle = '#FFF'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, p.x, y + h / 2 + 1); g.restore(); }
 
 /* ---------- 🦴 il1-shell: the joined Island 1 — locks by flag · 🔗 links (⛴️ rides · 🚧 signs) · 🚪 dev door (&isle=<id> · &open=all · &hooks=1, for chats + tests + Aowu's tries) ---------- */
-const DEV = (() => { try { const q = new URLSearchParams(location.search); return {open: q.get('open') === 'all', v3: q.get('view') === '3d', isle: q.get('isle') || (q.get('view') === '3d' ? 'temple' : null), hooks: q.get('hooks') === '1', cones: q.get('cones') !== '0'}; } catch(e){ return {}; } })();
+const DEV = (() => { try { const q = new URLSearchParams(location.search); return {open: q.get('open') === 'all', v3: q.get('view') === '3d', v2: q.get('view') === '2d', isle: q.get('isle') || (q.get('view') === '3d' ? 'temple' : null), hooks: q.get('hooks') === '1', cones: q.get('cones') !== '0'}; } catch(e){ return {}; } })();
 function shellFlags(){ const W = G.W; if(!W) return; (W.locks || []).forEach(L => { if(G.flags[L.flag]) W.unlock(L.id); });
   const cs = W.gate && W.gate('cloudstones'); if(cs && G.flags['il1.m6.open'] && cs.state !== 'ready') Props.setGate(cs, true, W.M, {fx: false});   /* ☁️ Main 6 wakes the cloud stones */
   if(DEV.open && AvWorld.openAll) AvWorld.openAll(W); }
@@ -952,7 +953,15 @@ let VIL = null, PETS = null;   /* 🐾 av-pet1: AvateerPets glue */
    Same game underneath: talk = talkTo (Story.meet) · ❗ = G.ST.markerFor · 🪝 hooks = the shell's ids · leaving 3D puts the 2.5D hero where the 3D one stood. ---------- */
 const V3 = {api: null, busy: false, isles: ['temple']};
 function v3Can(){ return !!(G.W && G.H && V3.isles.indexOf(G.W.zoneAt(G.H.x, G.H.y)) >= 0); }
-function v3Chip(){ const b = $('b-3d'); if(!b) return; const show = G.v3on || (v3Can() && !G.battle); b.classList.toggle('hidden', !show); b.classList.toggle('on', !!G.v3on); }
+function v3Chip(){ const b = $('b-3d'); if(!b) return; const show = !G.v3w && (G.v3on || (v3Can() && !G.battle)); b.classList.toggle('hidden', !show); b.classList.toggle('on', !!G.v3on); }
+/* 🏝️ av-3d3a ⭐ ONE BRAIN: the whole Avateer in 3D (Av3D.world) — G keeps the world in map tiles (walker · Pudding · people · mobs · battles · links · story); the 3D view draws G + gives the stick its camera */
+function scr2map(sx, sy){ return G.scr2map ? G.scr2map(sx, sy) : [sx / 2 + sy, sy - sx / 2]; }   /* screen stick → map (2.5D iso · or the 3D camera's turn) */
+function v3Look(id){ const p = Story.person(id) || {}; return {av: Object.assign({}, defaultAvatar(p.av || p.name || id), p.look || {}), preset: p.monk || id === 'noi' ? 'dress' : 'adv'}; }
+async function v3World(){ if(V3.world || V3.wbusy) return; V3.wbusy = true;
+  try { const ok = await AvWorld.need(['3d.view']); if(!window.Av3D || !Av3D.world || !window.ThreeKit || !ok) throw new Error('3D could not load');
+    V3.world = await Av3D.world({host: $('scr-play'), player: CURRENT_PLAYER, game: {G, tap: (x, y) => { if(G.tapMap) G.tapMap(x, y); }, heroAv: () => G.heroAv, lang: () => G.lang, lookOf: v3Look}}); G.v3w = V3.world; }
+  catch(e){ console.warn('🏝️ 3D', e); toast('😢 3D could not start — 2.5D map'); G.v3w = null; }
+  finally { V3.wbusy = false; v3Chip(); } }
 function v3Has(id){ return !!(G.flags && G.flags[id]) || !!(G.ST && G.ST.status(id) === 'done'); }
 function v3Game(){ return {
   state: () => v3Has('il1.m7') || v3Has('il1.t3') ? 'alive' : v3Has('il1.m5') ? 'waking' : 'asleep',
@@ -1010,7 +1019,7 @@ function drawCones(force){ const c = $('cone'), V = G.V; if(!c || !V || !G.W) re
 function render(alpha, t){ G.t = t; const H = G.H, P = G.P, lerp = (a, b) => a + (b - a) * alpha;
   H.it.x = lerp(H.px, H.x); H.it.y = lerp(H.py, H.y); H.it.z = H.z; P.it.x = lerp(P.px, P.x); P.it.y = lerp(P.py, P.y); P.it.z = P.z; if(G.Q){ G.Q.it.x = lerp(G.Q.px, G.Q.x); G.Q.it.y = lerp(G.Q.py, G.Q.y); G.Q.it.z = G.Q.z; } if(G.Q2){ G.Q2.it.x = lerp(G.Q2.px, G.Q2.x); G.Q2.it.y = lerp(G.Q2.py, G.Q2.y); G.Q2.it.z = G.Q2.z; }
   try { Props.tick(G.W.items, t); Props.seeThrough(G.V, G.W.items, [H.it, P.it].concat(G.Q ? [G.Q.it] : [], G.Q2 ? [G.Q2.it] : [])); } catch(e){}
-  drawCones(); Iso.frame(G.V, {items: G.items, t, groundFx: groundFx, airFx: airFx}); if(PETS) PETS.frame();
+  if(!G.v3w){ drawCones(); Iso.frame(G.V, {items: G.items, t, groundFx: groundFx, airFx: airFx}); } if(PETS) PETS.frame();   /* 🏝️ av-3d3a: in 3D the update keeps running, only the 2.5D draw is skipped */
   guide(); }
 function groundFx(g, V){ reachFx(g, V); if(PETS && PETS.groundFx) PETS.groundFx(g, V);   /* 🔥 av-pet2: the gimmick spots */ if(G.foot && Iso.footsteps) try { Iso.footsteps(g, [{x: G.H.x, y: G.H.y}].concat(G.foot), (x, y) => V.toScreen(x, y, G.W.M.heightAt(Math.floor(x), Math.floor(y))), {t: G.t, col: 'rgba(255,178,26,.9)', pulse: !calm, size: 3.6 * V.zoom}); } catch(e){} }
 function airFx(g, V){ const q = G.hint, J = G.J; if(G.arr) arrClouds(g, V);   /* 🛶 av-boat */
@@ -1022,13 +1031,14 @@ function airFx(g, V){ const q = G.hint, J = G.J; if(G.arr) arrClouds(g, V);   /*
 
 /* ---------- 🕹️ controls ---------- */
 function controls(){
-  G.V.onTap = cell => { if(!cell || G.talking) return; closeEmotes(); const x = cell.i + 0.5, y = cell.j + 0.5, p = G.people.find(q => Math.hypot(q.x - x, q.y - y) < 1.2);
+  G.V.onTap = cell => { if(cell) tapMap(cell.i + 0.5, cell.j + 0.5); }; G.tapMap = tapMap;   /* 🏝️ av-3d3a: the 3D view taps the same map spot */
+  function tapMap(x, y){ if(G.talking) return; closeEmotes(); const p = G.people.find(q => Math.hypot(q.x - x, q.y - y) < 1.2);
     if(p){ const s = G.W.freeNear(p.x + (G.H.x < p.x ? -0.9 : 0.9), p.y + 0.3, 2); G.H.to(s.x, s.y).then(ok => { if(ok || Math.hypot(p.x - G.H.x, p.y - G.H.y) < 2) talkTo(p.id); }); return; }
     if(tapThing(x, y)) return;   /* ✋ av-int1: a tap on a chest · Pudding · a tree … = walk there + do it */
-    G.H.to(x, y); };
+    G.H.to(x, y); }
   const st = $('stick'), kn = st.querySelector('.knob'), T = UI.stickTracker(st, {player: CURRENT_PLAYER}); let on = null;
   const move = v => { const m = Math.min(1, v.m); kn.style.transform = 'translate(' + (v.fx * 30) + '%,' + (v.fy * 30) + '%)';
-    if(m < 0.2){ G.H.vx = G.H.vy = 0; return; } const sx = v.x / (v.m || 1), sy = v.y / (v.m || 1), wx = sx / 2 + sy, wy = sy - sx / 2, L = Math.hypot(wx, wy) || 1; G.H.vx = wx / L * m; G.H.vy = wy / L * m; };
+    if(m < 0.2){ G.H.vx = G.H.vy = 0; return; } const sx = v.x / (v.m || 1), sy = v.y / (v.m || 1), [wx, wy] = scr2map(sx, sy), L = Math.hypot(wx, wy) || 1; G.H.vx = wx / L * m; G.H.vy = wy / L * m; };
   st.addEventListener('pointerdown', e => { if(G.talking) return; closeEmotes(); on = e.pointerId; st.setPointerCapture(e.pointerId); move(T.start(e)); e.preventDefault(); });
   UI.onFastMove(st, e => { if(e.pointerId === on) move(T.at(e)); });
   const up = e => { if(e.pointerId !== on) return; on = null; G.H.vx = G.H.vy = 0; kn.style.transform = ''; }; st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
@@ -1039,7 +1049,7 @@ function controls(){
   $('b-lang').onclick = () => { setLang(G.lang === 'th' ? 'en' : 'th'); saveLocal(); };
   addEventListener('keydown', e => { if(G.v3on || G.talking || G.battle || e.repeat || e.target.tagName === 'INPUT') return; if(e.code === 'Space'){ jumpPress(); e.preventDefault(); } if(e.code === 'KeyE'){ interactPress(); e.preventDefault(); } if(e.code === 'KeyQ') openEmotes(); if(e.code === 'KeyF') swingPress(); });   /* ✋ av-int1: E interact · Q emote · F fight · Space jump */
   const keys = {}; const kv = () => { const x = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), y = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
-    if(!x && !y){ if(on == null){ G.H.vx = G.H.vy = 0; } return; } const wx = x / 2 + y, wy = y - x / 2, L = Math.hypot(wx, wy); G.H.vx = wx / L; G.H.vy = wy / L; };
+    if(!x && !y){ if(on == null){ G.H.vx = G.H.vy = 0; } return; } const [wx, wy] = scr2map(x, y), L = Math.hypot(wx, wy) || 1; G.H.vx = wx / L; G.H.vy = wy / L; };
   addEventListener('keydown', e => { if(e.target.tagName === 'INPUT') return; if(/^(Arrow|Key[WASD])/.test(e.code)){ keys[e.code] = 1; if(!G.talking) kv(); } }); addEventListener('keyup', e => { if(keys[e.code]){ delete keys[e.code]; kv(); } });
   addEventListener('pagehide', () => { saveLocal(); saveServer('leave'); }); document.addEventListener('visibilitychange', () => { if(document.hidden){ saveLocal(); saveServer('hide'); } });
   phoneBar(); fpsTaps(); dressPads(); G.padReady = true; layoutPads(); addEventListener('resize', () => requestAnimationFrame(() => { layoutPads(); drawTracker(); placeGoal(); }));
@@ -1113,4 +1123,4 @@ boot().catch(e => { if(window.console) console.error(e); $('load-text').textCont
 </script>
 </body>
 </html>
-<!-- (av-r0b+av-wear4+av-s1a+av-s1b+av-s1c+av-s2a1+av-pet1+av-boat+av-lag1+av-fix1+av-fix2+24js-r+av-bag1+av-boat2+av-int1+av-pet2+av-party1+il1-shell+il1-shell2) END OF Avateer.html -->
+<!-- (av-r0b+av-wear4+av-s1a+av-s1b+av-s1c+av-s2a1+av-pet1+av-boat+av-lag1+av-fix1+av-fix2+24js-r+av-bag1+av-boat2+av-int1+av-pet2+av-party1+il1-shell+il1-shell2+av-3d3a) END OF Avateer.html -->
