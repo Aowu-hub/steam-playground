@@ -209,6 +209,8 @@
   <div class="opts" id="opt-list"></div>
   <div style="font:800 .85rem 'Fredoka',sans-serif;color:var(--ink,#2A2260);margin:10px 4px 4px;">🎯 Crosshair</div>
   <div class="opts" id="cross-list" aria-label="Crosshair"></div>
+  <div style="font:800 .85rem 'Fredoka',sans-serif;color:var(--ink,#2A2260);margin:10px 4px 4px;">🎥 Look speed</div>
+  <div class="opts" id="look-list" aria-label="Look speed"></div>
   <div class="b3-start"><button class="btn sp-btn sp-primary" id="btn-start" data-sound="pop" onclick="startSetup()">▶ Start</button></div>
 </section>
 
@@ -232,7 +234,7 @@ const MOOD_FAMILY = 'action';         // 🎵 action mood until the 🎵 lane gi
 const DEMO = false;
 if(window.UI && UI.KINDS && !UI.KINDS[GAME_ID]) UI.KINDS[GAME_ID] = [GAME_ICON, 'Lighting the toy yard', 'a-bounce'];
 if(window.UI && UI.GAME_HELP && !UI.GAME_HELP[GAME_ID]) UI.GAME_HELP[GAME_ID] = ['Tag the 🤖 with light 5 times before it tags you — then glow back home!',
-  '🕹️ Move with the left side · 🏹 hold to pull, let go to shoot · 💡 tap for the next tip · ⬆️ jump onto the ABC blocks · 🦶 kick your glowing jar. 💻 W A S D · Space · Q · E.',
+  '🕹️ Move with the left side · 🏹 hold to pull, let go to shoot (the crosshair is your aim — look up / down at high or low friends) · 🌈 keep holding + pull DOWN = arc shot over walls · 💡 tap for the next tip · ⬆️ jump onto the ABC blocks · 🦶 kick your glowing jar. 💻 W A S D · Space (hold + R = arc) · Q · E · right-drag to look.',
   '🪠 suction + 🎨 paintball fly straight and stop at walls · ❄️ snowballs arc OVER low walls. 🛢️ Stand still at the ✨ Glow Jar to fill it with your colour, then kick it or pop it next to the 🤖 = 💥 splash tag!'];
 
 const WEBAPP_URL = ''+__SP("webAppUrl")+'';
@@ -270,7 +272,7 @@ UI.navBar($('back-btn'), {onclick: false});
 const pickKey = k => 'sp_' + GAME_ID + '_' + k + ':' + (S.player || '');
 const ls = {get: k => { try{ return localStorage.getItem(pickKey(k)); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(pickKey(k), String(v)); }catch(e){} }};
 const gfPick = (el, on) => { if(window.GF && GF.pick) GF.pick(el, on); };
-const PICK = {mode: 'match', map: 'yard', lvl: 0, ride: 'foot', cross: 'ring'};
+const PICK = {mode: 'match', map: 'yard', lvl: 0, ride: 'foot', cross: 'ring', look: 'fast'};
 function myAvatar(name){ const a = S.avatars[name || S.player]; return a ? fixAv(a) : defaultAvatar(name || S.player || GAME_ID); }
 function showScreen(name){
   ['player', 'menu', 'play'].forEach(s => $('scr-' + s).classList.toggle('hidden', s !== name));
@@ -290,7 +292,7 @@ function renderPlayers(){
 function choosePlayer(name){
   UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true}));
   const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
-  PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.cross = ls.get('cross') || 'ring';
+  PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.cross = ls.get('cross') || 'ring'; PICK.look = ls.get('look') || 'fast';
   LINEUP = null; $('who-name').textContent = name; renderSetup(); showScreen('menu');
   if(MODE_LINK === 'match') startSetup(); else openCover();
   if(UI.guideOnce) UI.guideOnce(GAME_ID, [{icon: GAME_ICON, title: GAME_NAME, text: GAME_GOAL}], {btn: '.gf-cover:not(.gf-hide) .gf-help'});
@@ -332,6 +334,8 @@ function renderSetup(){
   chips($('opt-list'), RIDES, PICK.ride, k => { PICK.ride = k; markPicks(); }, x => '🔜 ' + x.icon + ' ' + x.name + ' rides in when the 3D horse is ready — 🏃 on foot for now!');
   // 🎯 crosshair skin (tg-r0c, Aowu: "crosshair changeable + skins") — remembered per player
   chips($('cross-list'), TaglightArena.CROSSHAIRS, PICK.cross, k => { PICK.cross = k; ls.set('cross', k); if(FIELD) FIELD.crosshair(k); markPicks(); }, () => '');
+  // 🎥 look speed (tg-r0d, Aowu: "camera movement very slow") — remembered per player
+  chips($('look-list'), TaglightArena.LOOK_SPEEDS, PICK.look, k => { PICK.look = k; ls.set('look', k); if(FIELD) FIELD.lookSpeed(k); markPicks(); }, () => '');
   markPicks();
 }
 function markPicks(){
@@ -339,6 +343,7 @@ function markPicks(){
   document.querySelectorAll('#level-list .lvl').forEach(b => gfPick(b, Number(b.dataset.i) === PICK.lvl));
   document.querySelectorAll('#opt-list .chip').forEach(b => gfPick(b, b.dataset.k === PICK.ride));
   document.querySelectorAll('#cross-list .chip').forEach(b => gfPick(b, b.dataset.k === PICK.cross));
+  document.querySelectorAll('#look-list .chip').forEach(b => gfPick(b, b.dataset.k === PICK.look));
   const L = LEVELS[PICK.lvl], M = MODES.find(m => m.k === PICK.mode);
   $('btn-start').textContent = '▶ Start · ' + M.icon + ' ' + M.name + ' · ' + L.emoji + ' ' + L.name;
 }
@@ -369,7 +374,7 @@ function startGame(lvl){
   G = {run: my, lvl, L, pz: {}, paused: false, over: false, t0: performance.now(), mood: null, tags: {c: 0, p: 0}};
   BAR.level(L.emoji + ' ' + L.name + ' · 🧺 Toy Yard', L.hardcore ? 'hc' : ''); BAR.score(0); BAR.count('tags', '💡', '0', 'Tags'); standings();
   showScreen('play'); BAR.fit();
-  needField(F => { if(!G || G.run !== my) return; F.fit(); F.crosshair(PICK.cross); G.mood = startMood(); calloutSetup();
+  needField(F => { if(!G || G.run !== my) return; F.fit(); F.crosshair(PICK.cross); F.lookSpeed(PICK.look); G.mood = startMood(); calloutSetup();
     F.match({seed: SEED, level: L.k, me: {name, look: myAvatar(name)}, bot: BOT, on: (type, d) => onField(type, d, my)}).then(r => { if(!G || G.run !== my || !r) return; G.over = true; G.result = r; setTimeout(() => finishGame(), 200); }); });
 }
 function onField(type, d, my){ if(!G || G.run !== my) return;
