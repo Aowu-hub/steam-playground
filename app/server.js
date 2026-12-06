@@ -4041,6 +4041,7 @@ const MODES_ = [
   { game: 'flingdom', id: 'target', icon: '🎯', name: 'Flingbow Target', pitch: 'Draw, aim and hit the gold', route: 'flingdom', added: '2026-12-05', tried: { board: 'flingbow', themeStart: '🎯 Target' } },   // 🏹 fl-c3b
   { game: 'flingdom', id: 'homing', icon: '🧭', name: 'Flingbow Homing', pitch: 'Steer your arrow through sky rings', route: 'flingdom', added: '2026-12-05', tried: { board: 'flingbow', themeStart: '🧭 Homing' } },   // 🏹 fl-c4a
   { game: 'flingdom', id: 'kyudo', icon: '🎌', name: 'Flingbow Kyudo', pitch: 'Eight calm steps, four arrows at 28 m', route: 'flingdom', added: '2026-12-05', tried: { board: 'flingbow', themeStart: '🎌 Kyudo' } },   // 🎌 fl-c4b
+  { game: 'flingdom', id: 'mounted', icon: '🐎', name: 'Flingbow Ride Range', pitch: 'Shoot from a galloping pony', route: 'flingdom', added: '2026-12-07', tried: { board: 'flingbow', themeStart: '🐎 Ride Range' } },   // 🐎 fl-c4c
   { game: 'flingdom', id: 'four', icon: '🏅', name: 'Flingdom Fling Four', pitch: 'All 4 throws, one points total', route: 'flingdom', added: '2026-12-05', tried: { board: 'flingdom', themeStart: '🏅 Fling Four' } },   // 🎯 fl-c3a
 ];
 
@@ -4072,7 +4073,7 @@ const MODE_GROUPS_ = {
   'gopalm': [{k: 'classic', icon: '🏛️', en: 'Classic Go', th: 'โกะแบบดั้งเดิม', modes: ['classic', 'capture', 'blitz']}, {k: 'magic', icon: '🎩', en: 'Magic Show', th: 'มายากลโชว์', modes: ['hidden', 'cards']}, {k: 'family', icon: '👨‍👩‍👧', en: 'Family', th: 'ครอบครัว', modes: ['pair']}, {k: 'puzzles', icon: '🧩', en: 'Puzzles', th: 'ปริศนา', modes: ['tricks']}],   // ⚫⚪ gp-r3 + gp-r4 + gp-r5 🧩 + gp-r6 ⏱️ (Blitz in 🏛️)
   'closecret': [{k: 'classic', icon: '🌡️', en: 'Classic', th: 'คลาสสิก', modes: ['classic', 'warm']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', modes: ['daily']}, {k: 'speed', icon: '⚡', en: 'Speed', th: 'ความเร็ว', modes: ['speed']}, {k: 'family', icon: '👥', en: 'Family', th: 'ครอบครัว', modes: ['hide']}],   // 🌡️ cc-r5 + cc-r6
   'crackaword': [{k: 'classic', icon: '🔐', en: 'Classic', th: 'คลาสสิก', modes: ['classic', 'any']}, {k: 'chase', icon: '🏦', en: 'Chase', th: 'ไล่จับ', modes: ['corner', 'grand', 'endless']}, {k: 'speed', icon: '⚡', en: 'Challenge', th: 'ท้าทาย', modes: ['double', 'rush']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', modes: ['daily']}, {k: 'family', icon: '👥', en: 'Family', th: 'ครอบครัว', modes: ['setcode']}],   // 🔐 cw-r3c
-  'flingdom': [{k: 'field', icon: '🗡️', en: 'Flingfield', th: 'ลานขว้าง', modes: ['javelin', 'shot', 'hammer', 'discus']}, {k: 'four', icon: '🏅', en: 'Fling Four', th: 'ขว้างครบสี่', modes: ['four']}, {k: 'bow', icon: '🏹', en: 'Flingbow', th: 'ลานธนู', modes: ['target', 'homing', 'kyudo']}],   // 🎯 fl-c3a · 🏹 fl-c3b
+  'flingdom': [{k: 'field', icon: '🗡️', en: 'Flingfield', th: 'ลานขว้าง', modes: ['javelin', 'shot', 'hammer', 'discus']}, {k: 'four', icon: '🏅', en: 'Fling Four', th: 'ขว้างครบสี่', modes: ['four']}, {k: 'bow', icon: '🏹', en: 'Flingbow', th: 'ลานธนู', modes: ['target', 'homing', 'kyudo', 'mounted']}],   // 🎯 fl-c3a · 🏹 fl-c3b · 🐎 fl-c4c
 };
 
 /* ============ 📏 BUILT_IN_GAMES (from Code.gs) ============ */
@@ -4475,6 +4476,10 @@ const FEAT_DEFS = {
     kyudoHits: { name: 'Kyudo hits', icon: '🎌', kind: 'sum', tiers: [4, 30, 120] },   // 🎌 fl-c4b Kyudo (FlingdomEngine.kyuFeats)
     kyudoCalm: { name: 'Best calm', icon: '🍃', kind: 'max', tiers: [60, 80, 95] },
     kaichu: { name: 'Kaichū (all 4 hit)', icon: '◯', kind: 'sum', tiers: [1, 5, 20] },
+    mountedHits: { name: 'Horse Archer', icon: '🐎', kind: 'sum', tiers: [5, 40, 150] },   // 🐎 fl-c4c Ride Range (FlingdomEngine.rideFeats)
+    mountedClean: { name: 'Clean runs', icon: '💫', kind: 'sum', tiers: [1, 10, 40] },
+    mountedGolds: { name: 'Golds from the saddle', icon: '🌟', kind: 'sum', tiers: [1, 10, 50] },
+    rideAvg: { name: 'Best ride average', icon: '🐎', kind: 'max', hidden: true },
   },
   'nogshot': {   // ⛳ nog-r1 — the stats the page sends with saveLevelResult (rename them with your game's own)
     holes: { name: 'Holes played', icon: '⛳', kind: 'sum', tiers: [5, 25, 100] },
