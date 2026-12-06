@@ -129,6 +129,7 @@
   .pl .bot{justify-content:space-between;padding-left:2px;}
   .pl .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .pl .v{font-family:SPThai,var(--font-display,'Fredoka',sans-serif);font-weight:700;white-space:nowrap;font-size:1.05em;}
+  .pl .mp{font-size:0.66rem;opacity:.75;padding-left:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}   /* 🗺️ lb-2 */
   .pl .tm{font-size:0.7rem;opacity:.8;white-space:nowrap;}
   .pl.r1{background:linear-gradient(135deg,#FFE58A,#F5B700);color:#4A3200;font-size:0.86rem;box-shadow:0 2px 0 rgba(160,110,0,0.35);}
   .pl.r2{background:linear-gradient(135deg,#F1F4F7,#B9C3CD);color:#2E3A45;}
@@ -381,7 +382,7 @@ function nodeCard(o){
   }
   if(o.k === 'best'){
     const x = o.x; return '<div class="nc-head"><b>' + o.label + '</b></div><div class="nc-game">' + LEVEL_ICONS[o.lv] + ' ' + LEVEL_NAMES[o.lv] + ' — best result</div>' +
-      cardRows([['🏆', x.score ? Number(x.score).toLocaleString() + ' points' : ''], ['⏱', x.timeSec ? fmtSec(x.timeSec) : ''], ['⭐', x.stars ? stars(x.stars) : '']]) +
+      cardRows([['🏆', x.score ? Number(x.score).toLocaleString() + ' points' : ''], ['⏱', x.timeSec ? fmtSec(x.timeSec) : ''], ['⭐', x.stars ? stars(x.stars) : ''], ['🎨', x.theme && x.theme !== 'undefined' ? UI.esc(String(x.theme)) : '']]) +
       (o.lv === 5 ? '<div class="nc-note">💀 Hardcore — points ×3</div>' : '');
   }
   return '';
@@ -453,7 +454,7 @@ function renderRecords(boards, players){
         const medal = ['🥇', '🥈', '🥉'][k] || (k + 1) + '.';
         const val = b.byScore ? Number(r.score).toLocaleString() : (r.timeSec ? fmtSec(r.timeSec) : stars(r.stars));
         const extra = b.byScore && r.timeSec ? '<span class="tm">⏱' + fmtSec(r.timeSec) + '</span>' : '';
-        return '<div class="pl r' + Math.min(k + 1, 4) + '"' + node({k: 'rec', g, lv: i, r, rank: k + 1, byScore: b.byScore, mini: isMini(g), ways: (b.levels[i] || {}).ways}) + '><div class="top">' + medal + ' ' + dot(r.name) + '<span class="nm">' + UI.esc(r.name) + '</span></div><div class="bot"><span class="v">' + val + '</span>' + extra + '</div></div>';
+        return '<div class="pl r' + Math.min(k + 1, 4) + '"' + node({k: 'rec', g, lv: i, r, rank: k + 1, byScore: b.byScore, mini: isMini(g), ways: (b.levels[i] || {}).ways}) + '><div class="top">' + medal + ' ' + dot(r.name) + '<span class="nm">' + UI.esc(r.name) + '</span></div><div class="bot"><span class="v">' + val + '</span>' + extra + '</div>' + (mapOf(r.theme) ? '<div class="mp">' + UI.esc(mapOf(r.theme)) + '</div>' : '') + '</div>';
       }).join('');
       return '<div class="lvl"><div class="lh"><span class="ic">' + (isMini(g) ? '⭐' : LEVEL_ICONS[i]) + '</span>' + nm + '</div>' + (lines || '<div class="none">No one yet</div>') + (L.more ? '<div class="more">+' + L.more + ' more</div>' : '') + '</div>';
     }).join('') + '</div>';
@@ -474,7 +475,7 @@ function renderRecent(list){
   if(!list.length){ document.getElementById('recent-box').classList.add('hidden'); return; }
   box.innerHTML = list.map(r =>
     '<div class="log-row"' + node({k: 'log', r}) + ' style="--gc:' + (GAME_COLOR[r.game] || 'transparent') + '"><span class="when">' + UI.esc(String(r.date).slice(5)) + '</span>' +
-    '<span class="what">' + dot(r.name) + ' ' + UI.esc(r.name) + ' · ' + UI.esc(GAME_LABEL[r.game] || r.game) + ' ' + UI.esc(r.levelName || LEVEL_NAMES[r.level] || '') + '</span>' +
+    '<span class="what">' + dot(r.name) + ' ' + UI.esc(r.name) + ' · ' + UI.esc(GAME_LABEL[r.game] || r.game) + ' ' + UI.esc(r.levelName || LEVEL_NAMES[r.level] || '') + (mapOf(r.theme) ? ' · ' + UI.esc(mapOf(r.theme)) : '') + '</span>' +
     (r.rank ? '<span class="rk r' + r.rank + '">' + ['🥇 1st', '🥈 2nd', '🥉 3rd'][r.rank - 1] + '</span>' : '') +
     (r.score ? '<span class="t">🏆 ' + Number(r.score).toLocaleString() + '</span>' : '') + (r.timeSec ? '<span class="t">⏱ ' + fmtSec(r.timeSec) + '</span>' : '') + '<span>' + stars(r.stars) + '</span></div>').join('');
   document.getElementById('recent-box').classList.remove('hidden');
@@ -497,11 +498,13 @@ function featsWall(name){
   });
   return h;
 }
+// 🗺️ lb-2: the map / theme of a run, short ('9 × 9 · numbers' → '🗺️ 9 × 9'; an older run with only a theme → '🎨 monsters'; a head with its own emoji stays as it is)
+function mapOf(t){ t = String(t || ''); const h = t.split(' · ')[0].trim(); if(!h || h === 'undefined') return ''; return !/^[\p{L}\p{N}]/u.test(h) ? h : (t.indexOf(' · ') >= 0 ? '🗺️ ' : '🎨 ') + h; }
 function bestHtml(b){
   // one line per game: the hardest level cleared with its time and best score
   const rows = REC_TABS.map(T => {
     const list = (b || {})[T.id] || [];
-    const chips = list.map((x, li) => x && (x.timeSec || x.score) ? '<span class="time-chip"' + node({k: 'best', label: T.label, lv: li, x}) + '>' + LEVEL_ICONS[li] + ' ' + LEVEL_NAMES[li] + (x.score ? ' · 🏆 ' + Number(x.score).toLocaleString() : '') + (x.timeSec ? ' · ⏱ ' + fmtSec(x.timeSec) : '') + ' ' + stars(x.stars) + '</span>' : '').join('');
+    const chips = list.map((x, li) => x && (x.timeSec || x.score) ? '<span class="time-chip"' + node({k: 'best', label: T.label, lv: li, x}) + '>' + LEVEL_ICONS[li] + ' ' + LEVEL_NAMES[li] + (mapOf(x.theme) ? ' · ' + UI.esc(mapOf(x.theme)) : '') + (x.score ? ' · 🏆 ' + Number(x.score).toLocaleString() : '') + (x.timeSec ? ' · ⏱ ' + fmtSec(x.timeSec) : '') + ' ' + stars(x.stars) + '</span>' : '').join('');
     return chips ? '<span class="g">' + T.label + '</span><div class="badge-chips">' + chips + '</div>' : '';
   }).join('');
   return rows ? '<div class="badge-game">Best results</div><div class="best-grid">' + rows + '</div>' : '';
@@ -554,4 +557,4 @@ loadAchievements();
 </script>
 </body>
 </html>
-<!-- (11m+11j+11i+11x-1+11y-1+sb-4+11t-2+pp-4+ebr-1+wd-1+11i-H+bc-1+gs-1+gr-1+af-1+p2+td-1+pd-1+bo-1+pk-1+sc-1+pk-2b+pk-3a+mm-1+fd-1b+ar-r1c-b+24g-5+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+paintpult-r0+pb-r0+db-r0a+fl-c2+nog-r1+cp-1a+tg-r0) END OF Achievements.html -->
+<!-- (11m+11j+11i+11x-1+11y-1+sb-4+11t-2+pp-4+ebr-1+wd-1+11i-H+bc-1+gs-1+gr-1+af-1+p2+td-1+pd-1+bo-1+pk-1+sc-1+pk-2b+pk-3a+mm-1+fd-1b+ar-r1c-b+24g-5+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+paintpult-r0+pb-r0+db-r0a+fl-c2+nog-r1+cp-1a+tg-r0+lb-2) END OF Achievements.html -->
