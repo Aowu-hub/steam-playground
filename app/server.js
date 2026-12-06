@@ -1172,7 +1172,8 @@ function getLevelGameData(gameId, player) {
   if (gameId === 'brawl-buddies') { out.batDesigns = {}; players.forEach(p => { try { const d = JSON.parse(out.settings['Racket_' + p.Name] || 'null'); if (d) out.batDesigns[p.Name] = d; } catch (e) {} }); }   // 🏏 bs-1 a melee pickup = YOUR Batstick
   if (gameId === 'brawl-buddies') { const all = activePlayers_(listProfilesFull()); out.gear = {}; all.forEach(p => { const o = itemsFor_(p.Name, all).owned; if (o.brawlgear > 0) out.gear[p.Name] = o.brawlgear - 1; }); }   // 🥊 best Brawl gear owned (step index), drawn in fights
   if (gameId === 'pinball' || gameId === 'sla-brall' || gameId === 'blasoff') { const all = activePlayers_(listProfilesFull()); out.ballSkins = {}; out.rackets = {}; out.ballTrails = {}; out.feathers = {}; all.forEach(p => { const o = itemsFor_(p.Name, all).owned; out.ballSkins[p.Name] = o.ballskin || 0; out.rackets[p.Name] = o.racket || 0; out.bats = out.bats || {}; out.bats[p.Name] = o.batstick || 0; out.ballTrails[p.Name] = o.balltrail || 0; out.feathers[p.Name] = o.feather || 0; }); }   // ⚾ one ball-skin list for Pinball + SlaBrall; 🏓 rackets owned
-  if (gameId === 'flingdom') { out.progressBow = {}; players.forEach(p => { out.progressBow[p.Name] = levelProgressFor_(p.Name, 'flingbow'); }); }   // 🏹 fl-c3b: the page shows the Flingbow 🎯 Target board too
+  if (gameId === 'flingdom') { out.progressBow = {}; players.forEach(p => { out.progressBow[p.Name] = levelProgressFor_(p.Name, 'flingbow'); }); }
+  if (gameId === 'flingdom') { out.progressSiege = {}; players.forEach(p => { out.progressSiege[p.Name] = levelProgressFor_(p.Name, 'flingsiege'); }); }   // 🏰 fl-s1b: the Siege Yard board   // 🏹 fl-c3b: the page shows the Flingbow 🎯 Target board too
   if (gameId === 'flingdom') { const all = activePlayers_(listProfilesFull()); out.javSkins = {}; out.bowRack = {}; all.forEach(p => { const w = itemsFor_(p.Name, all).ways; out.javSkins[p.Name] = (w.javskin || []).map(Boolean); out.bowRack[p.Name] = (w.bowrack || []).map(Boolean); }); }   // 🗡️ fl-j2: which themed javelins each player owns (Collection line javskin ways, JavSkins.WAYS order)   // 🏹 fl-c4a: + the Bow Rack (Collection line bowrack ways, BowRack.WAYS order) — one itemsFor_ per player
   if (gameId === 'pyraspike') { const all = activePlayers_(listProfilesFull()); out.ballSkins = {}; out.tableSkins = {}; all.forEach(p => { const o = itemsFor_(p.Name, all).owned; out.ballSkins[p.Name] = o.ballskin || 0; out.tableSkins[p.Name] = o.tableskin || 0; }); out.bombs = bopperData_(players); }   // 🎨 PyraDive pd-4c: 🎱 ball skins · 🏓 table looks · 💣 Soul Bopper bombs for 🌀 Spark Party
   if (gameId === 'pyraspike') { const st = getSettings(); out.looks = {}; activePlayers_(listProfilesFull()).forEach(p => { try { const v = st['PyraLooks_' + p.Name]; if (v) out.looks[p.Name] = JSON.parse(v); } catch (e) {} }); }   // 🎨 pd-4e: each player's picked looks (server row PyraLooks_<Name>)
@@ -1544,7 +1545,7 @@ function recordsFor_(gameId, players) {
 }
 
 // Games shown on the Achievements records board.
-const RECORD_GAMES = ['taglight', 'nogshot', 'flingdom', 'flingbow', 'dashboree', 'boxstery', 'paintpult', 'crackaword', 'imaword', 'spellspin', 'closecret', 'gopalm', 'avatarealm', 'maze', 'stacking-sim', 'robot-adventure', 'checkers', 'chess', 'pinball', 'hopper', 'turbo', 'memory', 'math-quest', 'number-grid', 'pop-blocks', 'block-drop', 'double-up', 'number-board', 'word-board', 'sweet-swap', 'beat-corner', 'sla-brall', 'blasoff', 'pose-party', 'brawl-buddies', 'brawenture', 'alignext', 'omnifile', 'snakeast', 'snakigate', 'snakastle', 'soul-bopper', 'polyplot', 'eyes-brain', 'wisdeck', 'wiscount', 'wisjack', 'beat-piano', 'beat-drums', 'geoscout', 'georead', 'artifactory', 'td-draprincess', 'td-farmer', 'td-coral', 'pyraspike', 'pokadif', 'sciencetory', 'pokadif-arcade', 'pokadif-case'];
+const RECORD_GAMES = ['taglight', 'nogshot', 'flingdom', 'flingbow', 'flingsiege', 'dashboree', 'boxstery', 'paintpult', 'crackaword', 'imaword', 'spellspin', 'closecret', 'gopalm', 'avatarealm', 'maze', 'stacking-sim', 'robot-adventure', 'checkers', 'chess', 'pinball', 'hopper', 'turbo', 'memory', 'math-quest', 'number-grid', 'pop-blocks', 'block-drop', 'double-up', 'number-board', 'word-board', 'sweet-swap', 'beat-corner', 'sla-brall', 'blasoff', 'pose-party', 'brawl-buddies', 'brawenture', 'alignext', 'omnifile', 'snakeast', 'snakigate', 'snakastle', 'soul-bopper', 'polyplot', 'eyes-brain', 'wisdeck', 'wiscount', 'wisjack', 'beat-piano', 'beat-drums', 'geoscout', 'georead', 'artifactory', 'td-draprincess', 'td-farmer', 'td-coral', 'pyraspike', 'pokadif', 'sciencetory', 'pokadif-arcade', 'pokadif-case'];
 // Per level: the fastest finish and the top score among active players.
 function gameRecords_(gameId, players) {
   const names = {};
@@ -4042,6 +4043,7 @@ const MODES_ = [
   { game: 'flingdom', id: 'homing', icon: '🧭', name: 'Flingbow Homing', pitch: 'Steer your arrow through sky rings', route: 'flingdom', added: '2026-12-05', tried: { board: 'flingbow', themeStart: '🧭 Homing' } },   // 🏹 fl-c4a
   { game: 'flingdom', id: 'kyudo', icon: '🎌', name: 'Flingbow Kyudo', pitch: 'Eight calm steps, four arrows at 28 m', route: 'flingdom', added: '2026-12-05', tried: { board: 'flingbow', themeStart: '🎌 Kyudo' } },   // 🎌 fl-c4b
   { game: 'flingdom', id: 'mounted', icon: '🐎', name: 'Flingbow Ride Range', pitch: 'Shoot from a galloping pony', route: 'flingdom', added: '2026-12-07', tried: { board: 'flingbow', themeStart: '🐎 Ride Range' } },   // 🐎 fl-c4c
+  { game: 'flingdom', id: 'siegelab', icon: '🧪', name: 'Siege Lab', pitch: 'Tune the machine, guess, then launch!', route: 'flingdom', added: '2026-12-07', tried: { board: 'flingsiege', themeStart: '🧪 Siege Lab' } },   // 🏰 fl-s1b
   { game: 'flingdom', id: 'four', icon: '🏅', name: 'Flingdom Fling Four', pitch: 'All 4 throws, one points total', route: 'flingdom', added: '2026-12-05', tried: { board: 'flingdom', themeStart: '🏅 Fling Four' } },   // 🎯 fl-c3a
 ];
 
@@ -4073,7 +4075,7 @@ const MODE_GROUPS_ = {
   'gopalm': [{k: 'classic', icon: '🏛️', en: 'Classic Go', th: 'โกะแบบดั้งเดิม', modes: ['classic', 'capture', 'blitz']}, {k: 'magic', icon: '🎩', en: 'Magic Show', th: 'มายากลโชว์', modes: ['hidden', 'cards']}, {k: 'family', icon: '👨‍👩‍👧', en: 'Family', th: 'ครอบครัว', modes: ['pair']}, {k: 'puzzles', icon: '🧩', en: 'Puzzles', th: 'ปริศนา', modes: ['tricks']}],   // ⚫⚪ gp-r3 + gp-r4 + gp-r5 🧩 + gp-r6 ⏱️ (Blitz in 🏛️)
   'closecret': [{k: 'classic', icon: '🌡️', en: 'Classic', th: 'คลาสสิก', modes: ['classic', 'warm']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', modes: ['daily']}, {k: 'speed', icon: '⚡', en: 'Speed', th: 'ความเร็ว', modes: ['speed']}, {k: 'family', icon: '👥', en: 'Family', th: 'ครอบครัว', modes: ['hide']}],   // 🌡️ cc-r5 + cc-r6
   'crackaword': [{k: 'classic', icon: '🔐', en: 'Classic', th: 'คลาสสิก', modes: ['classic', 'any']}, {k: 'chase', icon: '🏦', en: 'Chase', th: 'ไล่จับ', modes: ['corner', 'grand', 'endless']}, {k: 'speed', icon: '⚡', en: 'Challenge', th: 'ท้าทาย', modes: ['double', 'rush']}, {k: 'daily', icon: '🌟', en: 'Daily', th: 'ประจำวัน', modes: ['daily']}, {k: 'family', icon: '👥', en: 'Family', th: 'ครอบครัว', modes: ['setcode']}],   // 🔐 cw-r3c
-  'flingdom': [{k: 'field', icon: '🗡️', en: 'Flingfield', th: 'ลานขว้าง', modes: ['javelin', 'shot', 'hammer', 'discus']}, {k: 'four', icon: '🏅', en: 'Fling Four', th: 'ขว้างครบสี่', modes: ['four']}, {k: 'bow', icon: '🏹', en: 'Flingbow', th: 'ลานธนู', modes: ['target', 'homing', 'kyudo', 'mounted']}],   // 🎯 fl-c3a · 🏹 fl-c3b · 🐎 fl-c4c
+  'flingdom': [{k: 'field', icon: '🗡️', en: 'Flingfield', th: 'ลานขว้าง', modes: ['javelin', 'shot', 'hammer', 'discus']}, {k: 'four', icon: '🏅', en: 'Fling Four', th: 'ขว้างครบสี่', modes: ['four']}, {k: 'bow', icon: '🏹', en: 'Flingbow', th: 'ลานธนู', modes: ['target', 'homing', 'kyudo', 'mounted']}, {k: 'siege', icon: '🏰', en: 'Siege Yard', th: 'ลานล้อมเมือง', modes: ['siegelab']}],   // 🎯 fl-c3a · 🏹 fl-c3b · 🐎 fl-c4c · 🏰 fl-s1b
 };
 
 /* ============ 📏 BUILT_IN_GAMES (from Code.gs) ============ */
@@ -4203,6 +4205,10 @@ const LEVEL_GAMES = {
   },
   'flingbow': {   // 🏹 fl-c3b — 🎯 Flingdom's archery board (Theme '🎯 Target · 6 ends'; cleared = the level's average per arrow)
     badges: ['Flingbow Basic', 'Flingbow Junior', 'Flingbow Intermediate', 'Flingbow Hard', 'Flingbow Extreme', 'Flingbow Hardcore'],
+    levelNames: ['Basic', 'Junior', 'Intermediate', 'Hard', 'Extreme', 'Hardcore'],
+  },
+  'flingsiege': {   // 🏰 fl-s1b — 🎯 Flingdom's Siege Yard board (Theme '🧪 Siege Lab · 3 jobs'; cleared = jobs done ≥ the level's goal)
+    badges: ['Siege Yard Basic', 'Siege Yard Junior', 'Siege Yard Intermediate', 'Siege Yard Hard', 'Siege Yard Extreme', 'Siege Yard Hardcore'],
     levelNames: ['Basic', 'Junior', 'Intermediate', 'Hard', 'Extreme', 'Hardcore'],
   },
   'dashboree': {   // 🎉 db-r0a
@@ -4492,6 +4498,13 @@ const FEAT_DEFS = {
     loops: { name: 'Meadow Loops', icon: '🚩', kind: 'sum', tiers: [1, 5, 20] },   // ⛳ nog-r2a (9-hole rounds finished)
     powerShots: { name: 'Power Shots', icon: '💥', kind: 'sum', tiers: [1, 10, 40] },   // ⛳ nog-r2b (a Perfect release at ≥ 110 % 🔥)
     backspinGreens: { name: 'Backspin stopper', icon: '🌀', kind: 'sum', tiers: [1, 10, 40] },   // ⛳ nog-r2b (⬇️ backspin shot landing on the green)
+  },
+  'flingsiege': {   // 🏰 fl-s1b Siege Lab stats (FlingdomEngine.siegeFeats)
+    labJobs: { name: 'Siege Scientist jobs', icon: '🧪', kind: 'sum', tiers: [3, 30, 120] },
+    goodGuesses: { name: 'Close guesses', icon: '🚩', kind: 'sum', tiers: [1, 10, 30] },
+    farthestTreb: { name: 'Farthest trebuchet', icon: '🏰', kind: 'max', tiers: [80, 140, 200] },
+    siegeAvg: { name: 'Jobs done share', icon: '🧪', kind: 'max', hidden: true },
+    games: { name: 'Lab runs', icon: '🧪', kind: 'sum', hidden: true },
   },
   'flingdom': {   // 🎯 fl-c2 — the stats the page sends with saveLevelResult (rename them with your game's own)
     javBest: { name: 'Javelin', icon: '🗡️', kind: 'max', tiers: [15, 28, 39] },
