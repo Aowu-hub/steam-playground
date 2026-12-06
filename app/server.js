@@ -4485,6 +4485,8 @@ const FEAT_DEFS = {
     aces: { name: 'Hole in one', icon: '🎯', kind: 'sum', hidden: true },
     eagles: { name: 'Eagle eye', icon: '🦅', kind: 'sum', tiers: [1, 5, 15] },   // ⛳ nog-r2a (par 4 / 5: two under par)
     loops: { name: 'Meadow Loops', icon: '🚩', kind: 'sum', tiers: [1, 5, 20] },   // ⛳ nog-r2a (9-hole rounds finished)
+    powerShots: { name: 'Power Shots', icon: '💥', kind: 'sum', tiers: [1, 10, 40] },   // ⛳ nog-r2b (a Perfect release at ≥ 110 % 🔥)
+    backspinGreens: { name: 'Backspin stopper', icon: '🌀', kind: 'sum', tiers: [1, 10, 40] },   // ⛳ nog-r2b (⬇️ backspin shot landing on the green)
   },
   'flingdom': {   // 🎯 fl-c2 — the stats the page sends with saveLevelResult (rename them with your game's own)
     javBest: { name: 'Javelin', icon: '🗡️', kind: 'max', tiers: [15, 28, 39] },

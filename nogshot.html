@@ -342,7 +342,7 @@
 const GAME_ID = 'nogshot';             // GameID (Games tab · LEVEL_GAMES · boards · UI.KINDS · GameCovers block · 🎭 block)
 const GAME_NAME = 'Nogshot';
 const GAME_ICON = '⛳';
-const GAME_VERSION = '0.2';           // nog-r2a: ⛳ 1 hole par 3 · 4 · 5 · ⚡ 3 holes · 🏆 Meadow Loop 9 holes + ⏩ Continue (0.1 nog-r1: one par-3 hole)
+const GAME_VERSION = '0.3';           // nog-r2b: 🔥 power zone + 🌀 spin · nog-r2a: ⛳ 1 hole par 3 · 4 · 5 · ⚡ 3 holes · 🏆 Meadow Loop 9 holes + ⏩ Continue (0.1 nog-r1: one par-3 hole)
 const GAME_GOAL = 'Swing, roll and sink it in the cup!';
 const GAME_STEPS = ['adapt', 'plan', 'polish'];
 const MOOD_FAMILY = 'sport';          // 🎵 sunny sport mood until the 🎵 lane gives Nogshot its own recipe
@@ -503,7 +503,7 @@ function startGame(lvl, resume){
   const players = [{name, em: '🧒', bot: false, look: myAvatar(name), hand: PICK.hand}].concat(PICK.bot ? [{name: BOT.name, em: BOT.em, bot: true, look: BOT.look, seed: BOT.seed + my, hand: 'right'}] : []);
   let card = resume && resume.card && resume.card.length === players.length ? resume.card : null; if(!card) card = players.map(() => ({s: [], pk: []}));
   G = {run: my, lvl, L, kind, list, i: resume ? Math.min(resume.i | 0, list.length - 1) : 0, card, players, pz: {}, paused: false, over: false, t0: performance.now() - (resume && resume.playSec || 0) * 1000, mood: null,
-    perfects: resume && resume.perfects || 0, longPutt: resume && resume.longPutt || 0, pts: 0};
+    perfects: resume && resume.perfects || 0, longPutt: resume && resume.longPutt || 0, pshots: resume && resume.pshots || 0, backG: resume && resume.backG || 0, pts: 0};   /* nog-r2b 🔥 + 🌀 feats */
   G.pts = G.card[0].s.reduce((a, n, i) => a + ENG.score(n, list[i].par, L.k), 0);
   BAR.score(G.pts); BAR.count('stroke', '🏌️', '0', 'Strokes'); standings();
   showScreen('play'); BAR.fit();
@@ -515,7 +515,7 @@ function playHoleN(my){ if(!G || G.run !== my) return; const F = FIELD, L = G.L,
   UI.banner && UI.banner(L.guided && G.i === 0 ? '👆 Tap to lock the target, then pull back to swing!' : (multi ? 'Hole ' + (G.i + 1) + ' · ' : '') + '⛳ Par ' + hole.par + ' · ' + hole.len + ' m — get it in the cup!', {icon: GAME_ICON});
   F.hole({hole, players: G.players, level: L.k, holeNo: G.i + 1, on: (type, d) => onField(type, d, my)}).then(ps => { if(!G || G.run !== my || !ps) return;
     ps.forEach((p, k) => { if(G.card[k]){ G.card[k].s[G.i] = p.strokes; G.card[k].pk[G.i] = !!p.picked; } });
-    const me = ps.find(p => !p.bot) || ps[0]; G.perfects += me.perfects || 0; G.longPutt = Math.max(G.longPutt, me.longPutt || 0); G.result = ps;
+    const me = ps.find(p => !p.bot) || ps[0]; G.perfects += me.perfects || 0; G.pshots += me.pshots || 0; G.backG += me.backG || 0; G.longPutt = Math.max(G.longPutt, me.longPutt || 0); G.result = ps;
     if(G.i + 1 < G.list.length){ G.i++; G.between = true; G.over = true; keepRound(true); setTimeout(() => showBetween(my), 300); }
     else { G.over = true; dropRound(G.kind); setTimeout(() => finishGame(), 300); } });
 }
@@ -545,7 +545,7 @@ const SAVE_SLOT = {'9': 1, '3': 2};
 let SV = null, SAVED = {};
 function saves(){ if(!window.GF || !GF.saves || !S.player) return null; if(!SV || SV.who !== S.player){ SV = GF.saves({game: GAME_ID, me: S.player, slots: 3, avatarOf: myAvatar}); SV.who = S.player; } return SV; }
 function roundState(){ if(!G || !SAVE_SLOT[G.kind] || G.done) return null; const L = G.L, me = G.card[0], n = me.s.slice(0, G.i).reduce((a, b) => a + b, 0), d = n - ENG.roundPar(G.list.slice(0, G.i)), playSec = Math.round((performance.now() - G.t0) / 1000);
-  return {data: {kind: G.kind, lvl: G.lvl, i: G.i, seed: SEED, card: G.card, perfects: G.perfects, longPutt: G.longPutt, bot: PICK.bot, playSec},
+  return {data: {kind: G.kind, lvl: G.lvl, i: G.i, seed: SEED, card: G.card, perfects: G.perfects, longPutt: G.longPutt, pshots: G.pshots, backG: G.backG, bot: PICK.bot, playSec},
     meta: {title: G.kind === '9' ? '🏆 Meadow Loop' : '⚡ 3 holes', level: L.emoji + ' ' + L.name, chapter: 'Hole ' + (G.i + 1) + ' of ' + G.list.length + ' · ' + (d > 0 ? '+' + d : d < 0 ? '−' + (-d) : 'E'), playSec, av: myAvatar(), kind: G.kind}}; }
 function keepRound(server){ const sv = saves(), st = roundState(); if(!sv || !st) return; SAVED[G.kind] = st.meta; sv.save(SAVE_SLOT[G.kind], st.data, st.meta, server ? {server: true} : null).catch(() => {}); contButton(); }
 function dropRound(kind){ const sv = saves(); if(!SAVE_SLOT[kind]) return; SAVED[kind] = null; if(sv) sv.remove(SAVE_SLOT[kind]); contButton(); coverSaves(); }
@@ -593,7 +593,7 @@ function finishGame(){
   if(G.list && G.list.length > 1) return finishRound(thisGame, ps, meP, secs);
   const n = meP.strokes, st = ENG.stars(n, H.par, meP.done), pts = ENG.score(n, H.par, L.k), cleared = st >= 2, stk = ENG.sticker(n, H.par);
   thisGame.my = {n, st, pts, cleared, stk}; thisGame.firstClear = cleared && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
-  saveWin(meP.name, G.lvl, {timeSec: secs, stars: st, score: pts, theme: '⛳ Par ' + H.par + ' · ' + H.len + ' m', cleared, stats: ENG.feats({strokes: n, par: H.par, longPutt: meP.longPutt, perfects: meP.perfects})});
+  saveWin(meP.name, G.lvl, {timeSec: secs, stars: st, score: pts, theme: '⛳ Par ' + H.par + ' · ' + H.len + ' m', cleared, stats: ENG.feats({strokes: n, par: H.par, longPutt: meP.longPutt, perfects: meP.perfects, powerShots: meP.pshots || 0, backspinGreens: meP.backG || 0})});
   const nextL = G.lvl + 1, hasNext = cleared && LEVELS[nextL] && LEVELS[nextL].live, bot = ps.find(p => p.bot);
   const A = ART(), pegs = k => '<span class="sc-pegs" aria-hidden="true">' + Array.from({length: Math.min(k, 10)}, (_, j) => A.PEG(true, j === Math.min(k, 10) - 1)).join('') + (k > 10 ? '<small>+' + (k - 10) + '</small>' : '') + '</span>';
   /* ⛳ r1d-2: Noggy's scorecard — ink strip (red "1" flag · HOLE 1 · MEADOW · par + length) · one tee peg per stroke (the last one carries the ball) · the NOGSHOT wordmark sticker */
@@ -620,7 +620,7 @@ function finishRound(thisGame, ps, meP, secs){ const L = G.L, list = G.list, me 
   const finished = !me.pk.some(Boolean), st = ENG.roundStars(n, par, list.length, true), pts = holes.reduce((a, h) => a + ENG.score(h.strokes, h.par, L.k), 0), cleared = st >= 2, loop = G.kind === '9';
   thisGame.my = {n, st, pts, cleared}; thisGame.firstClear = cleared && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
   saveWin(meP.name, G.lvl, {timeSec: secs, stars: st, score: pts, theme: (loop ? '🏆 Meadow Loop' : '⚡ 3 holes') + ' · par ' + par + ' · ' + n + ' strokes', cleared,
-    stats: ENG.feats({holes, loop: loop && finished, perfects: G.perfects, longPutt: G.longPutt})});
+    stats: ENG.feats({holes, loop: loop && finished, perfects: G.perfects, longPutt: G.longPutt, powerShots: G.pshots, backspinGreens: G.backG})});
   const nextL = G.lvl + 1, hasNext = cleared && LEVELS[nextL] && LEVELS[nextL].live, bot = G.players.findIndex(p => p.bot), bn = bot >= 0 ? G.card[bot].s.reduce((a, b) => a + (b || 0), 0) : 0, A = ART();
   const icon = d < 0 ? '🐦' : d === 0 ? '⛳' : '🟡', title = d < 0 ? (-d) + ' under par!' : d === 0 ? 'Level par round!' : d + ' over par';
   const card = '<div class="sc-wrap"><span class="sc-stick ng-word">NOGSHOT</span><div class="sc-head">' + A.FLAG1(list.length) + '<b>' + (loop ? 'MEADOW LOOP' : '3 HOLES') + '</b> · ' + list.length + ' flags back<i>PAR ' + par + '</i></div>' +
@@ -682,4 +682,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (nog-r1+nog-r1d-2+nog-r2a) END OF Nogshot.html -->
+<!-- (nog-r1+nog-r1d-2+nog-r2a+nog-r2b) END OF Nogshot.html -->
