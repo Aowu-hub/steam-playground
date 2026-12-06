@@ -3766,7 +3766,7 @@ const SKILL_TREE_GAMES_ = ['td-draprincess', 'td-farmer', 'td-coral'];   // 👨
 // 💾 b1c (🧱 Game Baseline §5): shared save files — 3 per player per game, one Settings row each (+ ⭐ main). GameFrame `GF.saves()` keeps a device
 // copy too (instant, offline) and sends a file here at checkpoints / when leaving. A file = {meta: {title, chapter, level, playSec, av…}, data: {…}, at}.
 const SAVE_SLOTS_ = 3, SAVE_MAX_ = 40000;
-const SAVE_GAMES_ = ['boxstery', 'paintpult', 'spellspin', 'gopalm', 'avateer', 'avatarealm', 'td-draprincess', 'brawenture', 'pokadif-case', 'snaketale', 'savetest'];   // games with a mid-run state (add yours)
+const SAVE_GAMES_ = ['boxstery', 'paintpult', 'spellspin', 'gopalm', 'avateer', 'avatarealm', 'td-draprincess', 'brawenture', 'pokadif-case', 'snaketale', 'savetest', 'nogshot'];   // games with a mid-run state (add yours) · ⛳ nog-r2a rounds
 function saveCheck_(name, game, slot) {
   if (SAVE_GAMES_.indexOf(game) < 0) throw new Error('Unknown game.');
   if (!activePlayers_(listProfilesFull()).some(p => p.Name === name)) throw new Error('Unknown player.');
@@ -4483,6 +4483,8 @@ const FEAT_DEFS = {
     longPutt: { name: 'Long putt', icon: '🕳️', kind: 'max', tiers: [3, 6, 10] },
     bestSwings: { name: 'Pure swings', icon: '⭐', kind: 'sum', tiers: [5, 25, 100] },
     aces: { name: 'Hole in one', icon: '🎯', kind: 'sum', hidden: true },
+    eagles: { name: 'Eagle eye', icon: '🦅', kind: 'sum', tiers: [1, 5, 15] },   // ⛳ nog-r2a (par 4 / 5: two under par)
+    loops: { name: 'Meadow Loops', icon: '🚩', kind: 'sum', tiers: [1, 5, 20] },   // ⛳ nog-r2a (9-hole rounds finished)
   },
   'flingdom': {   // 🎯 fl-c2 — the stats the page sends with saveLevelResult (rename them with your game's own)
     javBest: { name: 'Javelin', icon: '🗡️', kind: 'max', tiers: [15, 28, 39] },
