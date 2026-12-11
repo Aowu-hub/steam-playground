@@ -4743,6 +4743,9 @@ const FEAT_DEFS = {
     accHard: { name: 'Accuracy at ⚡+', icon: '🎯', kind: 'max', hidden: true },   // ty-r4g Steady Fingers
     enDone: { name: 'English line done', icon: '🇬🇧', kind: 'max', hidden: true },   // ty-r4g last 🇬🇧 station delivered
     thDone: { name: 'Thai line done', icon: '🇹🇭', kind: 'max', hidden: true },   // ty-r4g last 🇹🇭 station delivered
+    storyWords: { name: 'Story words', icon: '✍️', kind: 'sum', tiers: [500, 2000, 10000] },   // ty-r5c words written at the ✍️ Story Desk
+    storiesPosted: { name: 'Stories posted', icon: '📮', kind: 'sum', tiers: [1, 5, 20] },   // ty-r5c 📮 Post to Pip
+    repliesGot: { name: 'Reply letters', icon: '💌', kind: 'sum', tiers: [1, 5, 20] },   // ty-r5c Postmaster Pip wrote back
   },
   'sortopus': {   // 🐙 sort-b1 — the stats the page sends with saveLevelResult (rename them with your game's own)
     sorted: { name: 'Tidy Tentacle', icon: '🐙', kind: 'sum', tiers: [50, 250, 1000] },   // sort-b1: things put home
@@ -5676,6 +5679,7 @@ const TITLE_DEFS = [
   { id: 'typo_steady', name: 'Steady Fingers', icon: '🎯', hint: 'Deliver a letter with 98 % right keys at ⚡ Hard or higher in 👾 Typonster', rule: f => featVal_(f, 'typonster', 'accHard') >= 98 },   // ty-r4g
   { id: 'typo_express', name: 'Express Driver', icon: '🚂', hint: 'Beat 🚁 Zip the mail drone 10 times in 👾 Typonster ⚡ Express', rule: f => featVal_(f, 'typonster', 'zipBeaten') >= 10 },   // ty-r4g
   { id: 'typo_twoscript', name: 'Two-Script Traveller', icon: '🧳', hint: 'Deliver to the last station of the 🇬🇧 AND the 🇹🇭 line in 👾 Typonster', rule: f => featVal_(f, 'typonster', 'enDone') >= 1 && featVal_(f, 'typonster', 'thDone') >= 1 },   // ty-r4g
+  { id: 'typo_author', name: 'Night Port Author', icon: '🖋️', hint: 'Write 2 000 story words at the ✍️ Story Desk and get 1 reply letter from Postmaster Pip in 👾 Typonster', rule: f => featVal_(f, 'typonster', 'storyWords') >= 2000 && featVal_(f, 'typonster', 'repliesGot') >= 1 },   // ty-r5c
   { id: 'sortopus_star', name: 'Tidy Tentacle', icon: '🐙', hint: 'Put 100 things home in 🐙 Sortopus', rule: f => featVal_(f, 'sortopus', 'sorted') >= 100 },   // sort-b1
   { id: 'sortopus_sea', name: 'Sea Keeper', icon: '♻️', hint: 'Keep 50 bits of trash out of the sea in 🐙 Sortopus', rule: f => featVal_(f, 'sortopus', 'trashSaved') >= 50 },   // sort-b1
   { id: 'sortopus_rules', name: 'Rule Finder', icon: '💀', hint: 'Find 10 hidden rules in 🐙 Sortopus', rule: f => featVal_(f, 'sortopus', 'rulesFound') >= 10 },   // sort-b4c
@@ -7804,7 +7808,7 @@ function sciRun(name, ref, test, level, guess, rig) {
 
 ;
 /* ===== TyponsterCode.gs ===== */
-// TyponsterCode.gs — 👾 Typonster server side (ty-r3c 📝 Family Texts · ty-r4f 🌟 Daily Postcard, tab Typing Daily · ty-r5a ✍️ Story Desk, tab Stories). Own file (pitch §7 📏 born split). Same global scope as Code.gs
+// TyponsterCode.gs — 👾 Typonster server side (ty-r3c 📝 Family Texts · ty-r4f 🌟 Daily Postcard, tab Typing Daily · ty-r5a ✍️ Story Desk, tab Stories · ty-r5c 📮 Post to Pip). Own file (pitch §7 📏 born split). Same global scope as Code.gs
 // (uses ss_, checkPlayer_, verifyAdminPin, cleanText_, Utilities, LockService).
 //  · A family member types a sample text (🇬🇧 / 🇹🇭, ≤ 600 letters, a title + who wrote it) → one row in the tab "Typing Texts".
 //    It is on every player's Letter Line at once, as a 📝 station (any open level, the whole text = one letter).
@@ -8042,7 +8046,7 @@ const TYS_HEADERS = [
   ['Started', 'started', 'yyyy-MM-dd HH:mm the story began'],
   ['Saved', 'saved', 'yyyy-MM-dd HH:mm this chapter was last saved'],
   ['Posted', 'posted', 'yyyy-MM-dd HH:mm posted to Postmaster Pip (ty-r5c) · empty = a draft, the grown-up never sees it'],
-  ['Stamps', 'stamps', 'Pip’s stamps from the grown-up (ty-r5c): idea · order · feel · neat'],
+  ['Stamps', 'stamps', 'Pip’s stamps from the grown-up (ty-r5c): idea·order·feel·neat @ the reply time (yyyy-MM-dd HH:mm)'],
   ['Note', 'note', 'The grown-up’s reply note (ty-r5c, ≤ 200 letters)'],
   ['Reply read', 'replyRead', 'yyyy-MM-dd HH:mm the kid opened the reply letter (ty-r5c)'],
   ['Hidden', 'hidden', 'yes = put in the drawer (kept, a grown-up can bring it back)'],
@@ -8113,11 +8117,12 @@ function tysStats_(v) { v = v || {}; const n = (x, lo, hi) => Math.max(lo, Math.
 function getTyponsterWords() { return remoteBody_('WordList'); }
 function tysPublic_(rows) {
   const by = {};
-  rows.forEach(x => { const s = by[x.story] || (by[x.story] = { id: x.story, title: x.title, line: x.line, started: x.started, saved: '', posted: '', stamps: x.stamps, note: x.note, replyRead: x.replyRead, chapters: [] });
+  const raw = {};
+  rows.forEach(x => { const s = by[x.story] || (by[x.story] = { id: x.story, title: x.title, line: x.line, started: x.started, saved: '', chapters: [] });
+    (raw[x.story] = raw[x.story] || []).push(x);
     s.chapters.push({ n: x.n, text: x.text, words: x.words, saved: x.saved, stats: tysStats_(x.stats) });
-    if (x.saved >= s.saved) { s.saved = x.saved; s.title = x.title; }
-    if (x.posted > s.posted) s.posted = x.posted; });
-  return Object.keys(by).map(k => by[k]).map(s => { s.chapters.sort((a, b) => a.n - b.n); s.words = s.chapters.reduce((t, c) => t + c.words, 0); return s; })
+    if (x.saved >= s.saved) { s.saved = x.saved; s.title = x.title; } });
+  return Object.keys(by).map(k => Object.assign(by[k], tysPost_(raw[k]))).map(s => { s.chapters.sort((a, b) => a.n - b.n); s.words = s.chapters.reduce((t, c) => t + c.words, 0); return s; })
     .sort((a, b) => (b.saved > a.saved ? 1 : b.saved < a.saved ? -1 : 0));
 }
 // 📚 my stories (not the ones in the drawer). Wrong / missing PIN on a PIN player → {ok: false, pin: false}, nothing else.
@@ -8147,6 +8152,79 @@ function saveTyponsterStory(name, pin, ch) {
     tysWrite_(x);
     return { ok: true, story: story, n: n, saved: now, words: x.words, cut: cut };
   } finally { lock.releaseLock(); }
+}
+/* 📮 ty-r5c POST TO PIP (plan ty-r5p §4 + §7) — the kid seals a story in an envelope and posts it to Postmaster Pip (a grown-up).
+   Only posted stories reach the grown-up; drafts stay the kid's own. The grown-up (Admin PIN) opens the 📬 sorting office, picks 1–3 of Pip's
+   4 named stamps (💡 idea · 🧭 order · 💗 feel · ✒️ neat) + a short note (≤ 200 letters) → the reply letter comes back to the kid's desk.
+   Every chapter row of a story carries the same Posted / Stamps / Note / Reply read. Stamps cell = "idea·feel @yyyy-MM-dd HH:mm" (the reply time
+   rides after @) → a story is WAITING while Posted is newer than its reply. Posting again keeps Pip's old stamps on the cover until the new reply. */
+const TYS_STAMPS_ = ['idea', 'order', 'feel', 'neat'], TYS_NOTE_ = 200, TYS_OFFICE_ = 80;
+function tysStampParse_(v) { const m = String(v || '').match(/^([a-z·]*)\s*@\s*(\d{4}-\d\d-\d\d \d\d:\d\d)$/);
+  return m ? { stamps: m[1].split('·').filter(s => TYS_STAMPS_.indexOf(s) >= 0), at: m[2] } : { stamps: [], at: '' }; }
+// one story's post state (from its chapter rows)
+function tysPost_(rows) { const r = rows.find(x => x.stamps) || rows[0] || {}, s = tysStampParse_(r.stamps), posted = rows.reduce((p, x) => x.posted > p ? x.posted : p, '');
+  return { posted: posted, stamps: s.stamps, at: s.at, note: s.at ? r.note : '', replyRead: s.at ? r.replyRead : '', waiting: !!posted && (!s.at || posted > s.at), fresh: !!s.at && !r.replyRead }; }
+function tysMine_(name, story) { const rows = tysRows_().filter(x => x.story === String(story || ''));
+  if (!rows.length) throw new Error('That story is not on the Sheet yet.'); if (rows[0].player !== name) throw new Error('That story belongs to someone else.'); return rows; }
+// 📮 post the whole story (every chapter) to Pip. The page saves every chapter first.
+function postTyponsterStory(name, pin, story) {
+  if (!tysPin_(name, pin)) return { ok: false, pin: false };
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const rows = tysMine_(name, story);
+    if (rows.some(x => x.hidden)) throw new Error('That story is in the drawer.');
+    if (!rows.some(x => x.words > 0)) throw new Error('Write a few words first.');
+    const was = tysPost_(rows), now = tysNow_();
+    rows.forEach(x => { x.posted = now; tysWrite_(x); });
+    return { ok: true, story: String(story), posted: now, again: !!was.posted, words: rows.reduce((t, x) => t + x.words, 0) };
+  } finally { lock.releaseLock(); }
+}
+// 📬 the sorting office (grown-up): every posted story, one pigeon-hole per player, newest first. Text + desk report, never the drafts.
+function getTyponsterPost(adminPin) {
+  if (adminPin == null || adminPin === '' || !verifyAdminPin(adminPin)) return { ok: false, pin: false };
+  const by = {};
+  tysRows_().filter(x => x.posted && !x.hidden).forEach(x => (by[x.story] = by[x.story] || []).push(x));
+  const stories = Object.keys(by).map(k => { const rows = by[k].sort((a, b) => a.n - b.n), p = tysPost_(rows), st = rows.map(x => tysStats_(x.stats));
+    const keys = st.reduce((t, s) => t + s.keys, 0), last = rows.reduce((a, x) => (x.saved > a.saved ? x : a), rows[0]);
+    return { id: k, player: rows[0].player, title: last.title, line: rows[0].line, started: rows[0].started, posted: p.posted, stamps: p.stamps, at: p.at, note: p.note, replyRead: p.replyRead, waiting: p.waiting,
+      words: rows.reduce((t, x) => t + x.words, 0), flag: rows.some(x => x.stats && x.stats.flag) ? 1 : 0,
+      report: { k: Math.max(...st.map(s => s.k)), keys: keys, bk: keys ? Math.round(st.reduce((t, s) => t + s.bk, 0) * 100 / keys) : 0, neat: Math.round(st.reduce((t, s) => t + s.neat, 0) / st.length), known: Math.round(st.reduce((t, s) => t + s.known, 0) / st.length) },
+      chapters: rows.map(x => ({ n: x.n, text: x.text, words: x.words })) }; })
+    .sort((a, b) => (a.waiting !== b.waiting ? (a.waiting ? -1 : 1) : (b.posted > a.posted ? 1 : b.posted < a.posted ? -1 : 0))).slice(0, TYS_OFFICE_);
+  return { ok: true, stories: stories, stampIds: TYS_STAMPS_, noteMax: TYS_NOTE_ };
+}
+// 📬 the grown-up's reply: 1–3 of the 4 stamps + a note (≤ 200 letters). A new reply replaces the old one and is unread again.
+function replyTyponsterStory(adminPin, story, stamps, note) {
+  if (adminPin == null || adminPin === '' || !verifyAdminPin(adminPin)) return { ok: false, pin: false };
+  const s = TYS_STAMPS_.filter(k => (stamps || []).indexOf(k) >= 0);
+  if (s.length < 1 || s.length > 3) throw new Error('Pick 1 to 3 of Pip’s stamps.');
+  const n = cleanText_(String(note || '').replace(/\s+/g, ' '), TYS_NOTE_);
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const rows = tysRows_().filter(x => x.story === String(story || ''));
+    if (!rows.length || !rows.some(x => x.posted)) throw new Error('That story was not posted.');
+    const now = tysNow_();
+    rows.forEach(x => { x.stamps = s.join('·') + ' @' + now; x.note = n; x.replyRead = ''; tysWrite_(x); });
+    return { ok: true, story: String(story), stamps: s, note: n, at: now, player: rows[0].player };
+  } finally { lock.releaseLock(); }
+}
+// 📮 the kid opens the reply letter. first = the first time this reply was opened (the page counts the 🏅 repliesGot feat only then).
+function readTyponsterReply(name, pin, story) {
+  if (!tysPin_(name, pin)) return { ok: false, pin: false };
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const rows = tysMine_(name, story), p = tysPost_(rows);
+    if (!p.at) return { ok: true, first: false, none: true };
+    if (p.replyRead) return { ok: true, first: false, read: p.replyRead };
+    const now = tysNow_(); rows.forEach(x => { x.replyRead = now; tysWrite_(x); });
+    return { ok: true, first: true, read: now };
+  } finally { lock.releaseLock(); }
+}
+// 📮 the flag on the Story Desk card (menu): how many reply letters wait for this player. No PIN, no text — only a number.
+function getTyponsterReplyFlag(name) {
+  checkPlayer_(name); const by = {};
+  tysRows_().filter(x => x.player === name && !x.hidden).forEach(x => (by[x.story] = by[x.story] || []).push(x));
+  return { ok: true, replies: Object.keys(by).filter(k => tysPost_(by[k]).fresh).length };
 }
 
 ;
@@ -8658,6 +8736,11 @@ return {"include": typeof include === 'function' ? include : undefined,
 "getTyponsterWords": typeof getTyponsterWords === 'function' ? getTyponsterWords : undefined,
 "getTyponsterStories": typeof getTyponsterStories === 'function' ? getTyponsterStories : undefined,
 "saveTyponsterStory": typeof saveTyponsterStory === 'function' ? saveTyponsterStory : undefined,
+"postTyponsterStory": typeof postTyponsterStory === 'function' ? postTyponsterStory : undefined,
+"getTyponsterPost": typeof getTyponsterPost === 'function' ? getTyponsterPost : undefined,
+"replyTyponsterStory": typeof replyTyponsterStory === 'function' ? replyTyponsterStory : undefined,
+"readTyponsterReply": typeof readTyponsterReply === 'function' ? readTyponsterReply : undefined,
+"getTyponsterReplyFlag": typeof getTyponsterReplyFlag === 'function' ? getTyponsterReplyFlag : undefined,
 "eventDayFor": typeof eventDayFor === 'function' ? eventDayFor : undefined,
 "steamWeekFor": typeof steamWeekFor === 'function' ? steamWeekFor : undefined,
 "eventNextDays": typeof eventNextDays === 'function' ? eventNextDays : undefined,
