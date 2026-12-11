@@ -8089,7 +8089,9 @@ function tysWords_(s) { s = String(s || ''); const lat = (s.match(/[A-Za-z0-9'�
 function tysPin_(name, pin) { checkPlayer_(name); return !hasPlayerPin_(name) || verifyPlayerPin(name, pin); }
 function tysNow_() { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm'); }
 function tysStats_(v) { v = v || {}; const n = (x, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(x) || 0)));
-  return { k: n(v.k, 0, 2000), keys: n(v.keys, 0, 1e6), bk: n(v.bk, 0, 1e6), rh: n(v.rh, 0, 100), sec: n(v.sec, 0, 1e7) }; }
+  return { k: n(v.k, 0, 2000), keys: n(v.keys, 0, 1e6), bk: n(v.bk, 0, 1e6), rh: n(v.rh, 0, 100), sec: n(v.sec, 0, 1e7), neat: n(v.neat, 0, 100), known: n(v.known, 0, 100), fx: n(v.fx, 0, 1e6) }; }   // ty-r5b: + ✏️ neat % · 🔤 known % · pencil fixes
+// ✏️ ty-r5b Chirrup's pencil: the 🔤 word book (WordList, site data) — sent only when a desk opens. Code (📲 offline app) or {src, alt} (online) → UI.loadData on the page.
+function getTyponsterWords() { return remoteBody_('WordList'); }
 function tysPublic_(rows) {
   const by = {};
   rows.forEach(x => { const s = by[x.story] || (by[x.story] = { id: x.story, title: x.title, line: x.line, started: x.started, saved: '', posted: '', stamps: x.stamps, note: x.note, replyRead: x.replyRead, chapters: [] });
@@ -8633,6 +8635,7 @@ return {"include": typeof include === 'function' ? include : undefined,
 "getTyponsterDaily": typeof getTyponsterDaily === 'function' ? getTyponsterDaily : undefined,
 "saveTyponsterDaily": typeof saveTyponsterDaily === 'function' ? saveTyponsterDaily : undefined,
 "styleStoriesSheet": typeof styleStoriesSheet === 'function' ? styleStoriesSheet : undefined,
+"getTyponsterWords": typeof getTyponsterWords === 'function' ? getTyponsterWords : undefined,
 "getTyponsterStories": typeof getTyponsterStories === 'function' ? getTyponsterStories : undefined,
 "saveTyponsterStory": typeof saveTyponsterStory === 'function' ? saveTyponsterStory : undefined,
 "eventDayFor": typeof eventDayFor === 'function' ? eventDayFor : undefined,
