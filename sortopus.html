@@ -455,7 +455,11 @@ function showScreen(name){
   if(SCENE) SCENE.sleep(name !== 'play');
 }
 function progressOf(name){ return S.progress[name] || {unlocked: 0, tokens: [], best: []}; }
-function canPlay(i){ if(LEVELS[i].soon) return false; const u = progressOf(S.player).unlocked || 0; return i === 5 ? u >= 5 : i <= u; }
+/* sh-1b: 🧺 Match 3 opens ⚡ Hard + 🌋 Extreme already (the 5 × 4 shelf wall, Aowu 14:27) — every other rule keeps them `soon` */
+const CUB_BLURB = {hard: ['5 × 4 shelf · Sortopus inside', 'ชั้น 5 × 4 · ซอร์โทปัสอยู่ข้างใน'], extreme: ['5 × 4 · 2 glass doors', '5 × 4 · ประตูกระจก 2 บาน']};
+const cubbyMode = () => ENG.dropOf(WS.get(PICK.world), PICK.mode) === 'cubby';
+const soonOf = i => !!LEVELS[i].soon && !(cubbyMode() && ENG.cubbyOpen && ENG.cubbyOpen(i));
+function canPlay(i){ if(soonOf(i)) return false; const u = progressOf(S.player).unlocked || 0; return i === 5 ? u >= 5 : i <= u; }
 function renderPlayers(){
   const box = $('player-list'); box.innerHTML = '';
   if(!S.players.length){ box.innerHTML = '<div class="empty">No players yet — add one on the Dashboard first.</div>'; return; }
@@ -515,10 +519,11 @@ function renderSetup(){
     b.dataset.k = m.k; mb.appendChild(b); });
   // 🎚️ 4. levels = later hours of the stop's day (⏳)
   const lb = $('level-list'); lb.innerHTML = ''; const pr = progressOf(S.player), W = WS.get(PICK.world);
+  if(!canPlay(PICK.lvl)) PICK.lvl = 0;   /* (a ⚡ 🌋 pick from 🧺 Match 3 → back to 🌱 on another rule) */
   LEVELS.forEach((L, i) => { const open = canPlay(i), done = (pr.unlocked || 0) > i, tm = (W.time || [])[i] || {};
     const b = card('lvl' + (open ? '' : ' locked') + (L.hardcore ? ' hardcore' : ''), '<span class="num">' + (i + 1) + '</span>' + (done ? '<span class="badge">🏅</span>' : open ? '' : '<span class="badge">🔒</span>') +
-      '<div class="big">' + L.emoji + '</div><div class="nm">' + UI.esc(tr(L.name, L.th)) + '</div><div class="goal">' + UI.esc(tr(tm.en || '', tm.th)) + ' · ' + L.age + '</div><div class="sub">' + UI.esc(L.soon ? tr('Coming soon', 'เร็ว ๆ นี้') : tr(L.blurb, L.thb)) + '</div>',
-      () => { if(!open){ UISound.play('error'); UI.toast(L.soon ? tr('This level comes soon! 🚧', 'ด่านนี้มาเร็ว ๆ นี้! 🚧') : tr('Clear the level before to unlock it 🔓', 'ผ่านด่านก่อนหน้าก่อนนะ 🔓')); return; } PICK.lvl = i; ls.set('lvl', i); renderSetup(); }, open ? 'pop' : 'none');
+      '<div class="big">' + L.emoji + '</div><div class="nm">' + UI.esc(tr(L.name, L.th)) + '</div><div class="goal">' + UI.esc(tr(tm.en || '', tm.th)) + ' · ' + L.age + '</div><div class="sub">' + UI.esc(soonOf(i) ? tr('Coming soon', 'เร็ว ๆ นี้') : L.soon && CUB_BLURB[L.k] ? tr(CUB_BLURB[L.k][0], CUB_BLURB[L.k][1]) : tr(L.blurb, L.thb)) + '</div>',
+      () => { if(!open){ UISound.play('error'); UI.toast(soonOf(i) ? tr('This level comes soon! 🚧', 'ด่านนี้มาเร็ว ๆ นี้! 🚧') : tr('Clear the level before to unlock it 🔓', 'ผ่านด่านก่อนหน้าก่อนนะ 🔓')); return; } PICK.lvl = i; ls.set('lvl', i); renderSetup(); }, open ? 'pop' : 'none');
     b.dataset.i = i; lb.appendChild(b); });
   // ⚙️ 5. options: 🔤 sign language · 💡 helper hints
   const ob = $('opt-list'); ob.innerHTML = '';
@@ -607,7 +612,7 @@ function drain(){
       say(M.drop === 'cubby' ? (e.streak >= 3 ? tr(e.streak + ' matches in a row! 🐙 juggles!', 'จับคู่ติดกัน ' + e.streak + ' ครั้ง! 🐙 โยนของเล่น!') : tr('3 the same! ' + f[0] + ' packs them 🧺', 'ครบ 3 ชิ้น! ' + f[1] + 'เก็บใส่ตะกร้า 🧺')) : M.drop === 'peg' ? tr('A pair! ' + f[0] + ' folds it 🧦', 'ได้คู่แล้ว! ' + f[1] + 'พับเก็บ 🧦') : tr('Lined up! ' + f[0] + ' puts it on the shelf 📏', 'เรียงครบ! ' + f[1] + 'เอาขึ้นชั้น 📏'), 'good'); }
     if(e.type === 'up'){ UISound.play('whoosh'); SCENE && SCENE.fx('up', e); say(tr('The back row comes forward 🔦', 'แถวหลังเลื่อนขึ้นมาแล้ว 🔦'), 'small'); }
     if(e.type === 'open'){ UISound.play('success'); SCENE && SCENE.fx('open', e); say(tr('The glass door opens! 🚪', 'ประตูกระจกเปิดแล้ว! 🚪'), 'good'); }
-    if(e.type === 'full'){ UISound.play('bump'); say(M.drop === 'cubby' ? (M.targets[e.i] && M.targets[e.i].glass && M.sets < M.targets[e.i].glass ? tr('The glass door opens after ' + M.targets[e.i].glass + ' matches 🚪', 'ประตูกระจกจะเปิดเมื่อจับครบ ' + M.targets[e.i].glass + ' ชุด 🚪') : tr('That cubby is full — 3 spots only', 'ช่องนี้เต็มแล้ว — ใส่ได้ 3 ชิ้น')) : M.drop === 'lineup' ? tr('That step has one — wait on the 🪵 Table', 'ขั้นนี้มีแล้ว — วางบนโต๊ะก่อนนะ') : tr('Full — try another spot', 'เต็มแล้ว — ลองที่อื่น'), 'small'); }
+    if(e.type === 'full'){ UISound.play('bump'); if(M.drop === 'cubby') SCENE && SCENE.fx('full', e); say(M.drop === 'cubby' ? (M.targets[e.i] && M.targets[e.i].glass && M.sets < M.targets[e.i].glass ? tr('The glass door opens after ' + M.targets[e.i].glass + ' matches 🚪', 'ประตูกระจกจะเปิดเมื่อจับครบ ' + M.targets[e.i].glass + ' ชุด 🚪') : tr('That cubby is full — 3 spots only', 'ช่องนี้เต็มแล้ว — ใส่ได้ 3 ชิ้น')) : M.drop === 'lineup' ? tr('That step has one — wait on the 🪵 Table', 'ขั้นนี้มีแล้ว — วางบนโต๊ะก่อนนะ') : tr('Full — try another spot', 'เต็มแล้ว — ลองที่อื่น'), 'small'); }
     if(e.type === 'win'){ UISound.play('success'); SCENE && SCENE.fx('win', e); }
   });
 }
@@ -669,7 +674,7 @@ function finishGame(quiet){
   const stats = {sorted: M.sorted, bestStreak: M.best, trashSaved: M.trash, tableUses: M.tableUses, worldsClean: cleared ? 1 : 0, games: 1};
   if(M.sorted > 0) saveWin(G.lvl, {timeSec: secs, stars, score: M.score, theme: L.theme, cleared, stats});
   if(quiet) return;
-  const hasNext = cleared && G.lvl < LEVELS.length - 1 && !LEVELS[G.lvl + 1].soon, rows = [['📦', M.sorted + ' ' + tr('things home', 'ชิ้นกลับบ้าน')], ['🔥', tr('best streak ', 'ถูกติดกัน ') + M.best]];
+  const hasNext = cleared && G.lvl < LEVELS.length - 1 && !soonOf(G.lvl + 1), rows = [['📦', M.sorted + ' ' + tr('things home', 'ชิ้นกลับบ้าน')], ['🔥', tr('best streak ', 'ถูกติดกัน ') + M.best]];
   if(M.L.k !== 'basic' && M.drop !== 'cubby') rows.push(['🫧', M.floats + ' ' + tr('float-backs', 'ครั้งที่ลอยกลับ')]);
   if(M.drop === 'cubby') rows.push(['✋', M.moves + ' ' + tr('shelf moves', 'ครั้งที่ย้ายของ') + (M.L.k !== 'basic' ? ' · ⭐⭐⭐ ≤ ' + M.par : '')]);
   if(M.tableUses) rows.push(['🪵', M.tableUses + ' ' + tr('on the Table', 'วางบนโต๊ะ')]);
