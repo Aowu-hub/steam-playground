@@ -421,6 +421,7 @@
 <script src="inc/Cover_sortopus.js"></script>
 <script src="inc/Cover_typonster.js"></script>   <!-- 🧱 b3w6b: 🎬 cover + 🏁 result card (GameFrame + GameCovers + CardArt) -->
 <script src="inc/LinkKit.js"></script>   <!-- 📡 lk-3a: own devices -->
+<script src="inc/BoardRules.js"></script>   <!-- 🏆 bg-3: the shared 📕 full-rules kit (clock · challenge · end game · rule book) -->
 <button class="top-btn" id="back-btn" data-sound="none" onclick="goGameroom()">◀ Back</button>
 
 <section class="screen hidden" id="scr-player">
@@ -591,7 +592,7 @@ let TILE_ID = 0;
 // Fill a rack to 7. Kind racks (not Hardcore): at least 2 vowels and 2 other letters when the bag has them.
 function refill(P){
   while(P.rack.length < RACK && G.bag.length) P.rack.push(G.bag.pop());
-  if(G.L.hardcore || !G.bag.length) return;
+  if(G.L.hardcore || G.L.full || !G.bag.length) return;   // 📕 bg-3: full rules = the real bag, no kind racks
   const isV = t => VOWELS.has(t), isC = t => !VOWELS.has(t) && t !== '?';
   [[isV, isC], [isC, isV]].forEach(([want, other]) => {
     for(let guard = 0; P.rack.filter(x => want(x.t)).length < 2 && guard < 6; guard++){
@@ -784,7 +785,7 @@ let LcCover = null;
 const LC_ROOM = {game: 'Lettercraft', title: '🔤 Lettercraft', page: 'wordboard', kind: 'word-board', seats: 4, min: 2, url: WEBAPP_URL + '?page=wordboard', name: () => S.player, av: () => myAvatar(S.player), drawAvatar: (cv, p) => lxAv(cv, p),
   label: tv => lxLabel() + (tv ? ' · 📺 on the TV' : ''), bot: () => BOT_NAME, how: 'Gameroom → 🔤 Lettercraft → 📱 Own devices → 🔗 Join · or scan · 1 on the 📺 = you vs 🤖 · 2–4 players', picks: el => lxCoverPicks(el),
   onLink: () => { LX.viaCover = true; LX.botLvl = null; }, onStart: () => { LX.viaCover = true; lxHostGo(); }};
-const LC_VERSION = '2.1';   /* 🧱 b3w6b: shown on the cover footer — bump with each round */
+const LC_VERSION = '2.2';   /* 🧱 b3w6b: shown on the cover footer — bump with each round */
 function coverOff(){ if(LcCover) LcCover.hide(); }
 function openCover(){
   if(!window.GF){ showScreen('menu'); return; }
@@ -846,20 +847,21 @@ function closeSheet(){ $('sheet').classList.add('hidden'); }
 function startGame(lvl){
   hideResult(); closeSheet(); clearInterval(timerId); coverOff();   /* 🧱 b3w6b */
   const tg = lvl === 'together', T = THEMES[theme];
-  const L = tg ? Object.assign({name: 'Together', emoji: '👨‍👩‍👧', n: together.size, rounds: together.rounds, bot: 0, hints: 2, check: 'live', together: true}, TOGETHER[together.diff]) : LEVELS[lvl];
+  const L = tg ? Object.assign({name: 'Together', emoji: '👨‍👩‍👧', n: together.size, rounds: together.rounds, bot: 0, hints: 2, check: 'live', together: true}, TOGETHER[together.diff]) : typeof lvl === 'object' ? lvl : LEVELS[lvl];   // 📕 bg-3: an object = 🏆 Full rules (WordBoardFull)
   const N = L.n;
-  G = {asked: new Set(), lvl, L, cfg: makeCfg(L), theme, N, cells: new Array(N * N).fill(null), prem: premLayout(N), bag: [], players: [], cur: 0, round: 1, turn: 0,
+  G = {asked: new Set(), lvl, L, full: !!L.full, cfg: Object.assign(makeCfg(L), {full: !!L.full}), theme, N, cells: new Array(N * N).fill(null), prem: L.prem ? L.prem.slice() : premLayout(N), bag: [], players: [], cur: 0, round: 1, turn: 0,
     pend: [], sel: null, cursor: null, swap: null, passes: 0, hintsLeft: L.hints, hintsUsed: 0, over: false, busy: false, zoom: 1, last: [], ghost: [],
     t0: performance.now(), paused: false, pausedAt: 0, pausedTotal: 0};
   G.bag = makeBag(G.cfg);
   if(tg && LX.pending){ G.lx = LX.pending; LX.pending = null; }   // 📡 lk-3a
-  const names = G.lx ? G.lx.seats.map(x => x.name) : tg ? together.players.slice() : [S.player];
+  const names = G.lx ? G.lx.seats.map(x => x.name) : tg ? together.players.slice() : L.seats ? L.seats.map(x => x.name) : [S.player];
   names.forEach(n => G.players.push({name: n, bot: false, rack: [], score: 0, eqs: 0, best: 0, bingos: 0}));
   if(G.lx) G.lx.seats.forEach((x, k) => { if(x && x.bot != null && G.players[k]){ G.players[k].bot = true; G.players[k].blvl = x.bot; } });   /* 📺 st-2a: the TV's 🤖 robot seat */
-  if(!tg) G.players.push({name: BOT_NAME, bot: true, rack: [], score: 0, eqs: 0, best: 0, bingos: 0});
+  if(L.seats) L.seats.forEach((x, k) => { if(x.bot){ G.players[k].bot = true; G.players[k].blvl = x.blvl; } });   // 📕 bg-3
+  else if(!tg) G.players.push({name: BOT_NAME, bot: true, rack: [], score: 0, eqs: 0, best: 0, bingos: 0});
   G.players.forEach(P => refill(P));
-  /* fair start: the first player can always make a first word (new letters until one fits) */
-  for(let k = 0; k < 12 && !findMoves(G.players[0].rack, 400).length; k++){ G.bag.push(...G.players[0].rack); G.players[0].rack = []; shuffle(G.bag); refill(G.players[0]); }
+  /* fair start: the first player can always make a first word (new letters until one fits) — not in 📕 full rules (the real draw) */
+  for(let k = 0; k < 12 && !L.full && !findMoves(G.players[0].rack, 400).length; k++){ G.bag.push(...G.players[0].rack); G.players[0].rack = []; shuffle(G.bag); refill(G.players[0]); }
   const sp = $('scr-play'); sp.style.setProperty('--t1', T.t[0]); sp.style.setProperty('--t2', T.t[1]);
   ['board', 'cell', 'tile', 'tink', 'p2t', 'p3t', 'p2e', 'p3e'].forEach(k => sp.style.setProperty('--' + k, T[k])); sp.classList.toggle('dark', !!T.dark);
   BAR.level(L.emoji + ' ' + L.name + ' · ' + T.icon, L.hardcore ? 'hc' : tg ? 'tg' : '');
@@ -1149,7 +1151,7 @@ function botTurn(force){ if(window.Cheer) Cheer.hush(false); /* 📣 cs-3b */   
   const P = cur(), bs = P.bot && P.blvl != null && LEVELS[P.blvl] ? LEVELS[P.blvl].bot : G.L.bot;   /* 📺 st-2a: the robot seat's own level */
   const moves = findMoves(P.rack, bs >= 0.9 ? 1400 : 900), m = chooseMove(moves, force ? 0.3 : bs);
   if(!m){
-    if(G.bag.length){ const keep = P.rack.find(x => x.t === '='), ids = P.rack.filter(x => x !== keep).slice(0, 4).map(x => x.id); doSwap(P, ids); G.passes = 0; setMsg(THEMES[G.theme].bot + ' ' + BOT_NAME + ' swapped ' + ids.length + ' tiles', 'bot'); showBanner('🔁 ' + BOT_NAME + ' swapped tiles', 'bot'); }
+    if(G.bag.length >= (G.full ? 7 : 1)){ const keep = P.rack.find(x => x.t === '='), ids = P.rack.filter(x => x !== keep).slice(0, 4).map(x => x.id); doSwap(P, ids); G.passes = 0; setMsg(THEMES[G.theme].bot + ' ' + BOT_NAME + ' swapped ' + ids.length + ' tiles', 'bot'); showBanner('🔁 ' + BOT_NAME + ' swapped tiles', 'bot'); }
     else { G.passes++; setMsg(THEMES[G.theme].bot + ' ' + BOT_NAME + ' passed', 'bot'); }
     setTimeout(endTurn, 1100); return;
   }
@@ -2283,7 +2285,9 @@ const GMOOD = (function(){
 })();
 /* 🎵 MOOD (24u-b) END */
 </script>
+<script src="inc/WordBoardFull.js"></script>
+<script src="inc/WordEnable.js"></script>   <!-- 📕 bg-3: 🏆 crossword full rules (after the game script: it wraps its functions; + the ENABLE list, loaded when it opens) -->
 <script src="inc/WordBoardWorld.js"></script>   <!-- 📖 bg-ui1: 🖨️ the Letter Guild story skin (after the game script: it wraps its functions) -->
 </body>
 </html>
-<!-- (r31+emoji+r32+lc-2+back-1+modes-3+gr-6+p1a+p1a-3+p2+p4c+size-1+lk-3a+cs-3d+lc-fit+lk-5a+lk-5c+lk-5f+dg-2+dg-2b+gb-1+lc-logo+24h+st-2a+24s-b+24u-b+b3w6b+an-1b+lk-6d+24wp+bg-ui1) END OF WordBoard.html -->
+<!-- (r31+emoji+r32+lc-2+back-1+modes-3+gr-6+p1a+p1a-3+p2+p4c+size-1+lk-3a+cs-3d+lc-fit+lk-5a+lk-5c+lk-5f+dg-2+dg-2b+gb-1+lc-logo+24h+st-2a+24s-b+24u-b+b3w6b+an-1b+lk-6d+24wp+bg-ui1+bg-3) END OF WordBoard.html -->
