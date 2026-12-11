@@ -787,14 +787,41 @@ function rivalState(id){ const SD = G.M && PPE.sideOf(G.M, id); if(SD && SD.out)
   return R && PP_ART() && !PPArt.done('rival', R.state, G.t, R.t0) ? R : {state: 'idle', t0: 0}; }
 window.PP_LOG = [];   // every act contact {kind, t} — tests compare it with the game moments (window.PP_MOMENTS)
 window.PP_MOMENTS = [];
+// 🎬 pp-mo49: Motion mo-49's own acts (MotionActs, lazy online: Motion.need('acts')) — 🪵 throw = motion.crankLever (+ the catapult's PROP timeline
+// Motion.propsAt: crank · arm · lever · ball) · 🙈 duck = motion.duck · 🤦 oops = motion.facepalm. Until the pack is in (or no Motion) = the paintpult.* stand-ins.
+// 👣 the thief map throws from a square on the island (no catapult there) → keeps paintpult.throw.
+const PP_MO = {throw: 'motion.crankLever', duck: 'motion.duck', oops: 'motion.facepalm'};
+let PP_MO_ON = false;
+function ppMotionNeed(){ if(PP_MO_ON || typeof Motion === 'undefined' || !Motion.need) return; try { Motion.need('acts', () => { PP_MO_ON = !!(PP_HAS && Motion.ACTS && Motion.propsAt && Acting.act(PP_MO.throw)); }); } catch(e){} }
+ppMotionNeed();
+const ppOnMap = () => !!(G && G.mode === 'thief' && window.PpChase && PpChase._C && (C0 => C0 && C0.av && C0.av.me != null)(PpChase._C()));
+function actKey(kind){ return PP_MO_ON && PP_MO[kind] && !(kind === 'throw' && ppOnMap()) ? PP_MO[kind] : PP_ACTS[kind]; }
+// 🪵 the catapult's beats while YOUR act runs (null = no prop timeline → the old wind-up clock) · both views read it
+function myProps(){ const R = G && G.me.act && G.me.act.run; return R && PP_MO_ON && Motion.propsAt && Acting.T.acts[R.act] && Acting.T.acts[R.act].props ? Motion.propsAt(R, G.t) : null; }
+window.PP_PROPS = () => myProps();
 function actStart(A, kind, atT){
-  if(!PP_HAS || !A || !Acting.act(PP_ACTS[kind])) return false;
-  const run = Acting.play(A.who, PP_ACTS[kind], {t0: G.t, contactAt: atT, from: (A.act && A.act.run.last) || undefined, speed: 1,
+  const key = actKey(kind);
+  if(!PP_HAS || !A || !Acting.act(key)) return false;
+  const run = Acting.play(A.who, key, {t0: G.t, contactAt: atT, from: (A.act && A.act.run.last) || undefined, speed: 1,
     onContact: r => { window.PP_LOG.push({kind, t: r.contactT}); if(window.PP_LOG.length > 300) window.PP_LOG.shift(); }});
   A.act = {kind, run}; run.at(G.t); return true;
 }
+// 🎬 pp-mo49 (Motion §137): a reaction STARTS early so its contact = the land tick and the look-up beats play — 🙈 duck when a rival ball WILL paint
+// your piece · 🤦 facepalm when your ball WILL splash (plain balls on the plain ways; 🎇 powers + 🕹️ chase keep the old contact-now)
+const PP_PRE = {};
+function preOf(kind){ const k = actKey(kind); if(PP_PRE[k] == null){ try { const r = Acting.play(G.me.who, k, {t0: 0}); PP_PRE[k] = (r.contactMs || 0) / 1000; } catch(e){ PP_PRE[k] = 0; } } return PP_PRE[k]; }
+function willHit(b){ const T = PPE.sideOf(G.M, b.tgt); if(!T || !T.board) return null; const B = T.board, n = B.n;
+  if(b.aim){ const L = PPE.aimLand(G.M, b.tgt, b.ax, b.ay); return !!(L && !L.sea && B.who[L.r * n + L.c] >= 0); }
+  return b.r >= 0 && b.c >= 0 && B.who[b.r * n + b.c] >= 0; }
+function preReact(){ if(!PP_MO_ON || G.ch || G.pz) return;
+  G.balls.forEach(b => { if(b.pre !== undefined || b.kind) return; const mine = b.who === 'me', atMe = !mine && b.tgt === 'me'; if(!mine && !atMe){ b.pre = 0; return; }
+    const kind = mine ? 'oops' : 'duck', pre = preOf(kind); if(G.t < b.land - pre) return; if(b.land - G.t < 0.004){ b.pre = 0; return; }
+    const A0 = G.me.act; if(A0 && A0.kind === kind && A0.run.contactT > G.t){ b.pre = 0; return; }   // 💥 Salvo: one reaction already on its way → this ball reacts on landing   // a slow frame jumped past it → the old contact-now
+    const hit = willHit(b); b.pre = 0; if(hit === null || hit === mine) return;
+    if(actStart(G.me, kind, b.land)) b.pre = 1; }); }
 function actNow(A, kind){ if(actStart(A, kind, G.t)) A.act.run.at(Math.max(G.t, A.act.run.contactT || G.t) + 1e-6); }   // a reaction: contact = THIS moment
-function actTick(A){ if(!A || !A.act) return; const f = A.act.run.at(G.t + 1e-7); if(f.done) A.act = null; }
+function actTick(A){ if(A === G.me && A.act){ const PR = myProps(); if(PR && PR.clicks > (A.clk || 0)) UISound.play('tap'); A.clk = PR ? PR.clicks : 0; }   // 🪵 clack-clack: one tick per crank click
+  if(!A || !A.act) return; const f = A.act.run.at(G.t + 1e-7); if(f.done) A.act = null; }
 const moment = (kind, t) => { window.PP_MOMENTS.push({kind, t}); if(window.PP_MOMENTS.length > 300) window.PP_MOMENTS.shift(); };
 
 /* ================= the battle ================= */
@@ -957,7 +984,7 @@ function landBall(b){
   if(b.who === 'me'){
     G.throwsMine++;
     const good = anyHit || (pw && b.kind === 'flare' && pw.found > 0);
-    moment(good ? 'cheer' : 'oops', G.t); actNow(G.me, good ? 'cheer' : 'oops');
+    moment(good ? 'cheer' : 'oops', b.pre && !good ? b.land : G.t); if(b.pre && !good) actTick(G.me); else actNow(G.me, good ? 'cheer' : 'oops');   // 🎬 pp-mo49: a facepalm already on its way keeps going
     rivalAct(b.tgt, painted.length ? 'shell' : anyHit ? 'duck' : 'snap'); parrotAct(good ? 'flap' : 'hide', G.t, painted.length ? '🎨!' : '');
     if(sea) say('🌊 Sploosh — into the sea! ' + (G.lvlHard ? 'Watch the 💨 wind' : 'Pull a little less / more'), 'small');
     else if(pw && b.kind === 'flare') say(pw.found ? '🔦 ' + pw.found + ' hidden square' + (pw.found > 1 ? 's' : '') + ' spotted — they sparkle ✨' : '🔦 All clear around ' + tag, 'good');
@@ -966,9 +993,9 @@ function landBall(b){
     else if(anyHit){ const st = M.me.streak; say(st >= 3 ? '🔥 ' + st + ' splats in a row!' : ['Splat!', 'Got one!', 'Paint hit!'][Math.floor(Math.random() * 3)] + ' ' + tag, 'good'); }
     else if(Math.random() < 0.35) say('Sploosh — water at ' + tag, 'small');
   } else if(b.tgt === 'me'){
-    moment(anyHit ? 'duck' : 'botMiss', G.t);
+    moment(anyHit ? 'duck' : 'botMiss', b.pre && anyHit ? b.land : G.t);   // 🎬 pp-mo49: a reaction started early has its contact ON the land tick
     if(anyHit){ rivalAct(b.who, 'snap'); parrotAct('hide'); }
-    if(anyHit){ actNow(G.me, 'duck'); G.duckT = G.t; painted.forEach(o => { G.flash.push({side: 'me', piece: o.piece.id, t: G.t}); say('Oh no — ' + rivalOf(b.who).name + ' painted your ' + kindOf(o.piece.k).name + '!', 'good'); }); }
+    if(anyHit){ if(b.pre) actTick(G.me); else actNow(G.me, 'duck');   /* the early one reaches its contact NOW (before a quick next throw can replace it) */ G.duckT = G.t; painted.forEach(o => { G.flash.push({side: 'me', piece: o.piece.id, t: G.t}); say('Oh no — ' + rivalOf(b.who).name + ' painted your ' + kindOf(o.piece.k).name + '!', 'good'); }); }
   } else { moment('botOther', G.t); if(painted.length) rivalAct(b.tgt, 'shell'); else if(anyHit) rivalAct(b.tgt, 'duck');
     if(painted.length) say(rivalOf(b.who).icon + ' painted ' + rivalOf(b.tgt).icon + '’s ' + kindOf(painted[0].piece.k).name + '!', 'small'); }
   PPE.takeEvents(M).forEach(e => {
@@ -998,6 +1025,7 @@ function luckyStep(){ const M = G.M; if(G.phase !== 'battle' || M.over || M.turn
 function step(){
   const M = G.M;
   if(G.pending && G.t >= G.pending.launchAt){ const P = G.pending; G.pending = null; launch(P); }
+  preReact();
   G.balls = G.balls.filter(b => { if(G.t >= b.land){ landBall(b); return false; } return true; });
   if(G.phase === 'battle' && !M.over && M.turn !== 'me' && !G.busy && G.t >= G.wait) botTurn();
   if(G.ch) PpChase.step();
@@ -1120,13 +1148,15 @@ function pinchyAt(){   // 🦀 the rival you aim at + his catapult: under the bo
 function drawCatapult(x, feet, h, armT, flip, who){   // a wooden catapult: base + wheels + arm on a pivot (the arm snaps forward on CONTACT)
   const u = h / 100; g.save(); g.translate(x, feet); if(flip) g.scale(-1, 1);
   const P = G.pending && G.pending.who === who ? G.pending : null, since = G.t - (armT === undefined ? -9 : armT);
-  const back = P ? ppClamp(1 - (P.launchAt - G.t) / (who === 'me' ? WIND_UP : 0.55), 0, 1) : 0;
-  const ang = back > 0 ? -0.35 - back * 0.65 : since < 0.12 ? -1 + since / 0.12 * 1.9 : since < 0.5 ? 0.9 - (since - 0.12) / 0.38 * 1.25 : -0.35;
+  const back = P ? ppClamp(1 - (P.launchAt - G.t) / (who === 'me' ? WIND_UP : 0.55), 0, 1) : 0, PR = who === 'me' ? myProps() : null;   // 🎬 pp-mo49: your catapult follows motion.crankLever's prop beats
+  const ang = PR ? (PR.arm >= 0 ? -0.35 - PR.arm * 0.65 : -0.35 - PR.arm * 1.25) : back > 0 ? -0.35 - back * 0.65 : since < 0.12 ? -1 + since / 0.12 * 1.9 : since < 0.5 ? 0.9 - (since - 0.12) / 0.38 * 1.25 : -0.35;
+  if(PR){ g.save(); g.translate(-22 * u, -28 * u); g.rotate(PR.crank * 4); g.strokeStyle = '#5B3A20'; g.lineWidth = 3 * u; g.beginPath(); g.arc(0, 0, 8 * u, 0, 7); g.moveTo(-8 * u, 0); g.lineTo(8 * u, 0); g.moveTo(0, -8 * u); g.lineTo(0, 8 * u); g.stroke(); g.restore();   // 🎡 the crank (2 clicks)
+    g.save(); g.translate(30 * u, -20 * u); g.rotate(0.5 + PR.lever * 0.9); g.fillStyle = '#7A5230'; g.fillRect(-2 * u, -26 * u, 4 * u, 26 * u); g.fillStyle = '#E0483E'; g.beginPath(); g.arc(0, -27 * u, 4.5 * u, 0, 7); g.fill(); g.restore(); }   // 🔴 the lever (pulled DOWN = launch)
   g.fillStyle = '#9A6A3C'; g.fillRect(-36 * u, -22 * u, 72 * u, 12 * u); g.fillStyle = '#7A5230'; g.fillRect(-6 * u, -50 * u, 12 * u, 32 * u);
   g.fillStyle = '#5B3A20'; [[-24, -8], [24, -8]].forEach(([wx, wy]) => { g.beginPath(); g.arc(wx * u, wy * u, 9 * u, 0, 7); g.fill(); g.fillStyle = '#C9A27A'; g.beginPath(); g.arc(wx * u, wy * u, 3 * u, 0, 7); g.fill(); g.fillStyle = '#5B3A20'; });
   g.save(); g.translate(0, -46 * u); g.rotate(ang); g.fillStyle = '#B07A4A'; g.fillRect(-4 * u, -50 * u, 8 * u, 56 * u);
   g.fillStyle = '#8A5A30'; g.beginPath(); g.arc(0, -52 * u, 10 * u, 0, Math.PI); g.fill();
-  if(P){ g.fillStyle = P.kind ? 'hsl(' + Math.round(G.t * 400 % 360) + ',90%,60%)' : who === 'me' ? G.me.paint : rivalOf(who).paint; g.beginPath(); g.arc(0, -55 * u, 7 * u, 0, 7); g.fill(); }
+  if(P && (!PR || PR.ball === 1)){ g.fillStyle = P.kind ? 'hsl(' + Math.round(G.t * 400 % 360) + ',90%,60%)' : who === 'me' ? G.me.paint : rivalOf(who).paint; g.beginPath(); g.arc(0, -55 * u, 7 * u, 0, 7); g.fill(); }
   g.restore(); g.restore();
 }
 function drawBall(b){
@@ -1639,4 +1669,4 @@ boot();
 <script src="inc/Paintpult_chase.js"></script>   <!-- 📖 pp-r3b: the part loader + the Puzzle Book (Paintpult_book) — online it loads when 📖 is picked; offline + tests inline -->
 </body>
 </html>
-<!-- (paintpult-r0+pp-r1+pp-r3a+pp-r2a+pp-r2b+pp-r3b+pp-k2+pp-r4b) END OF Paintpult.html -->
+<!-- (paintpult-r0+pp-r1+pp-r3a+pp-r2a+pp-r2b+pp-r3b+pp-k2+pp-r4b+pp-mo49) END OF Paintpult.html -->
