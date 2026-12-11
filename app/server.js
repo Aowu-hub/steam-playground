@@ -7693,7 +7693,7 @@ function sciRun(name, ref, test, level, guess, rig) {
 
 ;
 /* ===== TyponsterCode.gs ===== */
-// TyponsterCode.gs — 👾 Typonster server side (ty-r3c 📝 Family Texts). Own file (pitch §7 📏 born split). Same global scope as Code.gs
+// TyponsterCode.gs — 👾 Typonster server side (ty-r3c 📝 Family Texts · ty-r4f 🌟 Daily Postcard, tab Typing Daily). Own file (pitch §7 📏 born split). Same global scope as Code.gs
 // (uses ss_, checkPlayer_, verifyAdminPin, cleanText_, Utilities, LockService).
 //  · A family member types a sample text (🇬🇧 / 🇹🇭, ≤ 600 letters, a title + who wrote it) → one row in the tab "Typing Texts".
 //    It is on every player's Letter Line at once, as a 📝 station (any open level, the whole text = one letter).
@@ -7820,6 +7820,96 @@ function setTyponsterText(pin, id, how) {
     if (how === 'delete') t.deleted = true; else t.hidden = how === 'hide';
     tyWrite_(t);
     return { ok: true, id: t.id, how: how };
+  } finally { lock.releaseLock(); }
+}
+
+// 🌟 ty-r4f DAILY POSTCARD (plan ty-r4p2 §5) — one message a day for the whole family (seed = date + line, size 📨 Letter, each player picks a level).
+//  · The FIRST finished try of the day on a line is the stamp (later tries = practice, never saved here). Tab "Typing Daily": one row per date · line · player.
+//  · getTyponsterDaily → today's stamps on that line + every player's 🔥 streak (days in a row with a stamp on any line, ending today or yesterday).
+const TYD_TAB = 'Typing Daily';
+const TYD_HEADERS = [
+  ['Date', 'date', 'yyyy-MM-dd (Script time zone) — the day of the postcard'],
+  ['Line', 'line', 'en = 🇬🇧 English · th = 🇹🇭 Thai'],
+  ['Player', 'name', 'Profiles name'],
+  ['Level', 'lvl', '0 🌱 … 5 💀'],
+  ['Keys a min', 'k', 'kpm of the stamp'],
+  ['Accuracy', 'a', '% right keys'],
+  ['Stars', 's', '0–3'],
+  ['Score', 'score', 'score of the stamp (× level)'],
+  ['Seconds', 'sec', 'time of the run'],
+  ['Stamped', 'at', 'yyyy-MM-dd HH:mm the first try ended'],
+];
+const TYD_WIDTH = TYD_HEADERS.length;
+function tydSheet_() {
+  let sh = ss_().getSheetByName(TYD_TAB);
+  if (!sh) {
+    sh = ss_().insertSheet(TYD_TAB);
+    sh.getRange(1, 1, 1, TYD_WIDTH).setValues([TYD_HEADERS.map(h => h[0] + '\n' + h[1])]);
+    styleTypingDailySheet();
+  }
+  return sh;
+}
+// Look of the Typing Daily tab (sheet standard). Safe to re-run from the editor.
+function styleTypingDailySheet() {
+  const sh = ss_().getSheetByName(TYD_TAB);
+  if (!sh) return;
+  try {
+    const head = sh.getRange(1, 1, 1, TYD_WIDTH);
+    head.setValues([TYD_HEADERS.map(h => '🔒 ' + h[0] + '\n' + h[1])])
+      .setBackground('#C98F1E').setFontColor('#FFFFFF').setFontWeight('bold')
+      .setHorizontalAlignment('center').setVerticalAlignment('middle').setWrap(true);
+    head.setNotes([TYD_HEADERS.map(h => h[2])]);
+    sh.setRowHeight(1, 46); sh.setFrozenRows(1); sh.setFrozenColumns(3);
+    sh.getRange(2, 1, sh.getMaxRows() - 1, TYD_WIDTH).setNumberFormat('@').setFontSize(10).setVerticalAlignment('middle').setWrap(false);
+    [100, 50, 120, 50, 80, 80, 50, 70, 70, 130].forEach((w, i) => sh.setColumnWidth(i + 1, w));
+    sh.getBandings().forEach(b => b.remove());
+    sh.getRange(1, 1, sh.getMaxRows(), TYD_WIDTH).applyRowBanding().setHeaderRowColor('#C98F1E').setFirstRowColor('#FFFFFF').setSecondRowColor('#FFF6E0');
+    sh.getProtections(SpreadsheetApp.ProtectionType.SHEET)
+      .filter(p => String(p.getDescription()).indexOf('🔒 STEAM Playground') === 0).forEach(p => p.remove());
+    sh.protect().setDescription('🔒 STEAM Playground — Typing Daily (app managed)').setWarningOnly(true);
+  } catch (e) {
+    Logger.log('styleTypingDailySheet: ' + e.message);
+  }
+}
+function tydDay_(d) { return Utilities.formatDate(d || new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'); }
+function tydRows_() {
+  const sh = ss_().getSheetByName(TYD_TAB);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, TYD_WIDTH).getValues().map(r => ({ date: String(r[0]).trim().slice(0, 10), line: String(r[1]) === 'th' ? 'th' : 'en', name: String(r[2]),
+    lvl: Number(r[3]) || 0, k: Number(r[4]) || 0, a: Number(r[5]) || 0, s: Number(r[6]) || 0, score: Number(r[7]) || 0, sec: Number(r[8]) || 0, at: String(r[9]) })).filter(x => x.date && x.name);
+}
+// 🔥 days in a row with a stamp (any line), ending today or yesterday (today not played yet keeps yesterday's streak alive)
+function tydStreaks_(rows, today) {
+  const days = {}, out = {}, prev = s => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+  rows.forEach(x => { (days[x.name] = days[x.name] || {})[x.date] = 1; });
+  Object.keys(days).forEach(n => { let d = days[n][today] ? today : prev(today), c = 0; while (days[n][d]) { c++; d = prev(d); } if (c) out[n] = c; });
+  return out;
+}
+function tydBoard_(rows, name, line, date) {
+  const today = rows.filter(x => x.date === date && x.line === line).map(x => ({ name: x.name, lvl: x.lvl, k: x.k, a: x.a, s: x.s, score: x.score, sec: x.sec }))
+    .sort((p, q) => q.score - p.score);
+  return { ok: true, date: date, line: line, today: today, streak: tydStreaks_(rows, tydDay_()), mine: today.find(x => x.name === name) || null };
+}
+// 🌟 the board for the page (today, or the date the page is showing)
+function getTyponsterDaily(name, line) {
+  line = line === 'th' ? 'th' : 'en';
+  return tydBoard_(tydRows_(), name, line, tydDay_());
+}
+// 🏁 the first finished try of the day = the stamp. r = {date, line, lvl, kpm, acc, stars, score, sec}. A second try changes nothing (first: false).
+function saveTyponsterDaily(name, r) {
+  checkPlayer_(name); r = r || {};
+  const line = r.line === 'th' ? 'th' : 'en', today = tydDay_(), yest = tydDay_(new Date(Date.now() - 864e5)), date = r.date === yest ? yest : today;   // a postcard started before midnight still counts for its day
+  const n = (v, lo, hi) => Math.max(lo, Math.min(hi, Number(v) || 0));
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const rows = tydRows_(), was = rows.find(x => x.date === date && x.line === line && x.name === name);
+    if (!was) {
+      const row = [date, line, name, String(Math.floor(n(r.lvl, 0, 5))), String(Math.round(n(r.kpm, 0, 2000))), String(Math.round(n(r.acc, 0, 100) * 10) / 10), String(Math.floor(n(r.stars, 0, 3))),
+        String(Math.round(n(r.score, 0, 1e7))), String(Math.round(n(r.sec, 0, 36000) * 10) / 10), Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm')];
+      const sh = tydSheet_(), at = sh.getLastRow() + 1; sh.getRange(at, 1, 1, TYD_WIDTH).setNumberFormat('@').setValues([row]);
+      rows.push({ date: date, line: line, name: name, lvl: +row[3], k: +row[4], a: +row[5], s: +row[6], score: +row[7], sec: +row[8], at: row[9] });
+    }
+    return Object.assign(tydBoard_(rows, name, line, date), { first: !was });
   } finally { lock.releaseLock(); }
 }
 
@@ -8321,6 +8411,9 @@ return {"include": typeof include === 'function' ? include : undefined,
 "saveTyponsterText": typeof saveTyponsterText === 'function' ? saveTyponsterText : undefined,
 "saveTyponsterTextBest": typeof saveTyponsterTextBest === 'function' ? saveTyponsterTextBest : undefined,
 "setTyponsterText": typeof setTyponsterText === 'function' ? setTyponsterText : undefined,
+"styleTypingDailySheet": typeof styleTypingDailySheet === 'function' ? styleTypingDailySheet : undefined,
+"getTyponsterDaily": typeof getTyponsterDaily === 'function' ? getTyponsterDaily : undefined,
+"saveTyponsterDaily": typeof saveTyponsterDaily === 'function' ? saveTyponsterDaily : undefined,
 "eventDayFor": typeof eventDayFor === 'function' ? eventDayFor : undefined,
 "steamWeekFor": typeof steamWeekFor === 'function' ? steamWeekFor : undefined,
 "eventNextDays": typeof eventNextDays === 'function' ? eventNextDays : undefined,
