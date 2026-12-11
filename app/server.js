@@ -3135,6 +3135,7 @@ function feedbackRows_() {
 }
 function cleanText_(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max); }
 // fb = {player, kind, mood, text, page, game, level, device}
+let FB_LAST_ = 0;   // (sendFeedback: last id time)
 function sendFeedback(fb) {
   fb = fb || {};
   const kind = FEEDBACK_KINDS[fb.kind] ? fb.kind : '';
@@ -3150,7 +3151,8 @@ function sendFeedback(fb) {
     const sh = feedbackSheet_(), day = today_();
     if (player && feedbackRows_().filter(r => r.player === player && r.when.indexOf(day) === 0).length >= FEEDBACK_PER_DAY) throw new Error('That\'s a lot of messages today — thank you! Send more tomorrow 💖');
     const now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
-    row = ['FB' + Date.now() + Math.floor(Math.random() * 100), now, player, kind, moodOk ? String(mood) : '', text,
+    let t = Date.now(); if (t <= FB_LAST_) t = FB_LAST_ + 1; FB_LAST_ = t;   // sort-b3t: ids never repeat (2 notes in the same ms got the same id 1 time in ~5 on fast CI → 'marks' tests failed)
+    row = ['FB' + t + Math.floor(Math.random() * 100), now, player, kind, moodOk ? String(mood) : '', text,
       cleanText_(fb.page, 40), cleanText_(fb.game, 40), cleanText_(fb.level, 40), cleanText_(fb.device, 120), 'new', '', now, ''];
     sh.getRange(sh.getLastRow() + 1, 1, 1, FEEDBACK_WIDTH).setNumberFormat('@').setValues([row]);
   } finally { lock.releaseLock(); }
