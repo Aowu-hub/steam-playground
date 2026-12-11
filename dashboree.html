@@ -175,6 +175,7 @@
   #db-daily .isl{text-align:center;font-size:1.25rem;letter-spacing:2px;} #db-daily .rt{text-align:center;} #db-daily .best{text-align:center;color:#7A5A2A;font-size:.85rem;}
   #db-daily .cont{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:-2px -4px 10px;padding:8px 10px;border-radius:12px;background:#E3F7FF;border:2.5px solid #39C6E8;} #db-daily .cont b{color:#1D6F86;} #db-daily .cont span{flex:1 1 60%;font-size:.85rem;}
   #db-daily .cont button{display:inline-block;margin:0;background:#39C6E8;box-shadow:0 3px 0 #1D8FB0;} #db-daily .cont button.x{background:#fff;color:#8A7A5A;box-shadow:none;border:2px solid #D7B77A;min-width:44px;padding:0;}
+  @media (max-height:760px){ #db-daily .sts{display:none;} #db-daily h3{font-size:.95rem;} #db-daily .best{font-size:.78rem;} }
   #db-daily button{display:block;margin:6px auto 0;min-height:44px;padding:4px 16px;border-radius:14px;border:0;background:#FF8A3D;color:#fff;font:800 .95rem SPThai,Fredoka,sans-serif;box-shadow:0 3px 0 #C8602A;cursor:pointer;}
   #db-hop{position:absolute;left:calc(8px + env(safe-area-inset-left));top:54px;z-index:5;padding:6px 10px 7px;border-radius:14px;border:2.5px solid;box-shadow:0 4px 10px rgba(0,0,0,.15);pointer-events:none;max-width:calc(100vw - 16px);}
   #db-hop .t{font:800 .72rem SPThai,Fredoka,sans-serif;opacity:.8;margin-bottom:2px;} #db-hop .ch{display:flex;align-items:center;gap:2px;}
@@ -499,7 +500,9 @@ const pickKey = k => 'sp_' + GAME_ID + '_' + k + ':' + (S.player || '');
 const ls = {get: k => { try{ return localStorage.getItem(pickKey(k)); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(pickKey(k), String(v)); }catch(e){} }};
 const gfPick = (el, on) => { if(window.GF && GF.pick) GF.pick(el, on); };
 const PICK = {mode: 'classic', size: 's5', lvl: 0, st: 'tiles', tags: true, n: 4, route: 'surprise', pat: 'ABC', mine: null, fin: null};   /* 📜 db-r1d1: route · pattern · my stations · 👑 finale (null = on from 7 stops) */
-const LOOK_R1D = /[?&]look=r1d\b/.test(location.search);   /* 🧪 db-r1d1 look test: ⏩ Continue card + 🌟 poster preview (wired in db-r1d2) */
+const LOOK_R1D = /[?&]look=r1d\b/.test(location.search);   /* 🧪 db-r1d1 look test flag (db-r1d2: the ⏩ card + 🌟 poster are real now; ?look=r1d adds a sample saved party when none waits) */
+let RUNX = null;   /* ⏩ / 🌟 db-r1d2: the next newRun() starts a saved party ({save}) or Today's Party ({daily}) */
+const KEEP_DAYS = 7;
 const finOn = () => PICK.fin == null ? (sizeOf().n || 0) >= 7 : !!PICK.fin;
 function myAvatar(name){ const a = S.avatars[name || S.player]; return a ? fixAv(a) : defaultAvatar(name || S.player || GAME_ID); }
 function showScreen(name){
@@ -580,7 +583,8 @@ function markPicks(){
   invite();
   $('btn-start').textContent = (UI1 ? '📯 Blow the whistle! · 👥 ' : '▶ Start · 👥 ') + PICK.n + ' · ' + M.icon + ' ' + (PICK.mode === 'pick' ? DBE.STATIONS[PICK.st].icon + ' ' + DBE.STATIONS[PICK.st].name : M.name + ' · ' + sizeOf().name) + ' · ' + L.emoji + ' ' + L.name;
 }
-function startSetup(){ if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; } startGame(PICK.lvl); }
+function startSetup(){ if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; }
+  if(PICK.mode !== 'pick' && readParty() && !startSetup.sure){ startSetup.sure = true; UISound.play('error'); UI.toast('⏩ A saved party is waiting (top of the page) — tap 📯 again to start a new one instead'); return; } startSetup.sure = false; startGame(PICK.lvl); }
 
 /* ================= 🧊 3D BOOT — three.js (importmap) → ThreeKit → the shared world ================= */
 const D3 = {state: 'idle', boot: null, K: null, T: null, CH: null, P: null, H: null, cam: null, aspect: 1, cp: null, cl: null};
@@ -621,24 +625,26 @@ function camTo(c, base, dt, snap){ const T = D3.T, k = snap ? 1 : 1 - Math.exp(-
 /* ================= 🎉 THE RUN (G) ================= */
 const ARRIVE = [-12.6, 0], EXIT = [12.6, 0], PODIUM = [1, -11.2];
 function lerp2(a, b, t){ return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
-function startGame(lvl){
+function startGame(lvl, sts){
   if(Cover) Cover.hide(); hideResult(); closeLab(true);
   showScreen('play'); BAR.level(LEVELS[lvl].emoji + ' ' + LEVELS[lvl].name, LEVELS[lvl].hardcore ? 'hc' : ''); BAR.score(0); BAR.fit(); if(!D3.K) try { UI.loading(GAME_ID); } catch(e){}   /* the play screen at once (no setup page under the 3D loader) */
-  boot3d().then(ok => ok ? needStations(window.DB_STATIONS || (PICK.mode === 'pick' ? [PICK.st] : DBE.R0A)) : false).then(ok => { try { UI.loaded(); } catch(e){} if(!ok){ failCard(); return; } newRun(lvl); });
+  boot3d().then(ok => ok ? needStations(sts || window.DB_STATIONS || (PICK.mode === 'pick' ? [PICK.st] : DBE.R0A)) : false).then(ok => { try { UI.loaded(); } catch(e){} if(!ok){ failCard(); return; } newRun(lvl); });
 }
 /* 📡 no 3D (no WebGL / the engine did not load): a friendly card on the play screen — 🔁 Try again · ◀ Back (Dashboree is 3D-only) */
 function failCard(){ const el = $('db-fail'); el.classList.remove('hidden'); el.querySelector('p').textContent = webglOk() ? 'The 3D party comes from the internet — check the Wi-Fi and try again.' : 'This browser has 3D pictures (WebGL) turned off — try another browser or device.';
   $('df-try').onclick = () => location.reload(); $('df-back').onclick = () => { el.classList.add('hidden'); showScreen('menu'); }; }
-function newRun(lvl){ endRun(); const K = D3.K, T = D3.T, P = D3.P, H = D3.H;
-  const seed = window.DB_SEED || ((Date.now() >>> 0) ^ 0x5eed), stations = window.DB_STATIONS || (PICK.mode === 'pick' ? [PICK.st] : DBE.R0A), me = 0, M = sizeOf();
-  const nR = Math.max(DBE.NMIN, Math.min(DBE.NMAX, window.DB_N || PICK.n || 4)), mode = window.DB_MODE || (PICK.mode === 'tease' ? 'tease' : 'classic');   /* 👥 db-r0b4: 4–8 runners · 🎈 Tease Party */
-  const runners = [{name: S.player || 'You', bot: false}].concat(BOTS.slice(0, nR - 1).map(b => ({name: b.name, bot: true, helm: b.helm})));
+function newRun(lvl){ endRun(); const K = D3.K, T = D3.T, P = D3.P, H = D3.H, X = RUNX; RUNX = null;   /* ⏩ / 🌟 db-r1d2 */
+  const DY = X && X.daily, SV = X && X.save, pick = PICK.mode === 'pick' && !DY && !SV;
+  const seed = DY ? DY.seed : window.DB_SEED || ((Date.now() >>> 0) ^ 0x5eed), stations = DY ? DBE.R0A : window.DB_STATIONS || (pick ? [PICK.st] : DBE.R0A), me = 0, M = DY ? {n: DY.n, mult: DY.mult} : sizeOf();
+  const nR = DY ? DY.guests : Math.max(DBE.NMIN, Math.min(DBE.NMAX, window.DB_N || PICK.n || 4)), mode = DY ? 'classic' : window.DB_MODE || (PICK.mode === 'tease' ? 'tease' : 'classic');   /* 👥 db-r0b4: 4–8 runners · 🎈 Tease Party */
+  const runners = SV ? SV.run.runners.map((r, i) => Object.assign({}, r, i === 0 ? {name: S.player || r.name} : {})) : [{name: S.player || 'You', bot: false}].concat(BOTS.slice(0, nR - 1).map(b => ({name: b.name, bot: true, helm: b.helm})));
   /* 🏝️ db-r0b1: a new island chain every run (never the last one) · 🎯 Pick = one island that fits the station · tests pin it with window.DB_CHAIN */
   const fitsIsl = Object.keys(DBE.ISLANDS).filter(k => (DBE.ISLANDS[k].fits || []).includes(PICK.st)), pickIsl = fitsIsl[Math.floor(Math.random() * fitsIsl.length)] || 'beach';
-  const run = DBE.newRun({seed, lvl, runners, stations, n: PICK.mode === 'pick' ? 1 : M.n, mult: PICK.mode === 'pick' ? 1 : M.mult, last: ls.get('chain') || '',
-    chain: window.DB_CHAIN ? window.DB_CHAIN.slice() : PICK.mode === 'pick' ? [pickIsl] : null, rope: !!window.DB_ROPE, mode,
-    route: PICK.mode === 'pick' ? 'surprise' : window.DB_ROUTE || PICK.route, pattern: window.DB_PAT || PICK.pat, mine: PICK.mine, finale: PICK.mode !== 'pick' && (window.DB_FIN != null ? !!window.DB_FIN : finOn())});   /* 📜 db-r1d1 */
-  if(PICK.mode !== 'pick') ls.set('chain', run.plan.chain.join('>'));
+  const run = SV ? DBE.load(SV.run) : DY ? DBE.newRun({seed, lvl, runners, stations, n: DY.n, mult: DY.mult, last: '', mode, route: DY.route, pattern: DY.pattern, finale: true, daily: DY.key})
+    : DBE.newRun({seed, lvl, runners, stations, n: pick ? 1 : M.n, mult: pick ? 1 : M.mult, last: ls.get('chain') || '',
+    chain: window.DB_CHAIN ? window.DB_CHAIN.slice() : pick ? [pickIsl] : null, rope: !!window.DB_ROPE, mode,
+    route: pick ? 'surprise' : window.DB_ROUTE || PICK.route, pattern: window.DB_PAT || PICK.pat, mine: PICK.mine, finale: !pick && (window.DB_FIN != null ? !!window.DB_FIN : finOn())});   /* 📜 db-r1d1 */
+  if(!pick && !SV && !DY) ls.set('chain', run.plan.chain.join('>'));
   const W = H.build(run.plan.chain, window.DB_LINKS || run.plan.links);
   /* every station of this run is built now (shaders + buffers warm before the first hop) */
   const views = run.plan.order.map((o, k) => { const cfg = Object.assign(DBE.stationCfg(Object.assign({}, run, {k})), window.DB_KIND && window.DB_KIND[o.st] ? {kind: window.DB_KIND[o.st]} : {}), S0 = DBE.setup(cfg), V = DBV[o.st].build({K, P, H}, S0, o.isl); V.S0 = S0; V.root.visible = k === 0; return V; });
@@ -652,7 +658,7 @@ function newRun(lvl){ endRun(); const K = D3.K, T = D3.T, P = D3.P, H = D3.H;
   const tags = P.tags(document.body); R.forEach((rr, i) => tags.add(i === me ? '⭐ ' + (S.player || 'You') : '🤖 ' + rr.name, i === me ? 'me' : ''));
   if(!PICK.tags) R.forEach((rr, i) => { if(i !== me) tags.el.children[i].classList.add('off'); });
   G = {run, lvl, L: LEVELS[lvl], W, views, isl, R, blobs, rings, host, podium, tags, toss, me, k: 0, act: Array(R.length).fill(0), sk: 0, ph: 'intro', t: 0, pt: 0, S: null, V: null, path: null, vote: null, keys: {}, IN: {sx: 0, sy: 0, m: 0}, aimX: 0, skip: false,
-    helm: runners.map((r, i) => i === me ? '#FF5DA2' : (r.helm || '#39C6E8')), myPl: [], t0: performance.now(), pz: {}, paused: false, mood: null, done: false, ended: false, day: 0};
+    helm: runners.map((r, i) => i === me ? '#FF5DA2' : (r.helm || '#39C6E8')), myPl: SV ? (SV.myPl || []).slice() : [], pick, t0: performance.now(), pz: {}, paused: false, mood: null, done: false, ended: false, day: 0};
   /* runners wait at the arrival arch of island 0 */
   R.forEach((rr, i) => { const p = H.local(0, ARRIVE[0] - 0.4 - (i % 2) * 1.2, 0.33, spr(i) * 1.0); rr.set(p.x, p.y, p.z, Math.PI / 2); });
   /* 🔥 warm: every shader of every station + trap prop + item now, not on the first trap */
@@ -663,7 +669,12 @@ function newRun(lvl){ endRun(); const K = D3.K, T = D3.T, P = D3.P, H = D3.H;
   softLook();
   document.body.classList.add('db3d'); showScreen('play'); BAR.level(G.L.emoji + ' ' + G.L.name, G.L.hardcore ? 'hc' : ''); BAR.score(0); BAR.fit();
   G.mood = startMood(); islMusic(run.plan.chain[0]); H.near = 0; setDay(0); hud(); board();
-  setPhase('intro'); LOOPFN = runFrame; }
+  if(SV && run.k > 0) resumeAt(run.k); else setPhase('intro'); LOOPFN = runFrame; }
+/* ⏩ db-r1d2: back on the island of the next station — runners at its arrival arch, the day where it was, then the usual hop to the rings */
+function resumeAt(k){ const H = D3.H; G.k = G.sk = k; G.views.forEach((V, j) => { V.root.visible = j === k; }); const ik = G.isl[k];
+  G.R.forEach((rr, i) => { const p = H.local(ik, ARRIVE[0] - 0.4 - (i % 2) * 1.2, 0.33, spr(i) * 1.0); rr.set(p.x, p.y, p.z, Math.PI / 2); });
+  H.near = ik; setDay(dayAt(k)); islMusic(G.run.plan.chain[ik]); BAR.score(G.run.pts[G.me]); hud(); board();
+  banner('⏩ Welcome back! The lanterns waited for you — stop ' + (k + 1) + ' of ' + G.run.plan.order.length); setPhase('hop'); }
 function endRun(){ if(!G) return; stopMood(); LOOPFN = null; try { G.views.forEach(V => DBV[V.S0.key].dispose(V)); G.R.forEach(r => r.dispose()); G.toss.remove(); if(G.blobs.remove) G.blobs.remove(); D3.K.scene.remove(G.blobs.mesh); D3.K.scene.remove(G.rings.mesh); G.rings.mesh.geometry.dispose(); G.rings.mesh.material.dispose(); D3.K.scene.remove(G.host); G.host.traverse(o => { if(o.isMesh && o.geometry) o.geometry.dispose(); });   /* 🧹 db-r0b4: rings + 🐧 host are made per run */ D3.K.scene.remove(G.podium); G.tags.clear(); G.tags.el.remove(); D3.H.dispose(); } catch(e){ console.warn(e); }
   G = null; delete document.body.dataset.isl; $('db-hop').classList.add('hidden'); if(typeof dashHush === 'function') dashHush(); $('db-vote').classList.add('hidden'); $('db-goal').classList.add('hidden'); $('db-cover').classList.remove('on'); document.body.classList.remove('db-ctl'); }
 function cur(){ return G.run.plan.order[G.k]; }
@@ -1112,7 +1123,7 @@ function teaseEvent(e){ const K = D3.K, now = performance.now() / 1000, T = DBE.
   const r = G.R[e.i]; G.W.fx.burst(r.x, r.y + 1.2, r.z, TEASE_FX[e.kind], e.kind === 'confetti' ? 26 : 14, {up: e.kind === 'balloon' ? 2.2 : 3.2, spread: 1.6, life: 0.8, size: e.kind === 'pillow' ? 0.13 : 0.09, puff: e.kind === 'pillow'});
   G.tags.float(e.i, T.ICON[e.kind], 1.4, now); try { K.tone(e.kind === 'balloon' ? 240 : e.kind === 'pillow' ? 180 : 900, 0.12, {type: e.kind === 'confetti' ? 'square' : 'sine'}); } catch(x){}
   if(e.i === G.me) banner(T.ICON[e.kind] + ' ' + T.NAME[e.kind] + ' from 👻 ' + (e.by === G.me ? 'you' : G.R[e.by].name) + '! Wobble wobble…'); }
-function finishStation(){ const o = cur(), res = DBE.ST[o.st].result(G.S), at = DBE.addResult(G.run, res); G.myPl.push(at[G.me] == null ? 99 : at[G.me]); G.lastAt = at; G.lastRes = res; G.k = G.run.k; setPhase('vote'); }
+function finishStation(){ const o = cur(), res = DBE.ST[o.st].result(G.S), at = DBE.addResult(G.run, res); G.myPl.push(at[G.me] == null ? 99 : at[G.me]); G.lastAt = at; G.lastRes = res; G.k = G.run.k; saveParty(); setPhase('vote'); }   /* ⏩ db-r1d2: saved after every stamp */
 function openVote(){ const st = DBE.STATIONS[G.run.plan.order[G.k - 1].st], at = G.lastAt, res = G.lastRes;
   G.vote = {t: 0, left: 10, votes: G.R.map((r, i) => r.bot ? 0.6 + Math.random() * 1.8 : -1), mine: false};
   $('dv-h').textContent = st.icon + ' ' + st.name + (res.win === 0 ? ' — 🩷 Team Pink wins!' : res.win === 1 ? ' — 🩵 Team Blue wins!' : ' — results');
@@ -1202,13 +1213,29 @@ function renderRoute(){ const box = $('route-list'), more = $('route-more'), fol
   box.querySelectorAll('.route').forEach(b => gfPick(b, b.dataset.k === PICK.route)); }
 /* 🌟 Today's Party (look test): Dash's notice-board poster — same islands for the whole family, changes at 00:00 Bangkok */
 function dailyLine(){ const d = DBE.daily(), R = DBE.ROUTES[d.route]; return R.icon + ' ' + R.name + (d.pattern ? ' ' + d.pattern : '') + ' · ' + d.n + ' stops 👑'; }
-function dailyPoster(){ const el = $('db-daily'); if(!el) return; if(!LOOK_R1D || PICK.mode === 'pick'){ el.classList.add('hidden'); return; }
-  const d = DBE.daily(), P2 = DBE.plan(d.seed, {route: d.route, pattern: d.pattern, n: d.n}), R = DBE.ROUTES[d.route];
-  el.innerHTML = '<h3>🌟 Today\'s Party · ' + d.key + '</h3><div class="isl">' + P2.chain.map(k => DBE.ISLANDS[k].icon).join(' ➜ ') + '</div><div class="rt">' + R.icon + ' ' + R.name + (d.pattern ? ' ' + patDots(d.pattern, 2) : '') + ' · ' + d.n + ' stops · 👑 finale</div>'
-    + '<div class="isl" style="font-size:1rem">' + P2.order.map(q => DBE.STATIONS[q.st].icon).join(' ') + '</div><div class="best">🏆 Best today: be the first! · same party for the whole family</div><button data-sound="pop" id="db-day-go">🌟 Play today\'s party</button>';
-  el.insertAdjacentHTML('afterbegin', '<div class="cont"><b>⏩ Continue your party</b><span>🍭 Candy Cove · stop 4 / 7 · you\'re 🥈 · 🔁 ABC</span><button data-sound="pop" id="db-cont-go">⏩ Continue</button><button class="x" data-sound="tap" aria-label="Throw it away">✖</button></div>');
-  $('db-cont-go').onclick = () => UI.toast('⏩ Continue gets wired in db-r1d2 (look test)');
-  el.classList.remove('hidden'); $('db-day-go').onclick = () => UI.toast('🌟 Today\'s Party + the family board arrive in db-r1d2 (look test)'); }
+function dailyPoster(){ const el = $('db-daily'); if(!el) return; if(PICK.mode === 'pick'){ el.classList.add('hidden'); return; }
+  const d = DBE.daily(), P2 = DBE.plan(d.seed, {route: d.route, pattern: d.pattern, n: d.n}), R = DBE.ROUTES[d.route], fam = ((S.dashDaily && S.dashDaily.today === d.key && S.dashDaily.fam) || []).slice(0, 3);
+  const best = fam.length ? '🏆 Best today: ' + fam.map((f, k) => ['🥇', '🥈', '🥉'][k] + ' ' + UI.esc(f.name) + ' ' + f.score + ' ' + ((LEVELS[f.lvl] || {}).emoji || '')).join(' · ') : '🏆 Best today: be the first! · the same party for the whole family';
+  let h = '';
+  const sv = readParty(); if(sv || LOOK_R1D){ const r = sv ? sv.run : null, k = r ? r.k : 3, n = r ? r.plan.order.length : 7, isl = r ? DBE.ISLANDS[r.plan.chain[r.plan.order[k].isl]] : DBE.ISLANDS.candy;
+    const pl = r ? DBE.standings(r).find(q => q.i === 0) : {place: 1}, rt = r ? DBE.ROUTES[r.route || 'surprise'] : DBE.ROUTES.pattern;
+    h += '<div class="cont"><b>⏩ Continue your party</b><span>' + isl.icon + ' ' + UI.esc(isl.name) + ' · stop ' + (k + 1) + ' / ' + n + ' · you\'re ' + (['🥇', '🥈', '🥉'][pl.place] || placeWord(pl.place).replace('!', '')) + ' · ' + rt.icon + (r && r.daily ? ' 🌟' : '') + '</span>'
+      + '<button data-sound="pop" id="db-cont-go">⏩ Continue</button><button class="x" data-sound="tap" id="db-cont-x" aria-label="Throw it away">✖</button></div>'; }
+  h += '<h3>🌟 Today\'s Party · ' + d.key + '</h3><div class="isl">' + P2.chain.map(k => DBE.ISLANDS[k].icon).join(' ➜ ') + '</div><div class="rt">' + R.icon + ' ' + R.name + (d.pattern ? ' ' + patDots(d.pattern, 2) : '') + ' · ' + d.n + ' stops · 👑 finale · 👥 8</div>'
+    + '<div class="isl sts">' + P2.order.map(q => DBE.STATIONS[q.st].icon).join(' ') + '</div><div class="best">' + best + '</div><button data-sound="pop" id="db-day-go">🌟 Play today\'s party · ' + LEVELS[PICK.lvl].emoji + '</button>';
+  el.innerHTML = h; el.classList.remove('hidden');
+  const cg = $('db-cont-go'); if(cg) cg.onclick = () => { const s2 = readParty(); if(!s2){ UI.toast('⏩ This is a look-test sample — play a party and leave after a station to see your own'); return; } continueParty(s2); };
+  const cx = $('db-cont-x'); if(cx) cx.onclick = () => { if(!cx.classList.contains('sure')){ cx.classList.add('sure'); cx.textContent = '🗑️ Sure?'; dashToast('🐧 Throw this party away? Tap 🗑️ again.'); return; } ls.set('party', ''); dailyPoster(); };
+  $('db-day-go').onclick = () => startDaily(); }
+function dashToast(t){ try { UI.toast(t); } catch(e){} }
+/* ⏩ db-r1d2 Continue: the party is saved after every stamp (this device, 7 days · a 🌟 Today's Party only until midnight) */
+function readParty(){ try { const o = JSON.parse(ls.get('party') || 'null'); if(!o || !o.run || !o.run.plan || o.v !== 1) return null;
+    if(Date.now() - (o.when || 0) > KEEP_DAYS * 864e5) return null; if(o.run.daily && o.run.daily !== DBE.dailyKey()) return null; if(o.run.done || o.run.k >= o.run.plan.order.length) return null; return o; } catch(e){ return null; } }
+function saveParty(){ if(!G || G.pick || window.DB_NOSAVE || G.run.plan.order.length < 2) return; if(G.run.done){ ls.set('party', ''); return; }
+  try { ls.set('party', JSON.stringify({v: 1, when: Date.now(), run: DBE.save(G.run), myPl: G.myPl.slice(), lvl: G.lvl, size: PICK.size})); } catch(e){} }
+function continueParty(sv){ if(!canPlay(sv.lvl)){ UI.toast('🔒 That level is locked for you'); return; } RUNX = {save: sv}; PICK.lvl = sv.lvl; startGame(sv.lvl, Array.from(new Set(sv.run.plan.order.map(q => q.st)))); }
+/* 🌟 db-r1d2 Today's Party: the Bangkok date = the same islands, stations, links and bots for the whole family · your level · best counts on the family board */
+function startDaily(){ if(!canPlay(PICK.lvl)){ UI.toast('Pick a level that is open 🔓'); return; } RUNX = {daily: DBE.daily()}; startGame(PICK.lvl, DBE.R0A); }
 /* 🎟️ db-ui2 the party invite (setup): one card that reads like an invite · tap a word = its picker opens below · pick = it folds back */
 function invite(){ const el = $('db-inv'); if(!UI1){ el.classList.add('hidden'); return; } document.body.classList.add('db-inv'); el.classList.remove('hidden');
   const L = LEVELS[PICK.lvl], M = MODES.find(m => m.k === PICK.mode), op = (document.querySelector('#scr-menu .fold.open') || {}).dataset || {};
@@ -1353,9 +1380,10 @@ function finishGame(quiet){
   if(!G || G.done) return; G.done = true; const thisGame = G, run = G.run, me = G.me, secs = Math.max(1, Math.round((performance.now() - G.t0) / 1000)), rows = DBE.standings(run), mine = rows.find(q => q.i === me);
   const full = run.done, stars = full ? DBE.stars(run, me) : 0, cleared = full && mine.place <= 1;
   const firstClear = cleared && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
-  const score = Math.round(run.pts[me] * (MAP_SIZES.find(m => m.k === PICK.size) || MAP_SIZES[0]).mult);
+  const score = Math.round(run.pts[me] * (run.daily ? run.mult : (MAP_SIZES.find(m => m.k === PICK.size) || MAP_SIZES[0]).mult));   /* 🌟 Today's Party = its own ×1.25 */
+  if(full) ls.set('party', '');   /* ⏩ a finished party is not waiting any more */
   stopMood();
-  if(run.k > 0) saveWin(G.lvl, {timeSec: secs, stars, score, theme: PICK.mode === 'pick' ? DBE.STATIONS[PICK.st].name : sizeOf().name, cleared,
+  if(run.k > 0) saveWin(G.lvl, {timeSec: secs, stars, score, theme: run.daily ? '🌟 Today\'s Party ' + run.daily : G.pick ? DBE.STATIONS[PICK.st].name : sizeOf().name, cleared,
     stats: {stationsWon: run.won[me], runsWon: full && mine.place === 0 ? 1 : 0, perfectStations: run.perfect[me], falls: run.falls[me], games: 1}});
   if(quiet) return;
   setTimeout(() => {
@@ -1366,7 +1394,7 @@ function finishGame(quiet){
       steps: GAME_STEPS, misses: run.falls[me], first: firstClear, score,
       stats: [['🏅', run.won[me] + ' won'], ['🫧', run.falls[me] + ' falls'], ['⭐', run.perfect[me] + ' perfect'], ['⏱', secs + ' s']],
       save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()},
-      levels: () => backToMenu(), again: () => { hideResult(); newRun(G ? G.lvl : PICK.lvl); },
+      levels: () => backToMenu(), again: () => { hideResult(); if(thisGame.run.daily) RUNX = {daily: DBE.daily()}; newRun(G ? G.lvl : PICK.lvl); },
       next: cleared && G.lvl < LEVELS.length - 1 ? () => { hideResult(); const nx = thisGame.lvl + 1; if(canPlay(nx)){ PICK.lvl = nx; ls.set('lvl', nx); newRun(nx); } else backToMenu(); } : null,
       nextText: G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next level ▶'}); poster();
   }, 200);
@@ -1421,4 +1449,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (db-r0a+db-r0b1+db-r0b2+db-r0b3+db-r0b4+db-r1a+db-r1a2+db-r1a3+db-r1b+db-r1b2+db-fb1+db-r1e1+db-r1e2+db-r1d1+db-r1d1b) END OF Dashboree.html -->
+<!-- (db-r0a+db-r0b1+db-r0b2+db-r0b3+db-r0b4+db-r1a+db-r1a2+db-r1a3+db-r1b+db-r1b2+db-fb1+db-r1e1+db-r1e2+db-r1d1+db-r1d1b+db-r1d2) END OF Dashboree.html -->

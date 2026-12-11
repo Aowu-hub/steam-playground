@@ -1,1 +1,1 @@
-self.STEAM_VER = "v2026.12.11-1206";
+self.STEAM_VER = "v2026.12.11-1211";
