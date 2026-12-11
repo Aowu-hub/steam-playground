@@ -99,6 +99,7 @@
     width:22px;height:22px;border-radius:50%;background:#F5E9CC;border:2px solid #1E2A44;color:#1E2A44;display:inline-flex;align-items:center;justify-content:center;}
   .map.st.locked{opacity:.55;filter:grayscale(.6);cursor:not-allowed;} .map .num{position:absolute;top:8px;left:10px;font-weight:700;font-size:.75rem;color:var(--ink-soft);} .map .badge{position:absolute;top:6px;right:8px;}
   .size-row{margin-top:10px;}
+  .line-row{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px;} .line-row .chip{padding-right:40px;min-width:120px;} .map.st .keys i.th{font-family:SPThai,Sarabun,'Leelawadee UI',Tahoma,sans-serif;font-weight:800;font-size:1.1rem;width:26px;height:26px;}   /* 👾 ty-r3 🇬🇧 / 🇹🇭 line */
   .line-split{grid-column:1/-1;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:.95rem;color:var(--ink-soft);margin:6px 4px 0;}   /* ty-r2: key stations | sentence stations */
   .map.st .sent{font-size:.72rem;font-weight:800;color:#24578F;background:#F5E9CC;border:2px solid #1E2A44;border-radius:10px;padding:1px 8px;}
   .empty{padding:24px;text-align:center;font-weight:700;color:var(--ink-soft);}
@@ -201,8 +202,9 @@
 <script src="inc/Cover_typonster.js"></script>   <!-- 🧱 🎬 cover + 🏁 result card + 💾 saves (GameFrame + GameCovers + CardArt + GameLogos) -->
 <script src="inc/TyponsterEngine.js"></script>   <!-- 👾 the typing rules (text per station · kpm · accuracy · ⭐ · bots), node-tested -->
 <script src="inc/TyponsterKeys.js"></script>
-<script src="inc/TyponsterText_en.js"></script>   <!-- 👾 ty-r1: Qwerty's key tray (QWERTY + finger map + drawn keys + the Avatar's ghost hands) -->
-<!-- 👾 ty-r2: TyponsterText_en (the 🇬🇧 sentence stations) comes with include('TyponsterKeys') — Code.gs INCLUDE_ALSO_ (ty-r2b: the offline build reads plain names only) -->
+<script src="inc/TyponsterText_en.js"></script>
+<script src="inc/TyponsterText_th.js"></script>   <!-- 👾 ty-r1: Qwerty's key tray (QWERTY + finger map + drawn keys + the Avatar's ghost hands) -->
+<!-- 👾 ty-r2 + ty-r3: TyponsterText_en (🇬🇧 sentence stations) + TyponsterText_th (🇹🇭 words + sentence stations) come with include('TyponsterKeys') — Code.gs INCLUDE_ALSO_ (ty-r2b: the offline build reads plain names only) -->
 </head>
 <body ontouchstart="">
 <button class="top-btn" id="back-btn" data-sound="none" onclick="goGameroom()">◀ Back</button>
@@ -220,6 +222,7 @@
   <div class="section-head">🎮 1. Way to play</div>
   <div id="mode-box"></div>
   <div class="section-head" id="map-head">🗺️ 2. Station on the Letter Line</div>
+  <div class="line-row" id="line-list"></div>
   <div class="cards" id="map-list"></div>
   <div class="opts size-row" id="size-list"></div>
   <div class="section-head" id="level-head">🎚️ 3. Level</div>
@@ -243,7 +246,7 @@
 const GAME_ID = 'typonster';            // GameID (Games tab · LEVEL_GAMES · boards · UI.KINDS · GameCovers block · 🎭 block)
 const GAME_NAME = 'Typonster';
 const GAME_ICON = '👾';
-const GAME_VERSION = '0.2';           // shown on the cover footer — bump with each round of your game
+const GAME_VERSION = '0.3';           // shown on the cover footer — bump with each round of your game
 const GAME_GOAL = 'Feed Qwerty the right letters — every key lays one more rail!';   // one line kids read (cover story + setup)
 const GAME_STEPS = ['learn', 'rules', 'adapt', 'polish'];   // 🌟 b6b: the 2–4 of the 11 Steps of Creation this game trains (Game Pitch "Steps" · Motto.STEPS keys) — null = by its Gameroom group
 const MOOD_FAMILY = 'story';          // 🎵 UiKit mood family until the 🎵 lane gives your game its own recipe (think · detective · climb · arena · story · board · sport)
@@ -268,11 +271,12 @@ let G = null, rafId = 0, lockHandle = null;
 
 /* ================= ② LEVELS + STATIONS + SIZES — from TyponsterEngine (the rules live there, node-tested) ================= */
 // 6 levels (pitch §4): each level = a later hour of the line's day. 🌱 Basic = guided, no clock, a wrong key types nothing (can't go wrong).
-const E = window.TyponsterEngine, K = window.TyponsterKeys, TX = (window.TyponsterText || {}).en;   /* TX = ty-r2 sentence stations */
+const E = window.TyponsterEngine, K = window.TyponsterKeys, TX_EN = (window.TyponsterText || {}).en, TX_TH = (window.TyponsterText || {}).th;   /* ty-r2 🇬🇧 + ty-r3 🇹🇭 sentence stations */
+let TX = TX_EN;
 const BLURB = ['Single keys · can\'t go wrong', 'Little letter groups', 'Real words · ⌫ fixes a slip', 'Fix every slip · clock on', 'The tray dims · faster', 'Blind typing · ×3'];
 const LEVELS = E.LEVELS.map((L, i) => Object.assign({}, L, {emoji: L.em, blurb: BLURB[i], mult: L.mult}));
 // 🗺️ the Letter Line (pitch §1b ⏳ one route = one day): each station opens new keys and has people waiting for a letter (📖 reconnect the towns)
-const STATIONS = E.STATIONS_EN.map((s, i) => Object.assign({}, s, [
+const STATIONS_EN_ = E.STATIONS_EN.map((s, i) => Object.assign({}, s, [
   {who: '👵', name0: 'Grandma Pim', why: 'A postcard for Grandma', reply: 'Grandma Pim: “Your letter made my morning bright!” 💌', sky: ['#F7B98A', '#FFE2B0', '#FFD08A']},
   {who: '🧁', name0: 'Baker Bo', why: 'An order for the bakery', reply: 'Baker Bo: “Order got! Warm buns on the next car.” 🥐', sky: ['#A9CBEE', '#FFE9C2', '#FFDCA0']},
   {who: '🐕', name0: 'Kai', why: 'A lost-dog poster', reply: 'Kai: “Someone read the poster. Biscuit is home!” 🐶', sky: ['#8EC0F0', '#E8F1E0', '#FFE7B5']},
@@ -280,8 +284,25 @@ const STATIONS = E.STATIONS_EN.map((s, i) => Object.assign({}, s, [
   {who: '🎻', name0: 'The town band', why: 'News for the festival', reply: 'The band: “Everyone is coming to the bridge tonight!” 🎶', sky: ['#6AAAF0', '#D2EBFF', '#FFF4D6']},
   {who: '⚓', name0: 'Captain Mo', why: 'A letter for the port', reply: 'Captain Mo: “Your letter sails with the noon ship!” ⛵', sky: ['#5AA0F0', '#C9E7FF', '#F2FAFF']}][i]));
 // ✉️ ty-r2: after Noon Bay every key is open — the line runs on into the afternoon + evening, 8 sentence stations (grammar ladder G1–G8, pitch §3b)
-const KEY_N = STATIONS.length;
-if(TX) TX.LADDER.forEach((p, j) => STATIONS.push(Object.assign({}, p, {keys: '', g: j})));
+const KEY_N_EN = STATIONS_EN_.length;
+if(TX_EN) TX_EN.LADDER.forEach((p, j) => STATIONS_EN_.push(Object.assign({}, p, {keys: '', g: j})));
+// 🇹🇭 ty-r3 the Thai line (pitch §3c · §1b ⏳ the rainy season, ending at the river festival): Kedmanee key stations, then the Thai sentence stations (TyponsterText_th)
+const STATIONS_TH_ = (E.STATIONS_TH || []).map((s, i) => Object.assign({}, s, [
+  {who: '👵', name0: 'ยายวัน', why: 'โปสการ์ดถึงยาย', en: 'A postcard for Grandma Wan', reply: 'ยายวัน: “ได้จดหมายแล้ว ฝนตกแต่ใจยายอุ่นเลยจ้ะ” 💌', sky: ['#8FA6BC', '#C8D3DD', '#E2DDC8']},
+  {who: '🧑‍🍳', name0: 'ป้าแดง', why: 'รายการขนมของร้านป้าแดง', en: 'An order for Auntie Daeng’s sweets', reply: 'ป้าแดง: “ได้รายการแล้ว ขนมร้อน ๆ ไปกับเรือลำหน้านะ” 🍡', sky: ['#879FB8', '#CBD6E0', '#E6E0C8']},
+  {who: '🛶', name0: 'ลุงเรือ', why: 'ป้ายตามหาเรือหาย', en: 'A lost-boat poster', reply: 'ลุงเรือ: “มีคนอ่านป้ายแล้ว เรือกลับมาแล้ว!” 🛶', sky: ['#8099B4', '#CFD9E2', '#EAE3CA']},
+  {who: '👩‍🌾', name0: 'พี่นา', why: 'ข่าวจากทุ่งนา', en: 'News for the rice fields', reply: 'พี่นา: “ขอบใจนะ ข้าวในนางามมากปีนี้” 🌾', sky: ['#7A95B2', '#D2DBE3', '#EDE5CB']},
+  {who: '🧒', name0: 'น้องนก', why: 'จดหมายขอโทษเพื่อน', en: 'A sorry note to a friend', reply: 'น้องนก: “ไม่เป็นไรนะ เรายังเป็นเพื่อนกัน” 🤝', sky: ['#7591AF', '#D5DDE5', '#EFE6CB']},
+  {who: '🐃', name0: 'ลุงทอง', why: 'จดหมายถึงคนเลี้ยงควาย', en: 'A letter for the buffalo keeper', reply: 'ลุงทอง: “เจ้าทุยฝากขอบใจด้วยนะ” 🐃', sky: ['#708DAC', '#D8DFE6', '#F1E6CA']},
+  {who: '🏮', name0: 'คนทำโคม', why: 'ข่าวงานโคมไฟ', en: 'News for the lantern makers', reply: 'คนทำโคม: “โคมทุกดวงพร้อมแล้ว รอคืนงานนะ” 🏮', sky: ['#5F7CA0', '#C9CFDC', '#F0D9B8']},
+  {who: '🧑‍🍳', name0: 'ป้าน้อย', why: 'รายการของตลาดกลางคืน', en: 'A list for the night market (⇧ Shift letters)', reply: 'ป้าน้อย: “ได้ครบเลย! หมูปิ้งร้อน ๆ รออยู่นะจ๊ะ” 🌙', sky: ['#3E5480', '#7A86A8', '#E8B98A']}]   /* ty-r3 ⇧ 🌙 Night Market */[i] || {}));
+const KEY_N_TH = STATIONS_TH_.length;
+if(TX_TH) TX_TH.LADDER.forEach((p, j) => STATIONS_TH_.push(Object.assign({}, p, {keys: '', g: j})));
+const LINES = [{k: 'en', icon: '🇬🇧', name: 'English'}, {k: 'th', icon: '🇹🇭', name: 'ไทย'}];
+let STATIONS = STATIONS_EN_, KEY_N = KEY_N_EN;
+function setLine(k){ PICK.line = k === 'th' && STATIONS_TH_.length ? 'th' : 'en'; const th = PICK.line === 'th'; STATIONS = th ? STATIONS_TH_ : STATIONS_EN_; KEY_N = th ? KEY_N_TH : KEY_N_EN; TX = th ? TX_TH : TX_EN; }
+const isTh = () => PICK.line === 'th';
+const keyDisp = c => /[\u0E00-\u0E7F]/.test(c) ? K.glyph(c) : String(c).toUpperCase();   /* a Thai mark alone sits on ◌ */
 const SIZES = [{k: 's', icon: '✉️', name: 'Postcard', sub: '30 keys · ×1'}, {k: 'm', icon: '📨', name: 'Letter', sub: '60 keys · ×2'}, {k: 'l', icon: '📜', name: 'Long letter', sub: '120 keys · ×4'}, {k: 'xl', icon: '📦', name: 'Parcel', sub: '200 keys · ×6.7'}];
 const MODE_GROUPS = [{k: 'line', icon: '🛤️', en: 'The Letter Line', th: 'เส้นทางจดหมาย', c: '#2F6FB5'}, {k: 'challenge', icon: '🏁', en: 'Challenges', th: 'ท้าทาย', c: '#C98F1E'}];
 const MODES = [{k: 'line', g: 'line', icon: '🛤️', name: 'Letter Line', type: 'A typing journey', sub: 'Feed Qwerty the letters, deliver the message'},
@@ -306,7 +327,7 @@ UI.navBar($('back-btn'), {onclick: false});
 const pickKey = k => 'sp_' + GAME_ID + '_' + k + ':' + (S.player || '');
 const ls = {get: k => { try{ return localStorage.getItem(pickKey(k)); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(pickKey(k), String(v)); }catch(e){} }};
 const gfPick = (el, on) => { if(window.GF && GF.pick) GF.pick(el, on); };
-const PICK = {mode: 'line', st: 0, size: 's', lvl: 0, fingers: true, bot: 'tweet'};
+const PICK = {mode: 'line', st: 0, size: 's', lvl: 0, fingers: true, bot: 'tweet', line: 'en'};
 function myAvatar(name){ const a = S.avatars[name || S.player]; return a ? fixAv(a) : defaultAvatar(name || S.player || GAME_ID); }
 function showScreen(name){
   ['player', 'menu', 'play'].forEach(s => $('scr-' + s).classList.toggle('hidden', s !== name));
@@ -315,7 +336,7 @@ function showScreen(name){
 function progressOf(name){ return S.progress[name] || {unlocked: 0, tokens: [], best: []}; }
 function canPlay(i){ const u = progressOf(S.player).unlocked || 0; if(i >= 3 && thumbOnly()) return false; return i === 5 ? u >= 5 : i <= u; }
 // 🛤️ which stations are open (R1: on this device; the server copy comes with R4)
-const lineKey = () => 'sp_' + GAME_ID + '_line:' + (S.player || '');
+const lineKey = () => 'sp_' + GAME_ID + '_line' + (isTh() ? '_th' : '') + ':' + (S.player || '');   /* 🇹🇭 ty-r3: each line opens its own tunnels */
 function lineOpen(){ try{ return Math.min(STATIONS.length - 1, Number(localStorage.getItem(lineKey())) || 0); }catch(e){ return 0; } }
 function openStation(i){ try{ if(i > lineOpen()) localStorage.setItem(lineKey(), String(Math.min(STATIONS.length - 1, i))); }catch(e){} }
 function renderPlayers(){
@@ -329,7 +350,7 @@ function renderPlayers(){
 function choosePlayer(name){
   UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true}));
   const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
-  PICK.st = Math.min(Number(ls.get('st')) || 0, lineOpen()); PICK.size = SIZES.some(m => m.k === ls.get('size')) ? ls.get('size') : 's';
+  setLine(ls.get('line')); PICK.st = Math.min(Number(ls.get('st' + (isTh() ? '_th' : ''))) || 0, lineOpen()); PICK.size = SIZES.some(m => m.k === ls.get('size')) ? ls.get('size') : 's';
   PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.fingers = ls.get('fingers') !== '0';
   PICK.mode = MODES.some(m => m.k === ls.get('mode')) ? ls.get('mode') : 'line'; PICK.bot = RIVALS.includes(ls.get('bot')) ? ls.get('bot') : LEVELS[PICK.lvl].bot;
   $('who-name').textContent = name; renderSetup(); showScreen('menu');
@@ -349,12 +370,15 @@ function openCover(){
 function renderSetup(){
   UI.modeGroups($('mode-box'), MODE_GROUPS, MODES.map(m => Object.assign({}, m, {on: m.k === PICK.mode})), {onPick: k => { PICK.mode = k; ls.set('mode', k); renderSetup(); return false; }});
   // 🗺️ 2. the station on the Letter Line (= which keys) + the message size
+  const lb0 = $('line-list'); lb0.innerHTML = '';   /* 🇬🇧 / 🇹🇭 ty-r3: one line a round (pitch §1) */
+  LINES.forEach(l => { const b = document.createElement('button'); b.className = 'sp-btn sp-secondary chip line'; b.dataset.k = l.k; b.setAttribute('data-sound', 'pop'); b.textContent = l.icon + ' ' + l.name;
+    b.onclick = () => { if(PICK.line === l.k) return; setLine(l.k); ls.set('line', l.k); PICK.st = Math.min(Number(ls.get('st' + (isTh() ? '_th' : ''))) || 0, lineOpen()); renderSetup(); }; lb0.appendChild(b); });
   const mb = $('map-list'); mb.innerHTML = ''; const open = lineOpen();
   STATIONS.forEach((s, i) => { const b = document.createElement('button'), on = i <= open; b.className = 'pick card map st' + (on ? '' : ' locked'); b.dataset.k = i; b.setAttribute('data-sound', on ? 'pop' : 'none');
-    if(i === KEY_N){ const d = document.createElement('div'); d.className = 'line-split'; d.textContent = '✉️ Sentence stations — the line runs on into the evening'; mb.appendChild(d); }
+    if(i === KEY_N){ const d = document.createElement('div'); d.className = 'line-split'; d.textContent = isTh() ? '✉️ Sentence stations — on through the rain to the river festival 🏮' : '✉️ Sentence stations — the line runs on into the evening'; mb.appendChild(d); }
     b.innerHTML = '<span class="num">' + (i + 1) + '</span>' + (on ? '' : '<span class="badge">🚇</span>') + '<div class="big">' + s.em + '</div><div class="nm">' + s.name + '</div><div class="keys">' +
-      (s.g != null ? '<span class="sent">✉️ real sentences</span>' : [...s.keys].map(c => '<i>' + UI.esc(c.toUpperCase()) + '</i>').join('')) + '</div><div class="sub">' + (on ? s.who + ' ' + UI.esc(s.why) : 'Tunnel closed — deliver to the station before') + '</div>';
-    b.onclick = () => { if(!on){ UISound.play('error'); UI.toast('🚇 This tunnel opens when you deliver to the station before it'); return; } PICK.st = i; ls.set('st', i); markPicks(); }; mb.appendChild(b); });
+      (s.g != null ? '<span class="sent">' + (isTh() ? '✉️ ประโยคจริง' : '✉️ real sentences') + '</span>' : [...s.keys].map(c => '<i' + (isTh() ? ' class="th"' : '') + '>' + UI.esc(keyDisp(c)) + '</i>').join('')) + '</div><div class="sub">' + (on ? s.who + ' ' + UI.esc(s.en || s.why) : 'Tunnel closed — deliver to the station before') + '</div>';
+    b.onclick = () => { if(!on){ UISound.play('error'); UI.toast('🚇 This tunnel opens when you deliver to the station before it'); return; } PICK.st = i; ls.set('st' + (isTh() ? '_th' : ''), i); markPicks(); }; mb.appendChild(b); });
   const sb = $('size-list'); sb.innerHTML = '';
   SIZES.forEach(m => { const b = document.createElement('button'); b.className = 'sp-btn sp-secondary chip'; b.dataset.k = m.k; b.setAttribute('data-sound', 'pop'); b.textContent = m.icon + ' ' + m.name + ' · ' + m.sub;
     b.onclick = () => { PICK.size = m.k; ls.set('size', m.k); markPicks(); }; sb.appendChild(b); });
@@ -377,13 +401,14 @@ function renderSetup(){
   markPicks();
 }
 function markPicks(){
+  document.querySelectorAll('#line-list .line').forEach(b => gfPick(b, b.dataset.k === PICK.line));
   document.querySelectorAll('#map-list .map').forEach(b => gfPick(b, Number(b.dataset.k) === PICK.st));
   document.querySelectorAll('#size-list .chip').forEach(b => gfPick(b, b.dataset.k === PICK.size));
   document.querySelectorAll('#level-list .lvl').forEach(b => gfPick(b, Number(b.dataset.i) === PICK.lvl));
   document.querySelectorAll('#opt-list .rival').forEach(b => gfPick(b, b.dataset.k === PICK.bot));
   const fg = $('opt-fingers'); if(fg) fg.textContent = '🖐️ Finger colours: ' + (PICK.fingers ? 'On' : 'Off');
   const L = LEVELS[PICK.lvl], s = STATIONS[PICK.st], z = SIZES.find(m => m.k === PICK.size), M = MODES.find(m => m.k === PICK.mode) || MODES[0];
-  $('btn-start').textContent = '▶ ' + (M.k === 'line' ? 'Start' : M.icon + ' ' + M.name) + ' · ' + s.em + ' ' + s.name + ' · ' + z.icon + ' ' + z.name + ' · ' + L.emoji + ' ' + L.name;
+  $('btn-start').textContent = '▶ ' + (M.k === 'line' ? 'Start' : M.icon + ' ' + M.name) + (isTh() ? ' · 🇹🇭' : '') + ' · ' + s.em + ' ' + s.name + ' · ' + z.icon + ' ' + z.name + ' · ' + L.emoji + ' ' + L.name;
 }
 function startSetup(){ if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; } startGame(PICK.lvl); }
 
@@ -399,17 +424,20 @@ function layout(){
   V.up = V.h > V.w * 1.05;
   // the tray gets what thumbs / fingers need; the track gets the rest (🌱 the story stays on top, the key tray is Qwerty's below)
   const trayH = V.up ? Math.min(V.h * 0.46, V.w * 0.58) : V.h < 520 ? V.h * 0.54 : Math.min(V.h * 0.44, V.w * 0.36);   /* a sideways phone gives the thumbs a bit more */
-  V.trackH = V.h - trayH; V.T = K.layout(8, V.trackH + 4, V.w - 16, trayH - 12);
+  V.trackH = V.h - trayH; V.T = K.layout(8, V.trackH + 4, V.w - 16, trayH - 12, {line: G.line, nums: G.nums});   /* 🇹🇭 ty-r3: the Kedmanee tray (+ the number row once the text needs it) */
   V.P = Math.max(20, Math.min(46, V.trackH * 0.12, V.w / 14));   /* one plank = one letter */
 }
 function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(G.mood && G.mood.pause) G.mood.pause(G.paused); }
 // ⌨️ input: the physical key (KeyboardEvent.code → works whatever the computer's language is) · 🖐️ taps on the drawn tray
 addEventListener('keydown', e => {
-  if(!G || G.over || G.paused || e.ctrlKey || e.metaKey || e.altKey) return; const c = K.fromCode(e.code); if(c == null) return;
+  if(!G || G.over || G.paused || e.ctrlKey || e.metaKey || e.altKey) return; const c = K.fromCode(e.code, G.line, e.shiftKey); if(c == null) return;   /* 🇹🇭 the PHYSICAL key → Thai, whatever language the computer is set to */
   e.preventDefault(); if(e.repeat && c !== 'Backspace') return;
   try{ localStorage.setItem(KB_SEEN, '1'); }catch(x){} G.kbd++; feed(c);
 });
-cv.addEventListener('pointerdown', e => { if(!G || G.over || G.paused) return; const r = cv.getBoundingClientRect(), c = K.hit(V.T, e.clientX - r.left, e.clientY - r.top); if(c == null) return; e.preventDefault(); G.taps++; feed(c); });
+cv.addEventListener('pointerdown', e => { if(!G || G.over || G.paused) return; const r = cv.getBoundingClientRect(), c = K.hit(V.T, e.clientX - r.left, e.clientY - r.top, G.shiftPage); if(c == null) return; e.preventDefault();
+  if(c === 'Shift'){ G.shiftPage = !G.shiftPage; UISound.play('tap'); return; }   /* ty-r3 ⇧ 🖐️ tap ⇧ = the second set for ONE letter */
+  G.taps++; G.shiftPage = false; feed(c); });
+addEventListener('keydown', e => { if(G && e.key === 'Shift') G.shiftHeld = true; }); addEventListener('keyup', e => { if(G && e.key === 'Shift') G.shiftHeld = false; }); addEventListener('blur', () => { if(G) G.shiftHeld = false; });   /* ⌨️ holding Shift flips the drawn tray too */
 addEventListener('touchstart', () => { if(!document.body.classList.contains('touchy')){ document.body.classList.add('touchy'); if(G) layout(); } }, {passive: true});
 if(window.matchMedia && matchMedia('(pointer: coarse)').matches) document.body.classList.add('touchy');
 if(window.ResizeObserver) new ResizeObserver(() => { if(G) layout(); }).observe($('stage')); addEventListener('resize', () => { if(G) layout(); });
@@ -434,8 +462,8 @@ function startGame(lvl){
   if(!partReady(PICK.mode)) return partNeed(PICK.mode, () => startGame(lvl));
   cancelAnimationFrame(rafId); hideResult(); if(Cover) Cover.hide();
   const L = LEVELS[lvl], st = PICK.st, seed = (window.TY_SEED || (Date.now() >>> 0)) ^ 0x7e5d, SS = STATIONS[st], mode = PICK.mode;
-  const m = SS.g != null && TX ? TX.make({g: SS.g, level: lvl, size: PICK.size, seed}) : {text: E.textFor({station: st, level: lvl, size: PICK.size, seed}), switches: []}, text = m.text;
-  G = {lvl, L, st, S: SS, size: PICK.size, text, mode, run: E.start(text, lvl, {switches: m.switches, cargo: mode === 'cargo' ? 3 : 0}), t: 0, slipT: -9, crackT: -9, levers: 0, go: 0, rival: null, last: performance.now(), pz: {}, paused: false, over: false, ended: false, done: false,
+  const th = isTh(), m = SS.g != null && TX ? TX.make({g: SS.g, level: lvl, size: PICK.size, seed}) : {text: E.textFor({line: PICK.line, words: th && TX_TH ? TX_TH.WORDS : null, station: st, level: lvl, size: PICK.size, seed}), switches: []}, text = m.text;
+  G = {line: PICK.line, nums: th && [...text].some(c => K.PHYS[c] && /^⇧?[0-9=\-]$/.test(K.PHYS[c])), shiftHeld: false, shiftPage: false,   /* ty-r3 ⇧ */ wordEnds: new Set(m.words || []), lvl, L, st, S: SS, size: PICK.size, text, mode, run: E.start(text, lvl, {switches: m.switches, cargo: mode === 'cargo' ? 3 : 0}), t: 0, slipT: -9, crackT: -9, levers: 0, go: 0, rival: null, last: performance.now(), pz: {}, paused: false, over: false, ended: false, done: false,
     qx: 0, fx: [], press: null, chomp: -9, yuck: -9, spit: -9, chirp: -9, words: 0, wstreak: 0, wok: true, miss: {}, kbd: 0, taps: 0, arriveT: null, delivered: false,
     me: {key: 'me', who: {name: S.player, av: myAvatar()}, act: null}};
   if(mode === 'express'){ const k = PICK.bot, sw = m.switches;   /* ⚡ the rival types the same message on the far rail; it starts on the green light */
@@ -446,7 +474,7 @@ function startGame(lvl){
   UI.banner && UI.banner(mode === 'express' ? '🚦 Wait for the green light — then race ' + G.rival.B.em + ' ' + G.rival.B.name + ' to ' + G.S.name0 + '!' :
     mode === 'cargo' ? '🥚 3 eggs on board — a wrong key cracks one. Slow and steady!' :
     m.switches.length ? '🔀 Where the rail splits, type the tunnel that sounds right!' :
-    L.guided ? '🖐️ Fingers on the F and J bumps — type the glowing letter!' : G.S.who + ' ' + G.S.why + ' — feed Qwerty every letter!', {icon: GAME_ICON});
+    L.guided ? (th ? '🇹🇭 Fingers on the bumps: ด and ่ (F and J) — no need to switch the computer to Thai!' : '🖐️ Fingers on the F and J bumps — type the glowing letter!') : G.S.who + ' ' + G.S.why + ' — feed Qwerty every letter!', {icon: GAME_ICON});
   G.last = performance.now(); rafId = requestAnimationFrame(loop);
 }
 function feed(c){
@@ -460,7 +488,7 @@ function feed(c){
   else if(r.ev === 'spit'){ G.spit = G.t; onEvent({type: 'spit', t: G.t}); }
   else if(r.ev === 'blocked'){ say('Fix the bent planks first — ⌫ spits them out!', 'good'); UISound.play('error'); }
   else if(r.ok){ G.chomp = G.t;
-    const wordEnd = c !== ' ' && (r.ev === 'line' || G.text[G.run.at] === ' ');
+    const wordEnd = c !== ' ' && (r.ev === 'line' || G.text[G.run.at] === ' ' || G.wordEnds.has(G.run.at));   /* 🇹🇭 ty-r3: Thai words end without a space */
     const sw = E.switchAt(G.run, G.run.at - 1), lever = sw && G.run.at - 1 - sw.at === sw.d;   /* 🔀 the key where the tunnels part = the lever is pulled */
     if(lever){ G.levers++; onEvent({type: 'lever', slipped: sw.slips > 0, t: G.t}); }
     if(wordEnd){ G.words++; G.wstreak = G.wok ? G.wstreak + 1 : 0; G.wok = true; onEvent({type: 'word', streak: G.wstreak, quiet: lever, t: G.t}); }
@@ -520,6 +548,7 @@ function burst(wx, col, n){ for(let i = 0; i < n; i++){ const a = Math.random() 
 
 /* ---------- drawing: 🌅 sky by the station's hour · Letter Line · Qwerty · mail car + Avatar · the station · key tray ---------- */
 function rr(x, y, w, h, r){ g.beginPath(); if(g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
+const FONT_ = () => G && G.line === 'th' ? K.TH_FONT : 'Georgia, serif', TF_ = () => G && G.line === 'th' ? 1.3 : 1;   /* 🇹🇭 ty-r3: Sarabun 800, a size bigger (Aowu 14:19 + 14:20) */
 const INK = '#1E2A44', BLUE = '#2F6FB5', BLUE2 = '#24578F', GOLD = '#F2B134', BRASS = '#C98F1E', PAPER = '#FFF8E8', CREAM = '#F5E9CC', RIB = '#C8323A';
 function draw(t){
   if(!G) return; g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
@@ -546,14 +575,14 @@ function draw(t){
     if(i < G.run.at){ const tp = G.run.typed[i]; if(!tp) continue; const bent = !tp.ok;
       g.save(); g.translate(x + pw / 2, gy + P * 0.12); if(bent) g.rotate(0.22 * (i % 2 ? 1 : -1));
       g.fillStyle = bent ? '#F3B0A8' : CREAM; g.strokeStyle = INK; g.lineWidth = Math.max(1, P * 0.05); rr(-pw / 2, -P * 0.2, pw, P * 0.42, P * 0.08); g.fill(); g.stroke();
-      if(tp.c !== ' '){ g.fillStyle = bent ? RIB : INK; g.font = '700 ' + Math.round(P * 0.32) + 'px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(tp.c.toUpperCase(), 0, P * 0.02); }
+      if(tp.c !== ' '){ g.fillStyle = bent ? RIB : INK; g.font = '700 ' + Math.round(P * 0.32 * TF_()) + 'px ' + FONT_(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(keyDisp(tp.c), 0, P * 0.02); }
       g.restore(); continue; }
     // ahead: the letters Qwerty will eat; the next one glows big (🌱🐣🔦 the guide; ⚡+ no glow)
     const nxt = i === G.run.at, fl = Math.sin(t * 2 + i) * P * 0.05, big = nxt ? 1.35 : 1, ty = gy - P * 1.05 + fl, s = pw * big;
     if(ch === ' '){ g.fillStyle = 'rgba(30,42,68,.25)'; g.beginPath(); g.arc(x + pw / 2, gy - P * 0.3, P * 0.07, 0, 7); g.fill(); if(!nxt) continue; }
     if(nxt){ g.fillStyle = 'rgba(255,214,90,' + (0.5 + 0.3 * Math.sin(t * 7)) + ')'; rr(x + pw / 2 - s / 2 - 5, ty - s / 2 - 5, s + 10, s + 10, s * 0.3); g.fill(); }
     g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = Math.max(1.5, P * 0.05); rr(x + pw / 2 - s / 2, ty - s / 2, s, s, s * 0.2); g.fill(); g.stroke();
-    g.fillStyle = BLUE2; g.font = '700 ' + Math.round(s * 0.62) + 'px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch === ' ' ? '␣' : ch.toUpperCase(), x + pw / 2, ty + 1);
+    g.fillStyle = BLUE2; g.font = '700 ' + Math.round(s * 0.62 * TF_()) + 'px ' + FONT_(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch === ' ' ? '␣' : keyDisp(ch), x + pw / 2, ty + 1);
   }
   open.forEach(s => drawSplit(s, sx, lead, gy, P, pw, t));
   if(G.rival) drawRival(W, TH, gy, P, sx, lead, t);
@@ -576,35 +605,41 @@ function draw(t){
   g.fillStyle = '#3A2A3E'; g.fillRect(0, TH, W, V.h - TH);
   const L = G.L, nx0 = G.over ? null : G.text[G.run.at], next = nx0 == null || atFork() ? null : nx0.toLowerCase(), thumb = G.taps > G.kbd || (thumbOnly() && G.kbd === 0);
   const glow = L.guide === 'glow' || L.guide === 'key' || thumb, fingers = PICK.fingers && (L.guide === 'glow' || L.guide === 'key'), dim = L.guide === 'dim' && G.t > 3 ? 0.6 : L.guide === 'blind' ? 0.95 : 0;
-  K.draw(g, V.T, {next, glow, fingers, dim, press: G.press, t: G.t});
+  K.draw(g, V.T, {next, glow, fingers, dim, press: G.press, t: G.t, shift: G.shiftHeld || G.shiftPage});
   if(!thumb && next != null) K.hands(g, V.T, {next, skin: skinOf(), alpha: L.guide === 'glow' ? 0.42 : L.guide === 'key' ? 0.16 : 0, t: G.t});
   if(G.rival && G.t < G.go) drawSignal(W, TH, t);
   if(fingers && next != null && L.guided){ const f = K.FINGER[next]; g.font = '800 ' + Math.round(Math.max(12, V.T.u * 0.3)) + 'px Nunito, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillStyle = '#FFF';
-    g.fillText('👉 ' + K.FNAME[f] + (next === ' ' ? ' · space' : ' · ' + next.toUpperCase()), V.T.x + 6, V.T.y - 2); }
+    g.font = '800 ' + Math.round(Math.max(12, V.T.u * 0.3)) + 'px Nunito, ' + K.TH_FONT; g.fillText('👉 ' + K.FNAME[f] + (next === ' ' ? ' · space' : ' · ' + keyDisp(next) + (G.line === 'th' && K.PHYS[next] ? ' (' + (K.needsShift(next) ? (K.shiftFor(next) === 'ShiftR' ? 'right ⇧ + ' : 'left ⇧ + ') : '') + K.PHYS[next].replace('⇧', '').toUpperCase() + ')' : '')), V.T.x + 6, V.T.y - 2); }
 }
 function drawLetter(W, TH, gy, qs, t){
   const cw = V.up ? W * 0.9 : Math.min(W * 0.4, 620), x0 = V.up ? (W - cw) / 2 : W * 0.56, top = V.up ? TH * 0.1 : TH * 0.13, room = V.up ? gy - qs * 1.75 - top : gy - V.P * 2.2 - top;   /* phone: above Qwerty · computer: the empty sky ahead of it */
   if(room < 40) return;
-  const fs = Math.max(13, Math.min(26, V.P * 0.62, cw / 18)), lh = fs * 1.45, pad = fs * 0.8; g.font = '700 ' + Math.round(fs) + 'px Georgia, serif';
-  // wrap by words, keep the char index of each letter
-  const lines = [], words = G.text.split(' '); let ln = [], w = 0, idx = 0;
-  words.forEach((wd, wi) => { const ww = g.measureText(wd + ' ').width; if(w + ww > cw - pad * 2 && ln.length){ lines.push(ln); ln = []; w = 0; } ln.push({wd, i: idx}); w += ww; idx += wd.length + 1; });
+  const th = G.line === 'th', FF = th ? K.TH_FONT : 'Georgia, serif', fs = th ? Math.max(17, Math.min(34, V.P * 0.8, cw / 14)) : Math.max(13, Math.min(26, V.P * 0.62, cw / 18)), lh = fs * (th ? 1.7 : 1.45), pad = fs * 0.8; g.font = '700 ' + Math.round(fs) + 'px ' + FF;
+  // 👾 ty-r3: words = clusters (a letter + the marks stacked on it, 🇹🇭); a word ends at a space (🇬🇧) or at a Thai word end — wrap by words, keep the char index of each cluster
+  const CL = K.clusters(G.text), units = []; let u = [];
+  CL.forEach(c => { u.push(c); const end = c.i + c.n; if(c.s === ' ' || G.wordEnds.has(end) || end >= G.text.length){ units.push(u); u = []; } }); if(u.length) units.push(u);
+  const lines = []; let ln = [], w = 0;
+  units.forEach(un => { const ww = g.measureText(un.map(c => c.s).join('')).width; if(w + ww > cw - pad * 2 && ln.length){ lines.push(ln); ln = []; w = 0; } ln.push(un); w += ww; });
   if(ln.length) lines.push(ln);
-  const cur = lines.findIndex(l => { const last = l[l.length - 1]; return G.run.at <= last.i + last.wd.length; }), maxL = Math.max(1, Math.floor((room - pad * 2 - fs * 1.4) / lh)), first = Math.max(0, Math.min(cur - 1, lines.length - maxL));
+  const last = l => { const un = l[l.length - 1], c = un[un.length - 1]; return c.i + c.n; };
+  const cur = lines.findIndex(l => G.run.at <= last(l)), maxL = Math.max(1, Math.floor((room - pad * 2 - fs * 1.4) / lh)), first = Math.max(0, Math.min(cur - 1, lines.length - maxL));
   const show = lines.slice(first, first + maxL), ch = pad * 2 + fs * 1.4 + show.length * lh;
   g.save(); g.translate(x0, top); g.rotate(V.up ? 0 : -0.015);
   g.fillStyle = 'rgba(0,0,0,.12)'; rr(4, 5, cw, ch, 10); g.fill(); g.fillStyle = PAPER; g.strokeStyle = 'rgba(30,42,68,.5)'; g.lineWidth = 1.5; rr(0, 0, cw, ch, 10); g.fill(); g.stroke();
-  g.fillStyle = BLUE; g.font = '800 ' + Math.round(fs * 0.7) + 'px Nunito, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('✉️ ' + G.S.why + ' · to ' + G.S.name0, pad, pad * 0.7);
-  g.font = '700 ' + Math.round(fs) + 'px Georgia, serif'; g.textBaseline = 'alphabetic';
+  g.fillStyle = BLUE; g.font = '800 ' + Math.round(fs * 0.7) + 'px Nunito, ' + K.TH_FONT; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('✉️ ' + G.S.why + (th ? ' · ถึง ' : ' · to ') + G.S.name0, pad, pad * 0.7);
+  g.font = '700 ' + Math.round(fs) + 'px ' + FF; g.textBaseline = 'alphabetic';
+  const sws = openSwitches();
   show.forEach((l, li) => { let x = pad; const y = pad + fs * 1.4 + (li + 1) * lh - lh * 0.3;
     g.strokeStyle = 'rgba(47,111,181,.15)'; g.lineWidth = 1; g.beginPath(); g.moveTo(pad, y + 4); g.lineTo(cw - pad, y + 4); g.stroke();
-    l.forEach(({wd, i}) => { [...(wd + ' ')].forEach((c, k) => { const ci = i + k, cwid = g.measureText(c).width, tp = G.run.typed[ci];
-      const so = openSwitches().find(s => ci >= s.at && ci < s.at + s.len);
+    l.forEach(un => un.forEach(c => { const ci = c.i, cwid = g.measureText(c.s).width, k = Math.max(0, Math.min(c.n, G.run.at - ci)), bad = G.run.typed.slice(ci, ci + k).some(x => x && !x.ok);
+      const so = sws.find(s => ci >= s.at && ci < s.at + s.len);
       if(so){ g.fillStyle = 'rgba(155,211,255,.6)'; g.fillRect(x, y - fs * 0.95, cwid + 0.5, fs * 1.2);   /* 🔀 a word still to pick on the track = a blue ? slot */
         if(ci === so.at){ const ww = g.measureText(G.text.substr(so.at, so.len)).width; g.save(); g.fillStyle = BLUE2; g.font = '800 ' + Math.round(fs * 0.8) + 'px Nunito, sans-serif'; g.textAlign = 'center'; g.fillText('?', x + ww / 2, y - fs * 0.05); g.restore(); }
         x += cwid; return; }
-      if(ci === G.run.at && !G.over){ g.fillStyle = 'rgba(255,214,90,' + (0.55 + 0.3 * Math.sin(t * 7)) + ')'; g.fillRect(x - 1, y - fs * 0.95, Math.max(cwid, fs * 0.5) + 2, fs * 1.2); }
-      g.fillStyle = ci < G.run.at ? (tp && !tp.ok ? RIB : INK) : 'rgba(30,42,68,.38)'; if(c !== ' ') g.fillText(c, x, y); x += cwid; }); }); });
+      if(G.run.at >= ci && G.run.at < ci + c.n && !G.over){ g.fillStyle = 'rgba(255,214,90,' + (0.55 + 0.3 * Math.sin(t * 7)) + ')'; g.fillRect(x - 1, y - fs * (th ? 1.15 : 0.95), Math.max(cwid, fs * 0.5) + 2, fs * (th ? 1.55 : 1.2)); }
+      if(c.s !== ' '){ if(k < c.n){ g.fillStyle = 'rgba(30,42,68,.38)'; g.fillText(c.s, x, y); }   /* the ghost of the whole cluster … */
+        if(k > 0){ g.fillStyle = bad ? RIB : INK; g.fillText(k < c.n ? G.text.substr(ci, k) : c.s, x, y); } }   /* … the typed part inked on top: the stacked letter builds up as you type (pitch §3c) */
+      x += cwid; })); });
   g.restore();
 }
 /* ---------- ty-r2 drawing: 🔀 the split rail · ⚡ the rival + the start signal · 🥚 the eggs ---------- */
@@ -633,7 +668,7 @@ function drawSplit(s, sx, lead, gy, P, pw, t){
       if(fork){ const pu = 0.5 + 0.5 * Math.sin(t * 6); g.fillStyle = shut ? 'rgba(255,214,90,' + (0.5 + 0.3 * pu) + ')' : 'rgba(255,255,255,' + (0.55 + 0.3 * pu) + ')'; rr(x + pw / 2 - s2 / 2 - 5, y - s2 / 2 - 5, s2 + 10, s2 + 10, s2 * 0.3); g.fill();
         g.strokeStyle = shut ? BRASS : BLUE; g.lineWidth = Math.max(2, P * 0.07); g.stroke(); }   /* ❓ the two letters to choose between */
       g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = Math.max(1.5, P * 0.045); rr(x + pw / 2 - s2 / 2, y - s2 / 2, s2, s2, s2 * 0.2); g.fill(); g.stroke();
-      g.fillStyle = dead ? '#B5463E' : BLUE2; g.font = '700 ' + Math.round(s2 * 0.62) + 'px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(c === ' ' ? '␣' : c.toUpperCase(), x + pw / 2, y + 1);
+      g.fillStyle = dead ? '#B5463E' : BLUE2; g.font = '700 ' + Math.round(s2 * 0.62 * TF_()) + 'px ' + FONT_(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(c === ' ' ? '␣' : keyDisp(c), x + pw / 2, y + 1);
     }
     g.globalAlpha = a;
     // the tunnel mouth at the end of the word (brick arch, only on the split Qwerty is at); a shut gate = red bars + ✖
@@ -693,7 +728,7 @@ function drawQwerty(x, gy, u, t){
   g.fillStyle = '#2B2B38'; g.strokeStyle = INK; g.lineWidth = Math.max(2, u * 0.03); rr(bx - u * 0.06, cy - u * 0.06, bw + u * 0.12, u * 0.14, u * 0.07); g.fill(); g.stroke();
   g.fillStyle = PAPER; g.beginPath(); g.moveTo(x - u * 0.32, cy - u * 0.05); g.lineTo(x - u * 0.28, cy - u * 0.42); g.quadraticCurveTo(x, cy - u * 0.47, x + u * 0.3, cy - u * 0.43); g.lineTo(x + u * 0.32, cy - u * 0.05); g.fill(); g.stroke();
   // the paper on its head shows the last letters it ate (the typewriter types them)
-  const done = G.run.typed.slice(-6).map(x => x.c).join('').toUpperCase(); g.fillStyle = INK; g.font = '700 ' + Math.round(u * 0.09) + 'px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(done, x, cy - u * 0.36);
+  const done = G.run.typed.slice(-6).map(x => x.c).join('').toUpperCase(); g.fillStyle = INK; g.font = '700 ' + Math.round(u * 0.09) + 'px ' + FONT_(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(done, x, cy - u * 0.36);
   const blink = (t % 4) > 3.85 ? 0.15 : 1;
   [[-0.17, 0.11], [0.15, 0.14]].forEach(([f, r]) => { const ex = x + u * f, ey = cy - u * 0.2, er = u * r;
     g.fillStyle = '#FFFFFF'; g.strokeStyle = INK; g.lineWidth = Math.max(2, u * 0.025); g.beginPath(); g.ellipse(ex, ey, er, er * (yuck ? 0.35 : blink), 0, 0, 7); g.fill(); g.stroke();
@@ -728,10 +763,10 @@ function finishGame(quiet){
   const won = !R || R.doneT == null || G.arriveT <= R.doneT, cleared = !failed && won;   /* ⚡ beat the rival · 🥚 keep at least one egg */
   const stars = failed ? 0 : mode === 'cargo' ? E.cargoStars(G.run) : E.stars(st, G.lvl, true), score = failed ? 0 : E.score(st, G.lvl, E.SIZES[G.size]);
   const thumb = G.taps > G.kbd, secs = Math.max(1, Math.round(st.sec)), firstClear = ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
-  const missed = Object.entries(G.miss).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c]) => c === ' ' ? 'space' : c.toUpperCase());
+  const missed = Object.entries(G.miss).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c]) => c === ' ' ? 'space' : keyDisp(c));
   stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){}
   if(mode === 'line') openStation(G.st + 1);   /* only the Letter Line opens tunnels; Express + Cargo are challenges on open stations */
-  const theme = (mode === 'express' ? '⚡ vs ' + R.B.name + ' · ' : mode === 'cargo' ? '🥚 Cargo · ' : '') + G.S.em + ' ' + G.S.name + ' · ' + G.size.toUpperCase() + ' · ' + (thumb ? '🖐️ thumbs' : '⌨️ keyboard');   /* 🖐️ thumb records stay apart from ⌨️ ones (pitch §6) */
+  const theme = (G.line === 'th' ? '🇹🇭 ' : '') + (mode === 'express' ? '⚡ vs ' + R.B.name + ' · ' : mode === 'cargo' ? '🥚 Cargo · ' : '') + G.S.em + ' ' + G.S.name + ' · ' + G.size.toUpperCase() + ' · ' + (thumb ? '🖐️ thumbs' : '⌨️ keyboard');   /* 🖐️ thumb records stay apart from ⌨️ ones (pitch §6) */
   if(!failed) saveWin(G.lvl, {timeSec: secs, stars, score, theme, cleared, stats: {keysTyped: st.right, kpmBest: st.kpm, accBest: Math.round(st.acc), stationsDone: mode === 'line' ? 1 : 0, perfectLines: st.wrong ? 0 : 1, games: 1}});
   if(quiet) return;
   const hasNext = G.lvl < LEVELS.length - 1;
@@ -797,4 +832,4 @@ boot();
 <!-- 🌱 born split (b6a): when this game's first part is born, its loader's include line (TyponsterParts, a raw print scriptlet like MathQuest.html's MathQuestParts line) goes right here, after the main script -->
 </body>
 </html>
-<!-- (ty-r0+ty-r1+ty-r2+ty-r2b) END OF Typonster.html -->
+<!-- (ty-r0+ty-r1+ty-r2+ty-r2b+ty-r3) END OF Typonster.html -->
