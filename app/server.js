@@ -4686,6 +4686,13 @@ const FEAT_DEFS = {
     stationsDone: { name: 'Stations', icon: '📮', kind: 'sum', tiers: [5, 25, 100] },
     perfectLines: { name: 'Perfect lines', icon: '🦗', kind: 'sum', hidden: true },
     games: { name: 'Rounds', icon: '👾', kind: 'sum', hidden: true },
+    zipBeaten: { name: 'Zip beaten', icon: '🚁', kind: 'sum', tiers: [1, 10, 50] },   // ty-r4g ⚡ Express wins over Zip the mail drone
+    dailyDays: { name: 'Daily stamps', icon: '📮', kind: 'sum', tiers: [5, 30, 100] },   // ty-r4g 🌟 first try of the day
+    relays: { name: 'Bell Relays', icon: '🔔', kind: 'sum', tiers: [1, 10, 50] },   // ty-r4g 👥 legs driven in a Bell Relay
+    thaiKeys: { name: 'Thai keys', icon: '🇹🇭', kind: 'sum', tiers: [500, 5000, 50000] },   // ty-r4g keys on the 🇹🇭 line
+    accHard: { name: 'Accuracy at ⚡+', icon: '🎯', kind: 'max', hidden: true },   // ty-r4g Steady Fingers
+    enDone: { name: 'English line done', icon: '🇬🇧', kind: 'max', hidden: true },   // ty-r4g last 🇬🇧 station delivered
+    thDone: { name: 'Thai line done', icon: '🇹🇭', kind: 'max', hidden: true },   // ty-r4g last 🇹🇭 station delivered
   },
   'sortopus': {   // 🐙 sort-b1 — the stats the page sends with saveLevelResult (rename them with your game's own)
     sorted: { name: 'Tidy Tentacle', icon: '🐙', kind: 'sum', tiers: [50, 250, 1000] },   // sort-b1: things put home
@@ -5610,6 +5617,9 @@ const TITLE_DEFS = [
   { id: 'grid_scout', name: 'Sky Scout', icon: '🛸', hint: 'Radio 50 right spots to HQ in 🛸 Gridrone', rule: f => featVal_(f, 'gridrone', 'callsRight') >= 50 },   // gd-r0
   { id: 'grid_rover', name: 'Sea Rover', icon: '🧭', hint: "Open 5 of Mira's chests in 🛸 Gridrone (🗺️ Treasure Trail / 🔗 Chain Hunt)", rule: f => featVal_(f, 'gridrone', 'huntsDone') >= 5 },   // gd-r3a
   { id: 'typo_homerow', name: 'Home Row Hero', icon: '⌨️', hint: 'Feed Qwerty 500 keys in 👾 Typonster', rule: f => featVal_(f, 'typonster', 'keysTyped') >= 500 },   // ty-r0
+  { id: 'typo_steady', name: 'Steady Fingers', icon: '🎯', hint: 'Deliver a letter with 98 % right keys at ⚡ Hard or higher in 👾 Typonster', rule: f => featVal_(f, 'typonster', 'accHard') >= 98 },   // ty-r4g
+  { id: 'typo_express', name: 'Express Driver', icon: '🚂', hint: 'Beat 🚁 Zip the mail drone 10 times in 👾 Typonster ⚡ Express', rule: f => featVal_(f, 'typonster', 'zipBeaten') >= 10 },   // ty-r4g
+  { id: 'typo_twoscript', name: 'Two-Script Traveller', icon: '🧳', hint: 'Deliver to the last station of the 🇬🇧 AND the 🇹🇭 line in 👾 Typonster', rule: f => featVal_(f, 'typonster', 'enDone') >= 1 && featVal_(f, 'typonster', 'thDone') >= 1 },   // ty-r4g
   { id: 'sortopus_star', name: 'Tidy Tentacle', icon: '🐙', hint: 'Put 100 things home in 🐙 Sortopus', rule: f => featVal_(f, 'sortopus', 'sorted') >= 100 },   // sort-b1
   { id: 'sortopus_sea', name: 'Sea Keeper', icon: '♻️', hint: 'Keep 50 bits of trash out of the sea in 🐙 Sortopus', rule: f => featVal_(f, 'sortopus', 'trashSaved') >= 50 },   // sort-b1
   { id: 'sortopus_rules', name: 'Rule Finder', icon: '💀', hint: 'Find 10 hidden rules in 🐙 Sortopus', rule: f => featVal_(f, 'sortopus', 'rulesFound') >= 10 },   // sort-b4c
