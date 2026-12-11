@@ -7630,6 +7630,138 @@ function sciRun(name, ref, test, level, guess, rig) {
 // (sc-1+sc-2a+sc-2b+sc-2b2+sc-2c+sc-2d+sc-3a+sc-3b+sc-3c+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+sc-5a) END OF SciencetoryCode.gs
 
 ;
+/* ===== TyponsterCode.gs ===== */
+// TyponsterCode.gs — 👾 Typonster server side (ty-r3c 📝 Family Texts). Own file (pitch §7 📏 born split). Same global scope as Code.gs
+// (uses ss_, checkPlayer_, verifyAdminPin, cleanText_, Utilities, LockService).
+//  · A family member types a sample text (🇬🇧 / 🇹🇭, ≤ 600 letters, a title + who wrote it) → one row in the tab "Typing Texts".
+//    It is on every player's Letter Line at once, as a 📝 station (any open level, the whole text = one letter).
+//  · A grown-up (Admin PIN) hides / shows / deletes a text. Hidden = kept, only the grown-up list shows it. Deleted = the row says yes, never shown.
+//  · Best per text per player (the Best column, JSON {name: {k: kpm, a: accuracy, s: stars, t: yyyy-MM-dd}}) — a better ⭐ wins, then a better kpm.
+const TY_TAB = 'Typing Texts';
+const TY_MAX_ = 600, TY_MIN_ = 12, TY_TITLE_ = 40, TY_LIST_ = 60;   // letters (code points) per text · shortest text · title length · texts kept on the line
+const TY_HEADERS = [
+  ['ID', 'id', 'App id of the text (tx-…), never change'],
+  ['Title', 'title', 'The name on the 📝 station card'],
+  ['Text', 'text', 'What the player types (one paragraph, ≤ 600 letters)'],
+  ['Line', 'line', 'en = 🇬🇧 English line · th = 🇹🇭 Thai line'],
+  ['Written by', 'by', 'Who the words are by (a family member, a book …)'],
+  ['Added by', 'adder', 'The player who added it (Profiles name)'],
+  ['Added', 'added', 'yyyy-MM-dd HH:mm'],
+  ['Hidden', 'hidden', 'yes = a grown-up hid it (kept, not on the line)'],
+  ['Deleted', 'deleted', 'yes = a grown-up deleted it'],
+  ['Best', 'best', 'JSON {player: {k: kpm, a: accuracy %, s: stars, t: date}}'],
+];
+const TY_COL = { id: 0, title: 1, text: 2, line: 3, by: 4, adder: 5, added: 6, hidden: 7, deleted: 8, best: 9 };
+const TY_WIDTH = TY_HEADERS.length;
+function tySheet_() {
+  let sh = ss_().getSheetByName(TY_TAB);
+  if (!sh) {
+    sh = ss_().insertSheet(TY_TAB);
+    sh.getRange(1, 1, 1, TY_WIDTH).setValues([TY_HEADERS.map(h => h[0] + '\n' + h[1])]);
+    styleTypingTextsSheet();
+  }
+  return sh;
+}
+// Look of the Typing Texts tab (sheet standard). Safe to re-run from the editor.
+function styleTypingTextsSheet() {
+  const sh = ss_().getSheetByName(TY_TAB);
+  if (!sh) return;
+  try {
+    const head = sh.getRange(1, 1, 1, TY_WIDTH);
+    head.setValues([TY_HEADERS.map(h => '🔒 ' + h[0] + '\n' + h[1])])
+      .setBackground('#2F6FB5').setFontColor('#FFFFFF').setFontWeight('bold')
+      .setHorizontalAlignment('center').setVerticalAlignment('middle').setWrap(true);
+    head.setNotes([TY_HEADERS.map(h => h[2])]);
+    sh.setRowHeight(1, 46); sh.setFrozenRows(1); sh.setFrozenColumns(2);
+    sh.getRange(2, 1, sh.getMaxRows() - 1, TY_WIDTH).setNumberFormat('@').setFontSize(10).setVerticalAlignment('middle').setWrap(false);
+    [130, 180, 420, 60, 140, 120, 130, 70, 70, 260].forEach((w, i) => sh.setColumnWidth(i + 1, w));
+    sh.getRange(2, 1, sh.getMaxRows() - 1, 1).setFontFamily('Roboto Mono').setFontColor('#757575');
+    sh.getBandings().forEach(b => b.remove());
+    sh.getRange(1, 1, sh.getMaxRows(), TY_WIDTH).applyRowBanding().setHeaderRowColor('#2F6FB5').setFirstRowColor('#FFFFFF').setSecondRowColor('#EEF4FB');
+    sh.getProtections(SpreadsheetApp.ProtectionType.SHEET)
+      .filter(p => String(p.getDescription()).indexOf('🔒 STEAM Playground') === 0).forEach(p => p.remove());
+    sh.protect().setDescription('🔒 STEAM Playground — Typing Texts (app managed)').setWarningOnly(true);
+  } catch (e) {
+    Logger.log('styleTypingTextsSheet: ' + e.message);
+  }
+}
+function tyRows_() {
+  const sh = ss_().getSheetByName(TY_TAB), C = TY_COL;
+  if (!sh || sh.getLastRow() < 2) return [];
+  const j = v => { try { const x = JSON.parse(v || ''); return x && typeof x === 'object' ? x : {}; } catch (e) { return {}; } };
+  return sh.getRange(2, 1, sh.getLastRow() - 1, TY_WIDTH).getValues().map((r, i) => ({
+    row: i + 2, id: String(r[C.id]).trim(), title: String(r[C.title]), text: String(r[C.text]), line: String(r[C.line]) === 'th' ? 'th' : 'en', by: String(r[C.by]),
+    adder: String(r[C.adder]), added: String(r[C.added]), hidden: String(r[C.hidden]).toLowerCase() === 'yes', deleted: String(r[C.deleted]).toLowerCase() === 'yes', best: j(r[C.best]) }))
+    .filter(t => t.id && t.text && !t.deleted);
+}
+function tyWrite_(t) {
+  const sh = tySheet_(), row = [t.id, t.title, t.text, t.line, t.by, t.adder, t.added, t.hidden ? 'yes' : '', t.deleted ? 'yes' : '', JSON.stringify(t.best || {})];
+  if (t.row) sh.getRange(t.row, 1, 1, TY_WIDTH).setValues([row]);
+  else { const r = sh.getLastRow() + 1; sh.getRange(r, 1, 1, TY_WIDTH).setNumberFormat('@').setValues([row]); t.row = r; }
+}
+// what a page gets: the text + every player's best (small) — never the sheet row number
+function tyPublic_(t) { return { id: t.id, title: t.title, text: t.text, line: t.line, by: t.by, adder: t.adder, added: t.added, hidden: t.hidden, best: t.best || {} }; }
+// one paragraph: line breaks + tabs → one space, no control letters, ≤ 600 letters (Thai counts code points, a mark is a letter you type)
+function tyCleanText_(v) {
+  const s = String(v == null ? '' : v).replace(/[\u0000-\u001F\u007F​-‍﻿]/g, ' ').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/\s+/g, ' ').trim();
+  return Array.from(s).slice(0, TY_MAX_).join('').trim();
+}
+// swear words only, whole words (a family text may say "skill", "wine" or "kill the lights" — a grown-up hides anything else)
+const TY_RUDE_ = /^(FUCK\w*|SHIT\w*|CUNTS?|BITCH\w*|PORN\w*|SLUTS?|WHORES?|ASSHOLES?|BASTARDS?|NIGG\w*|FAGS?|FAGGOTS?|RETARDS?|TWATS?|WANK\w*)$/;
+function tyRude_(s) { return String(s).toUpperCase().split(/[^A-Z]+/).some(w => w && TY_RUDE_.test(w)); }
+
+// 📝 the family's texts for the page. With the grown-up PIN: the hidden ones too (the ⚙️ grown-up list).
+function getTyponsterTexts(name, pin) {
+  const all = pin != null && pin !== '' && verifyAdminPin(pin);
+  if (pin != null && pin !== '' && !all) return { ok: false, pin: false };
+  const rows = tyRows_().filter(t => all || !t.hidden);
+  return { ok: true, grown: all, texts: rows.slice(-TY_LIST_ * (all ? 3 : 1)).reverse().map(tyPublic_) };
+}
+// ➕ a family member adds a text. t = {title, text, line: 'en'|'th', by}
+function saveTyponsterText(name, t) {
+  checkPlayer_(name); t = t || {};
+  const text = tyCleanText_(t.text), title = cleanText_(String(t.title || '').replace(/\s+/g, ' '), TY_TITLE_), by = cleanText_(String(t.by || name).replace(/\s+/g, ' '), 40) || name;
+  if (Array.from(text).length < TY_MIN_) throw new Error('Type at least ' + TY_MIN_ + ' letters.');
+  if (!title) throw new Error('Give your text a title.');
+  if (tyRude_(text + ' ' + title + ' ' + by)) throw new Error('Some words are not for the Letter Line — try other words.');
+  const thai = (text.match(/[฀-๿]/g) || []).length, latin = (text.match(/[A-Za-z]/g) || []).length;
+  const line = t.line === 'th' || t.line === 'en' ? t.line : (thai > latin ? 'th' : 'en');
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const now = new Date(), x = { id: 'tx-' + now.getTime().toString(36) + Math.floor(Math.random() * 1296).toString(36), title: title, text: text, line: line, by: by, adder: name,
+      added: Utilities.formatDate(now, Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm'), hidden: false, deleted: false, best: {} };
+    tyWrite_(x);
+    return { ok: true, text: tyPublic_(x) };
+  } finally { lock.releaseLock(); }
+}
+// 🏁 the player's best on one text: a better ⭐ wins, then a faster kpm (accuracy breaks a tie)
+function saveTyponsterTextBest(name, id, r) {
+  checkPlayer_(name); r = r || {};
+  const k = Math.max(0, Math.min(2000, Math.round(Number(r.kpm) || 0))), a = Math.max(0, Math.min(100, Math.round((Number(r.acc) || 0) * 10) / 10)), s = Math.max(0, Math.min(3, Math.floor(Number(r.stars) || 0)));
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const t = tyRows_().find(x => x.id === String(id || ''));
+    if (!t) return { ok: false, gone: true };
+    const was = t.best[name], better = !was || s > (was.s || 0) || (s === (was.s || 0) && (k > (was.k || 0) || (k === (was.k || 0) && a > (was.a || 0))));
+    if (better) { t.best[name] = { k: k, a: a, s: s, t: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd') }; tyWrite_(t); }
+    return { ok: true, best: t.best, mine: t.best[name], newBest: better, first: !was };
+  } finally { lock.releaseLock(); }
+}
+// ⚙️ grown-up: hide / show (how = 'hide' | 'show') or delete (how = 'delete') a text. Needs the Admin PIN.
+function setTyponsterText(pin, id, how) {
+  if (!verifyAdminPin(pin)) return { ok: false, pin: false };
+  if (['hide', 'show', 'delete'].indexOf(how) < 0) throw new Error('Bad action.');
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const t = tyRows_().find(x => x.id === String(id || ''));
+    if (!t) return { ok: false, gone: true };
+    if (how === 'delete') t.deleted = true; else t.hidden = how === 'hide';
+    tyWrite_(t);
+    return { ok: true, id: t.id, how: how };
+  } finally { lock.releaseLock(); }
+}
+
+;
 /* ===== Events.gs ===== */
 // Events.gs — 🎪 STEAM Events (🧱 Baseline chat, B5, plan "Events — full plan.md" = project claude/events-plan.md).
 // ONE family calendar: 🎉 special days · 🔤 STEAM weeks · 🤝 family goal (· 🏆 Weekend Cup in B5d). BUILT by Test Harness/events/build_events.py —
@@ -8121,6 +8253,11 @@ return {"include": typeof include === 'function' ? include : undefined,
 "getSciencetoryData": typeof getSciencetoryData === 'function' ? getSciencetoryData : undefined,
 "getSciPlayer": typeof getSciPlayer === 'function' ? getSciPlayer : undefined,
 "sciRun": typeof sciRun === 'function' ? sciRun : undefined,
+"styleTypingTextsSheet": typeof styleTypingTextsSheet === 'function' ? styleTypingTextsSheet : undefined,
+"getTyponsterTexts": typeof getTyponsterTexts === 'function' ? getTyponsterTexts : undefined,
+"saveTyponsterText": typeof saveTyponsterText === 'function' ? saveTyponsterText : undefined,
+"saveTyponsterTextBest": typeof saveTyponsterTextBest === 'function' ? saveTyponsterTextBest : undefined,
+"setTyponsterText": typeof setTyponsterText === 'function' ? setTyponsterText : undefined,
 "eventDayFor": typeof eventDayFor === 'function' ? eventDayFor : undefined,
 "steamWeekFor": typeof steamWeekFor === 'function' ? steamWeekFor : undefined,
 "eventNextDays": typeof eventNextDays === 'function' ? eventNextDays : undefined,
