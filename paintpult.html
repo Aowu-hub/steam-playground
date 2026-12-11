@@ -149,10 +149,11 @@
   #pads button.pp-on{filter:drop-shadow(0 0 6px #FFD447) drop-shadow(0 0 2px #FFD447);}
   .pp-hide{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom, 0px));display:flex;gap:10px;z-index:6;flex-wrap:wrap;justify-content:center;width:min(560px,94%);}
   .pp-hide .sp-btn{flex:1 1 150px;min-height:52px;font-size:1.02rem;}
+  .pp-hide.has-flip .sp-btn{flex:1 1 0;padding-left:6px;padding-right:6px;}   /* 🧩 pp-r4b ↔ Flip (only with an L piece in the fleet): 3 buttons share one row */
   .pp-hide .pp-tip{flex:1 1 100%;text-align:center;font-weight:800;color:#0F2E4A;background:rgba(255,255,255,.85);border-radius:12px;padding:6px 10px;font-size:0.88rem;}
   /* 🧊 pp-r2b: a sideways phone in 3D — the hide panel is a slim column on the LEFT, so your island gets the whole height */
   @media (orientation: landscape) and (max-height: 520px){ body.pp3d .pp-hide{left:calc(10px + env(safe-area-inset-left, 0px));transform:none;width:184px;flex-direction:column;flex-wrap:nowrap;gap:7px;}
-    body.pp3d .pp-hide .sp-btn{flex:0 0 auto;min-height:46px;font-size:.95rem;} body.pp3d .pp-hide .pp-tip{flex:0 0 auto;font-size:.8rem;padding:5px 8px;} }
+    body.pp3d .pp-hide .sp-btn, body.pp3d .pp-hide.has-flip .sp-btn{flex:0 0 auto;min-height:46px;font-size:.95rem;} body.pp3d .pp-hide .pp-tip{flex:0 0 auto;font-size:.8rem;padding:5px 8px;} }
   /* 🕹️ pads (pad rule §11c): a tap game — the field is the main control; 👉 the 🌸 ring = 🎯 Throw (main) + 🏝️ Switch island */
   .pads{display:none;} body.touchy .pads{display:block;}
   #pad-r{position:absolute;right:0;bottom:0;z-index:4;}
@@ -306,6 +307,7 @@
     <div class="pp-dock hidden" id="pp-dock"></div>
     <div class="pp-hide hidden" id="pp-hide"><div class="pp-tip" id="pp-tip">🏝️ Your pieces are hidden on your island. Pinchy can't see them!</div>
       <button class="btn sp-btn sp-secondary" id="btn-shuffle" data-sound="pop" onclick="shufflePieces()">🎲 Shuffle</button>
+      <button class="btn sp-btn sp-secondary hidden" id="btn-flip" data-sound="none" onclick="flipPiece()">↔ Flip</button>
       <button class="btn sp-btn sp-primary" id="btn-battle" data-sound="pop" onclick="startBattle()">🎯 Battle!</button></div>
     <div class="pp-radio hidden" id="pp-radio"><div class="rp-pad" id="rp-l"></div><div class="rp-mid" id="rp-mid"><div class="rp-say" id="rp-say">📻 Which square?</div><div class="rp-code" id="rp-code"><span id="rp-cc">?</span><span id="rp-rr">?</span></div><button class="rp-fire" id="rp-fire" data-sound="none">🔥 Fire!</button></div><div class="rp-pad" id="rp-r"></div></div>
     <div class="pads" id="pads">
@@ -338,6 +340,8 @@ const SESSION_START = Number(''+__SP("sessionStart")+'') || null;
 const DURATION_MIN = Number(''+__SP("durationMin")+'') || null;
 const $ = id => document.getElementById(id);
 const ppClamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// 🧩 pp-r4b: what this world calls a piece (🌾 a Ferry is a 🚂 Train) — falls back to the rules' name
+const kindOf = k => Object.assign({}, PPE.KINDS[k], (window.PPW && PPW.nameOf && G && PPW.nameOf(G.world, k)) || {});
 const S = {players: [], progress: {}, settings: {}, avatars: {}, player: '', age: ''};
 let G = null, rafId = 0, lockHandle = null;
 ['t-icon'].forEach(id => { const e = $(id); if(e) e.textContent = GAME_ICON; }); ['t-name', 'm-name'].forEach(id => { const e = $(id); if(e) e.textContent = GAME_NAME; }); $('m-goal').textContent = GAME_GOAL;
@@ -405,7 +409,7 @@ UI.navBar($('back-btn'), {onclick: false});
 const pickKey = k => 'sp_' + GAME_ID + '_' + k + ':' + (S.player || '');
 const ls = {get: k => { try{ return localStorage.getItem(pickKey(k)); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(pickKey(k), String(v)); }catch(e){} }};
 const gfPick = (el, on) => { if(window.GF && GF.pick) GF.pick(el, on); };
-const PICK = {mode: 'classic', size: 'std', lvl: 0, help: 'auto', noTouch: false, players: 3, view3d: true, page: 0, world: 'sea', paint: '', lucky: false};   // 🌍 🎨 🎲 pp-r4a
+const PICK = {mode: 'classic', size: 'std', lvl: 0, help: 'auto', noTouch: false, players: 3, view3d: true, page: 0, world: 'sea', paint: '', lucky: false, shapes: false};   // 🌍 🎨 🎲 pp-r4a · 🧩 pp-r4b
 function myAvatar(name){ const a = S.avatars[name || S.player]; return a ? fixAv(a) : defaultAvatar(name || S.player || GAME_ID); }
 function paintOf(av){ try{ const c = OUTFIT_COLS[av.outfitColor]; if(typeof c === 'string' && c !== '#F4F4F4' && c !== '#2B2D42') return c; }catch(e){} return '#FF4FA3'; }   // 🎨 your splats = your outfit colour (too pale / too dark → pink)
 // 🎨 pp-r4a: your paint = the swatch you picked (none yet = the paint nearest your outfit colour, as before) · every colour has a pattern
@@ -431,6 +435,7 @@ function choosePlayer(name){
   PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.help = ls.get('help') || 'auto'; PICK.noTouch = ls.get('noTouch') === '1'; PICK.view3d = ls.get('view3d') !== '0';
   PICK.players = ls.get('players') === '4' ? 4 : 3;
   PICK.world = window.PPW ? PPW.world(ls.get('world')).k : 'sea'; PICK.paint = window.PPW && PPW.col(ls.get('paint')) ? ls.get('paint') : ''; PICK.lucky = ls.get('lucky') === '1';   // 🌍 🎨 🎲 pp-r4a
+  PICK.shapes = ls.get('shapes') === '1';   // 🧩 pp-r4b
   const link = UI.modeLink ? UI.modeLink(MODE_LINK) : MODE_LINK;   // ✨ ?mode= deep link — used ONCE (a later player switch doesn't jump again)
   if(link && MODES.some(m => m.k === link)) PICK.mode = link;
   $('who-name').textContent = name; SAVED = {}; renderSetup(); showScreen('menu'); readSaves();
@@ -515,6 +520,8 @@ function renderSetup(){
   hp.onclick = () => { PICK.help = {auto: 'on', on: 'off', off: 'auto'}[PICK.help] || 'auto'; ls.set('help', PICK.help); markPicks(); }; ob.appendChild(hp);
   if(!puz){ const nt = document.createElement('button'); nt.className = 'sp-btn sp-secondary chip'; nt.id = 'opt-touch'; nt.setAttribute('data-sound', 'pop');
     nt.onclick = () => { PICK.noTouch = !PICK.noTouch; ls.set('noTouch', PICK.noTouch ? 1 : 0); markPicks(); }; ob.appendChild(nt); }
+  if(PP3_MODES.includes(mode)){ const sh = document.createElement('button'); sh.className = 'sp-btn sp-secondary chip'; sh.id = 'opt-shapes'; sh.setAttribute('data-sound', 'pop');   // 🧩 pp-r4b (FB179600321538421)
+    sh.onclick = () => { PICK.shapes = !PICK.shapes; ls.set('shapes', PICK.shapes ? 1 : 0); markPicks(); }; ob.appendChild(sh); }
   if(ffa){ const lk = document.createElement('button'); lk.className = 'sp-btn sp-secondary chip'; lk.id = 'opt-lucky'; lk.setAttribute('data-sound', 'pop');   // 🎲 pp-r4a: Aowu's idea as an option
     lk.onclick = () => { PICK.lucky = !PICK.lucky; ls.set('lucky', PICK.lucky ? 1 : 0); markPicks(); }; ob.appendChild(lk); }
   if(PP3_MODES.includes(mode) && !PP3_OFF()){   // 🧊 pp-r2a: the 3D view (⭐ on) + a look at every 3D piece
@@ -553,6 +560,7 @@ function markPicks(){
   const L = levelFor(PICK.mode === 'daily' ? 1 : PICK.lvl, PICK.size), puz = IS_PUZZLE(PICK.mode);
   const hp = $('opt-help'); if(hp) hp.textContent = (puz ? '🌱 Kid help (water fills in): ' : '🌱 Kid help (glow): ') + (L.hardcore ? 'Off in 💀' : PICK.help === 'auto' ? 'Auto · ' + (L.help ? 'On' : 'Off') : PICK.help === 'on' ? 'On' : 'Off');
   const nt = $('opt-touch'); if(nt) nt.textContent = '🧱 Pieces never touch: ' + (PICK.noTouch ? 'On' : 'Off');
+  const sh = $('opt-shapes'); if(sh) sh.textContent = PICK.shapes ? '🧩 Shapes: On · 🏯 ⛴️ 🏡 🏪' : '🧩 Shapes (2×4 · L · T …): Off';
   const v3 = $('opt-3d'); if(v3) v3.textContent = PICK.view3d ? '🧊 3D islands: On' : '📋 Flat board (3D off)';
   $('btn-start').textContent = startText(); contButton();
 }
@@ -732,11 +740,12 @@ cv.addEventListener('pointerup', e => { const d = G && G.drag; if(!d || d.id !==
 cv.addEventListener('pointercancel', () => { if(G){ G.drag = null; G.place = null; } });
 // ✋ pp-r2b placing (Aowu pick C ⭐): grab a piece on YOUR island → it floats and follows your finger square by square (only where it fits) · a tap = turn it
 function placeDown(e, px, py){ if(V.fly && V.camTo > 0.5){ peek('me'); return; } const at = cellAt(V.me, px, py); if(!at) return; const n = G.M.n, B = G.M.me.board, id = B.who[at[0] * n + at[1]]; if(id < 0) return;
-  const p = B.pieces[id]; G.place = {id, pid: e.pointerId, gr: at[0] - p.r, gc: at[1] - p.c, sx: px, sy: py, moved: false, t: G.t}; try { cv.setPointerCapture(e.pointerId); } catch(_){} UISound.play('tap'); }
+  const p = B.pieces[id]; G.place = {id, pid: e.pointerId, gr: at[0] - p.r, gc: at[1] - p.c, sx: px, sy: py, moved: false, t: G.t}; G.picked = /* 🧩 the piece ↔ Flip works on */ id; try { cv.setPointerCapture(e.pointerId); } catch(_){} UISound.play('tap'); }
 cv.addEventListener('pointermove', e => { const q = G && G.place; if(!q || q.pid !== e.pointerId) return; const rr = cv.getBoundingClientRect(), x = e.clientX - rr.left, y = e.clientY - rr.top;
   if(Math.hypot(x - q.sx, y - q.sy) > 10) q.moved = true; if(!q.moved) return; const at = cellAt(V.me, x, y); if(!at) return;
-  const p = G.M.me.board.pieces[q.id], r = ppClamp(at[0] - (p.dir === 'v' ? q.gr : 0), 0, G.M.n - 1), c = ppClamp(at[1] - (p.dir === 'h' ? q.gc : 0), 0, G.M.n - 1);
-  if(PPE.movePiece(G.M, 'me', q.id, r, c, p.dir)){ UISound.play('tap'); G.flash.push({side: 'me', piece: q.id, t: G.t}); } });
+  const p = G.M.me.board.pieces[q.id], r = ppClamp(at[0] - q.gr, 0, G.M.n - 1), c = ppClamp(at[1] - q.gc, 0, G.M.n - 1);   // 🧩 pp-r4b: the grabbed square stays under your finger (straight: gr / gc is 0 across the line)
+  const ok = PPE.canPlace(G.M.me.board, p.len, r, c, p.dir, G.M.noTouch, q.id, p.k); q.ghost = {cells: PPE.cellsFor(p.k, r, c, p.dir), ok};   // 👻 where it would land: green fits · red doesn't
+  if(ok && PPE.movePiece(G.M, 'me', q.id, r, c, p.dir)){ UISound.play('tap'); G.flash.push({side: 'me', piece: q.id, t: G.t}); } });
 cv.addEventListener('pointerup', e => { const q = G && G.place; if(!q || q.pid !== e.pointerId) return; G.place = null;
   if(q.moved){ moment('place', G.t); actNow(G.me, 'place'); UISound.play('pop'); return; }
   if(PPE.turnPiece(G.M, 'me', q.id)){ UISound.play('pop'); G.flash.push({side: 'me', piece: q.id, t: G.t}); moment('place', G.t); }
@@ -804,7 +813,7 @@ function startGame(lvl, from){
     PP3D.boot(PP3_HOOKS).then(ok => { if(!ok){ UI.toast('📋 This device shows the flat board (3D could not start)'); return; } if(G && !G.pz && want3d(G.mode) && !PP3D.live){ PP3D.enter(); layout(); } });
   const L = levelFor(lvl, PICK.size), mode = PICK.mode;
   let M = from && from.M ? PPE.unpack(from.M) : null;
-  if(!M) M = PPE.newMatch({n: L.n, mode, level: lvl, seed: (Date.now() >>> 0) ^ 0x5eed, noTouch: PICK.noTouch, players: PICK.players, first: lvl === 5 ? 'bot' : 'me', windy: PICK.world === 'sky' && PP3_MODES.includes(mode)});
+  if(!M) M = PPE.newMatch({n: L.n, mode, level: lvl, seed: (Date.now() >>> 0) ^ 0x5eed, noTouch: PICK.noTouch, players: PICK.players, first: lvl === 5 ? 'bot' : 'me', windy: PICK.world === 'sky' && PP3_MODES.includes(mode), shapes: PICK.shapes && PP3_MODES.includes(mode)});
   G = newG(lvl, L, mode); G.M = M; G.pz = null;
   if(window.PPW){ const fw = from && from.world, fp = from && from.paint; G.world = PPW.world(fw || PICK.world).k; const mc = PPW.col(fp) || myCol();   // 🌍 🎨 pp-r4a
     G.teams = PPW.teams(mc.k, M.sides.slice(1).map(s0 => s0.id)); G.me.paint = mc.hex; G.me.col = mc; G.lucky = mode === 'ffa' && PICK.lucky; G.flight = G.world === 'space' ? 1.35 : 1; }   // 🚀 low gravity: a slower throw (the 3D view draws it higher)
@@ -815,7 +824,9 @@ function startGame(lvl, from){
   $('pp-dock').classList.add('hidden'); $('pp-dock').dataset.k = '';
   if(from){ $('pp-hide').classList.add('hidden'); }
   else { $('pp-hide').classList.remove('hidden'); $('pp-tip').textContent = L.guided ? '🏝️ These are YOUR pieces. Pinchy can’t see them — ✋ drag one to move it, then 🎯 Battle!'
-    : G.M.terrain ? '🗺️ Boats on the water, buildings on the land · ✋ drag a piece · tap it to turn · or 🎲 Shuffle' : '🏝️ Hide your pieces: ✋ drag one · tap it to turn · or 🎲 Shuffle — then 🎯 Battle!'; }
+    : G.M.terrain ? '🗺️ Boats on the water, buildings on the land · ✋ drag a piece · tap it to turn · or 🎲 Shuffle' : '🏝️ Hide your pieces: ✋ drag one · tap it to turn · or 🎲 Shuffle — then 🎯 Battle!';
+    if(G.M.shapes && !L.guided) $('pp-tip').textContent = '🧩 Shapes! ✋ drag a piece · tap it to turn' + (G.M.fleet.some(PPE.canMirror) ? ' · ↔ Flip the 🏡 L' : '') + ' · or 🎲 Shuffle'; }
+  const fl = !from && G.M.fleet.some(PPE.canMirror); $('btn-flip').classList.toggle('hidden', !fl); $('pp-hide').classList.toggle('has-flip', fl);   // 🧩 pp-r4b
   if(want3d(mode) && PP3D.state === 'ready') PP3D.enter(); else if(window.PP3D) PP3D.leave();
   showScreen('play'); BAR.fit(); stageBox(); buildTabs(); layout();
   G.mood = startMood(); calloutSetup();
@@ -855,6 +866,10 @@ function radioShow(){ const R = G && G.radio; if(!R) return; const L = (window.P
 function radioFire(){ const R = G && G.radio; if(!R || R.c == null || R.r == null || G.M.turn !== 'me' || G.busy) { UISound.play('error'); return; }
   const code = radioCode(); say('📻 Copy — ' + code + '! Firing!', 'small'); tryThrow(R.r, R.c); R.c = R.r = null; radioShow(); }
 function radioTick(){ if(!G || !G.radio || !radioOn()) return; const k = G.M.turn + ':' + (G.busy ? 1 : 0) + ':' + G.M.me.shots; if(k !== G.radioK){ G.radioK = k; radioShow(); } }
+// ↔ pp-r4b: flip the 🏡 L you touched last (else the first one) — a mirror image, the same squares count
+function flipPiece(){ if(!G || G.phase !== 'hide') return; const B = G.M.me.board, p0 = B.pieces[G.picked], p = p0 && PPE.canMirror(p0.k) ? p0 : B.pieces.find(q => PPE.canMirror(q.k)); if(!p) return;
+  if(PPE.mirrorPiece(G.M, 'me', p.id)){ G.picked = p.id; UISound.play('pop'); G.flash.push({side: 'me', piece: p.id, t: G.t}); moment('place', G.t); actNow(G.me, 'place'); }
+  else { UISound.play('error'); say('No room to flip it there — drag it first!', 'small'); } }
 function shufflePieces(){ if(!G || G.phase !== 'hide') return; PPE.reshuffle(G.M, 'me', (Date.now() >>> 0) ^ Math.floor(Math.random() * 1e9)); UISound.play('pop'); G.flash.push({side: 'me', all: true, t: G.t}); moment('place', G.t); actNow(G.me, 'place'); }
 function startBattle(){
   if(!G || G.phase !== 'hide') return; G.phase = 'battle'; $('pp-hide').classList.add('hidden');
@@ -933,16 +948,16 @@ function landBall(b){
     rivalAct(b.tgt, painted.length ? 'shell' : anyHit ? 'duck' : 'snap'); parrotAct(good ? 'flap' : 'hide', G.t, painted.length ? '🎨!' : '');
     if(sea) say('🌊 Sploosh — into the sea! ' + (G.lvlHard ? 'Watch the 💨 wind' : 'Pull a little less / more'), 'small');
     else if(pw && b.kind === 'flare') say(pw.found ? '🔦 ' + pw.found + ' hidden square' + (pw.found > 1 ? 's' : '') + ' spotted — they sparkle ✨' : '🔦 All clear around ' + tag, 'good');
-    else if(painted.length){ painted.forEach(o => G.flash.push({side: b.tgt, piece: o.piece.id, t: G.t})); const k0 = PPE.KINDS[painted[0].piece.k]; say(k0.icon + ' ' + k0.name + ' fully painted!', 'big'); }
+    else if(painted.length){ painted.forEach(o => G.flash.push({side: b.tgt, piece: o.piece.id, t: G.t})); const k0 = kindOf(painted[0].piece.k); say(k0.icon + ' ' + k0.name + ' fully painted!', 'big'); }
     else if(pw) say(PPE.POWERS[b.kind].icon + ' ' + outs.filter(o => o.res !== 'miss').length + ' splat' + (outs.filter(o => o.res !== 'miss').length === 1 ? '' : 's') + '!', anyHit ? 'good' : 'small');
     else if(anyHit){ const st = M.me.streak; say(st >= 3 ? '🔥 ' + st + ' splats in a row!' : ['Splat!', 'Got one!', 'Paint hit!'][Math.floor(Math.random() * 3)] + ' ' + tag, 'good'); }
     else if(Math.random() < 0.35) say('Sploosh — water at ' + tag, 'small');
   } else if(b.tgt === 'me'){
     moment(anyHit ? 'duck' : 'botMiss', G.t);
     if(anyHit){ rivalAct(b.who, 'snap'); parrotAct('hide'); }
-    if(anyHit){ actNow(G.me, 'duck'); G.duckT = G.t; painted.forEach(o => { G.flash.push({side: 'me', piece: o.piece.id, t: G.t}); say('Oh no — ' + rivalOf(b.who).name + ' painted your ' + PPE.KINDS[o.piece.k].name + '!', 'good'); }); }
+    if(anyHit){ actNow(G.me, 'duck'); G.duckT = G.t; painted.forEach(o => { G.flash.push({side: 'me', piece: o.piece.id, t: G.t}); say('Oh no — ' + rivalOf(b.who).name + ' painted your ' + kindOf(o.piece.k).name + '!', 'good'); }); }
   } else { moment('botOther', G.t); if(painted.length) rivalAct(b.tgt, 'shell'); else if(anyHit) rivalAct(b.tgt, 'duck');
-    if(painted.length) say(rivalOf(b.who).icon + ' painted ' + rivalOf(b.tgt).icon + '’s ' + PPE.KINDS[painted[0].piece.k].name + '!', 'small'); }
+    if(painted.length) say(rivalOf(b.who).icon + ' painted ' + rivalOf(b.tgt).icon + '’s ' + kindOf(painted[0].piece.k).name + '!', 'small'); }
   PPE.takeEvents(M).forEach(e => {
     if(e.type === 'turn') G.turnSwap = G.t;
     if(e.type === 'earn' && e.who === 'me'){ const P = PPE.POWERS[e.ball]; say('🎇 Power ball! ' + P.icon + ' ' + P.name, 'big'); UISound.play('success'); }
@@ -1032,10 +1047,16 @@ function islandBase(B, foe, land){
 }
 function roundRect(x, y, w, h, r){ g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function drawPiece(B, p, alpha, painted){
+  if(PPE.isShape(p.k)){ const R0 = boardRect(B), s = B.s, set = new Set(p.cells.map(q => q[0] + ',' + q[1])); g.globalAlpha = alpha;   // 🧩 pp-r4b: one tile per square, joined where squares touch
+    g.fillStyle = painted ? '#B9C7D6' : ({castle: '#C9A27A', ferry: '#FFFFFF', raft: '#C48F55', cottage: '#FFE0B8', market: '#F2D27A'})[p.k] || '#ccc'; g.strokeStyle = 'rgba(60,40,20,.55)'; g.lineWidth = Math.max(1, s * 0.06);
+    p.cells.forEach(([y, x]) => { const m = s * 0.12, l = R0.l + x * s + (set.has(y + ',' + (x - 1)) ? 0 : m), t = R0.t + y * s + (set.has((y - 1) + ',' + x) ? 0 : m),
+      r = R0.l + (x + 1) * s - (set.has(y + ',' + (x + 1)) ? 0 : m), b = R0.t + (y + 1) * s - (set.has((y + 1) + ',' + x) ? 0 : m); g.fillRect(l, t, r - l, b - t); });
+    const cy = p.cells.reduce((a, q) => a + q[0], 0) / p.cells.length, cx = p.cells.reduce((a, q) => a + q[1], 0) / p.cells.length;
+    if(typeof emo === 'function') emo(g, kindOf(p.k).icon, R0.l + (cx + 0.5) * s, R0.t + (cy + 0.5) * s, Math.round(s * 0.7)); g.globalAlpha = 1; return; }
   const R0 = boardRect(B), s = B.s, l = R0.l + p.c * s + s * 0.12, t = R0.t + p.r * s + s * 0.12, w = (p.dir === 'h' ? p.len : 1) * s - s * 0.24, h = (p.dir === 'v' ? p.len : 1) * s - s * 0.24;
   g.globalAlpha = alpha; g.fillStyle = painted ? '#B9C7D6' : ({fort: '#C9A27A', lighthouse: '#F2F2F2', hut: '#B07A4A', boat: '#FFFFFF', canoe: '#D58B4F'})[p.k] || '#ccc';
   g.strokeStyle = 'rgba(60,40,20,.55)'; g.lineWidth = Math.max(1, s * 0.06); g.beginPath(); roundRect(l, t, w, h, s * 0.22); g.fill(); g.stroke();
-  if(typeof emo === 'function') emo(g, PPE.KINDS[p.k].icon, l + w / 2, t + h / 2, Math.round(s * 0.62)); g.globalAlpha = 1;
+  if(typeof emo === 'function') emo(g, kindOf(p.k).icon, l + w / 2, t + h / 2, Math.round(s * 0.62)); g.globalAlpha = 1;
 }
 function drawIsland(id){
   const foe = id !== 'me'; if(foe && id !== G.tgt) return; const B = foe ? V.foe : V.me, R0 = boardRect(B); if(R0.r < -20 || R0.l > V.w + 20) return;
@@ -1060,7 +1081,7 @@ function drawIsland(id){
     if(board.spot[i] && typeof emo === 'function') emo(g, '✨', cx + Math.sin(G.t * 3 + i) * s * 0.05, cy, Math.round(s * 0.5)); } }
   // 🌈 "Fully painted!" flash
   G.flash = G.flash.filter(f => G.t - f.t < 1); G.flash.forEach(f => { if((f.side === 'foe' ? G.tgt : f.side) !== id) return; const a = 1 - (G.t - f.t);
-    const ps = f.all ? board.pieces : [board.pieces[f.piece]]; ps.forEach(p => { if(!p) return; const l = R0.l + p.c * s, t = R0.t + p.r * s, w = (p.dir === 'h' ? p.len : 1) * s, h = (p.dir === 'v' ? p.len : 1) * s;
+    const ps = f.all ? board.pieces : [board.pieces[f.piece]]; ps.forEach(p => { if(!p) return; const ys = p.cells.map(q => q[0]), xs = p.cells.map(q => q[1]), l = R0.l + Math.min(...xs) * s, t = R0.t + Math.min(...ys) * s, w = (Math.max(...xs) - Math.min(...xs) + 1) * s, h = (Math.max(...ys) - Math.min(...ys) + 1) * s;   // 🧩 the box round any shape
       g.strokeStyle = 'hsla(' + Math.round(G.t * 600 % 360) + ',95%,60%,' + a + ')'; g.lineWidth = Math.max(2, s * 0.14); g.beginPath(); roundRect(l + 2, t + 2, w - 4, h - 4, s * 0.25); g.stroke(); }); });
   // 🌱 kid help: glow around an unfinished splat · ⚡ aim ghost / cursor · 🎇 the squares a ready power ball would touch
   if(foe && G.phase === 'battle' && !M.over && M.turn === 'me'){
@@ -1322,7 +1343,7 @@ function drawPuzzle(){
   P.pieces.slice().sort((a, b) => b.cells.length - a.cells.length).forEach(p => { const done = pzPieceDone(pz, p), w = chip * (1.2 + p.cells.length * 0.42);
     if(lx + w > R0.r + s * 1.2){ return; }
     g.fillStyle = done ? 'rgba(60,185,74,.9)' : 'rgba(15,46,74,.55)'; g.beginPath(); roundRect(lx, ly - chip * 0.45, w, chip * 0.9, chip * 0.4); g.fill();
-    if(typeof emo === 'function') emo(g, PPE.KINDS[p.k].icon, lx + chip * 0.5, ly, Math.round(chip * 0.62));
+    if(typeof emo === 'function') emo(g, kindOf(p.k).icon, lx + chip * 0.5, ly, Math.round(chip * 0.62));
     g.fillStyle = '#fff'; g.fillText((done ? '✓ ' : '') + '▮'.repeat(p.cells.length), lx + chip * 0.95, ly + 1); lx += w + chip * 0.25; });
   drawCrew(); drawFx();
   // 👆 🌱 first-time hint: a given piece square says "start here"
@@ -1601,4 +1622,4 @@ boot();
 <script src="inc/Paintpult_book.js"></script>   <!-- 📖 pp-r3b: the part loader + the Puzzle Book (Paintpult_book) — online it loads when 📖 is picked; offline + tests inline -->
 </body>
 </html>
-<!-- (paintpult-r0+pp-r1+pp-r3a+pp-r2a+pp-r2b+pp-r3b+pp-k2) END OF Paintpult.html -->
+<!-- (paintpult-r0+pp-r1+pp-r3a+pp-r2a+pp-r2b+pp-r3b+pp-k2+pp-r4b) END OF Paintpult.html -->
