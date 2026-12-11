@@ -40,7 +40,7 @@ function ss_() {
 // head with a raw print scriptlet calling include('UiKit').
 // 🚪 AS-1 one door: include('AvatarKit') also brings the files listed here (same order), so no page has to change when the avatar family grows.
 // Keep each list on ONE line — the test harness (gasmock.js) and the 📲 offline builder (build.js) read these two lines from this file.
-const INCLUDE_ALSO_ = {TyponsterKeys: ['TyponsterText_en', 'TyponsterText_th'], WordBoardFull: ['WordEnable'], SortopusItems: ['SortopusItems_sea', 'SortopusItems_laundry', 'SortopusItems_market', 'SortopusItems_daily', 'SortopusItems_toys', 'SortopusItems_home', 'SortopusItems_space'], DashboreeParts: ['DashboreeTiles', 'DashboreeRain', 'DashboreeDodge', 'DashboreeLava', 'DashboreeDash', 'DashboreeCups', 'DashboreeGravity', 'DashboreeTarget', 'DashboreeStairs', 'DashboreeMaze', 'DashboreeRoad', 'DashboreeTrack', 'DashboreeSpot', 'DashboreeBeat', 'DashboreeTower'], BooksParts: ['BooksCorner', 'Book_st1', 'BallSkins', 'AvatarKit', 'AvatarActing'], WelcomeShow: ['WelcomeScene', 'IsoKit', 'IsoProps', 'IsoLook_cherry', 'IsoLook_snow', 'IsoLook_jungle', 'IsoLook_lava', 'IsoLook_desert'], UiKit: ['UiKitNet', 'UiKitPlay', 'UiKitMusic'], AvateerWorld: ['AvateerIsle1', 'AvateerIsle1_landing', 'AvateerIsle1_mango', 'AvateerIsle1_camps', 'AvateerIsle1_temple', 'AvateerIsle1_shrine', 'AvateerIsle1_lotus', 'AvateerStory_il1', 'AvateerView3D', 'AvateerIsle1_temple3d', 'AvateerFarm3D'], AvatarKit: ['AvatarActing', 'AvatarMotion', 'MotionFX2', 'MotionTurn', 'MotionWalk', 'MotionFace', 'MotionWear', 'MotionCarry', 'MotionGround', 'MotionJoints', 'MotionTop', 'MotionPillar', 'MotionPrime', 'MotionPrime_thai', 'MotionFuse', 'MotionFuse2', 'MotionBossFX', 'MotionFireball', 'MotionActs', 'MotionShed', 'MotionSwap', 'MotionFeel', 'MotionSound', 'MotionMore', 'MotionTrait', 'MotionTrait2', 'MotionMagic', 'AvatarActs', 'AvatarWeapons', 'AvatarKitRealm', 'AvatarKitSpell', 'AvatarKitThings', 'AvatarKitDetective', 'AvatarKitInventor'], MotionTop: ['MotionPillar'], CreatureKit: ['CreatureSea', 'CreatureSky', 'CreatureElephant', 'MotionCreature', 'MotionJoints', 'MotionFireball', 'MotionShed', 'MotionSwap', 'MotionFeel', 'MotionSound', 'MotionMore', 'CreatureCast'], GameFrame: ['EventKit', 'EventUi', 'EventFrame', 'GameCovers', 'Cover_maze', 'Cover_chess', 'Cover_memory', 'Cover_hopper', 'Cover_robot_adventure', 'Cover_stacking_sim', 'Cover_pinball', 'Cover_turbo', 'Cover_alignext', 'Cover_block_drop', 'Cover_checkers', 'Cover_double_up', 'Cover_pop_blocks', 'Cover_sweet_swap', 'Cover_eyes_brain', 'Cover_geoscout', 'Cover_georead', 'Cover_beat_corner', 'Cover_polyplot', 'Cover_wisdeck', 'Cover_sla_brall', 'Cover_soul_bopper', 'Cover_snakeast', 'Cover_brawl_buddies', 'Cover_minigames', 'Cover_number_board', 'Cover_word_board', 'Cover_number_grid', 'Cover_math_quest', 'Cover_sciencetory', 'Cover_avatarealm', 'Cover_starter', 'Cover_blasoff', 'CardArt', 'GameLogos', 'Motto', 'Cover_pyraspike', 'Cover_avateer', 'Cover_gopalm', 'Cover_closecret', 'Cover_spellspin', 'Cover_imaword', 'Cover_crackaword', 'Cover_paintpult', 'Cover_boxstery', 'Cover_dashboree', 'Cover_flingdom', 'Cover_nogshot', 'Cover_taglight', 'Cover_sortopus', 'Cover_typonster', 'Cover_gridrone'], IsoProps: ['IsoPropsBloom', 'IsoLook_jungle', 'IsoLook_cherry', 'IsoLook_desert', 'IsoLook_snow', 'IsoLook_farm', 'IsoLook_grow', 'IsoLook_lava', 'IsoLook_coral', 'IsoLook_moon', 'IsoLook_castle', 'IsoLook_realm', 'IsoLook_raptor', 'IsoLook_bolt', 'IsoLook_wild', 'IsoLook_kitchen', 'IsoLook_horde', 'IsoLook_monster', 'IsoLook_myth', 'IsoLook_reef', 'IsoLook_cloud', 'IsoLook_wizard', 'IsoLook_gear', 'IsoLook_detective', 'IsoLook_toybox', 'IsoLook_dust', 'IsoLook_trail', 'IsoLook_touch', 'IsoLook_isle1', 'IsoLook_isle1b', 'IsoLook_isle1c', 'IsoLook_isle1d', 'IsoLook_isle1e', 'IsoLook_isle1f', 'IsoLook_isle2', 'IsoLook_wonder', 'IsoLook_wonder2', 'IsoLook_wonder3'], SciLab: ['SciLab_cosmic', 'SciLab_thermo', 'SciLab_electro', 'SciLab_optics', 'SciLab_acoustics', 'SciLab_geo', 'SciLab_bio', 'SciLab_chem', 'SciLab_quantum', 'SciLab_particle'], MathQuestParts: ['MathQuest_words', 'MathQuest_tests', 'MathQuest_puzzles'], PolyplotParts: ['Polyplot_link'], WisDeckParts: ['WisDeck_link'], BrawlBuddiesParts: ['BrawlBuddies_adv', 'BrawlBuddies_link', 'LinkPads', 'LinkScreens', 'BrawlBuddies_screens'], PokadifParts: ['Pokadif_cases', 'Pokadif_race', 'Pokadif_fx', 'Pokadif_iso', 'Pokadif_guests', 'CreatureKit', 'LootKit', 'GameLogos', 'IsoKit', 'IsoProps', 'IsoLook_jungle', 'IsoLook_cherry', 'IsoLook_desert', 'IsoLook_snow', 'IsoLook_farm', 'IsoLook_grow', 'IsoLook_lava', 'IsoLook_coral', 'IsoLook_moon', 'IsoLook_castle', 'IsoLook_realm', 'IsoLook_raptor', 'IsoLook_bolt', 'IsoLook_wild', 'IsoLook_kitchen', 'IsoLook_horde', 'IsoLook_monster', 'IsoLook_myth', 'IsoLook_reef', 'IsoLook_cloud', 'IsoLook_wizard', 'IsoLook_gear', 'IsoLook_detective', 'IsoLook_toybox', 'IsoLook_dust'], SlaBrallParts: ['SlaBrall_cup', 'SlaBrall_play'], SoulBopperParts: ['SoulBopper_link', 'LinkPads', 'LinkScreens', 'SoulBopper_screens'], SnakizeParts: ['Snakize_link', 'LinkPads', 'LinkScreens', 'Snakize_screens'], TurboParts: ['Turbo_link', 'LinkPads', 'LinkScreens', 'Turbo_screens'], PyraDiveParts: ['PyraDive_cups', 'PyraDive_play', 'PyraDiveMotion', 'LinkKit', 'LinkPads', 'PyraDive_link', 'LinkScreens', 'PyraDive_screens'], BlasOffFrame: ['BlasOffMotion'], BlasOffParts: ['BlasOff_cups', 'BlasOff_play', 'BlasOff_tale', 'LinkKit', 'LinkPads', 'BlasOff_link', 'LinkScreens', 'BlasOff_screens'], TDStoriesParts: ['TDBook_dragon', 'TDBook_farmer', 'TDBook_farmer2', 'TDBook_coral'], ClosecretParts: ['Closecret_words', 'Closecret_more', 'Closecret_ranks1', 'Closecret_ranks2', 'Closecret_ranks3', 'Closecret_ranks4', 'Closecret_far1', 'Closecret_far2', 'Closecret_far3', 'Closecret_maps'], CrackawordParts: ['Crackaword_chase', 'Crackaword_more', 'Crackaword_daily', 'Crackaword_w3', 'Crackaword_w4', 'Crackaword_w5', 'Crackaword_w6', 'Crackaword_w7'], SpellspinParts: ['IsoKit', 'IsoProps', 'IsoPropsBloom', 'IsoLook_farm', 'IsoLook_jungle', 'IsoLook_cherry', 'IsoLook_desert', 'IsoLook_snow', 'IsoLook_coral'], GOpalmParts: ['GOpalm_tricks'], PaintpultParts: ['Paintpult_book', 'Paintpult_chase'], GridroneParts: ['GridroneTrail', 'GridronePlaces']};   /* 📦 ip-4a: IsoProps = the engine + one IsoLook_<name> file per look · 🌸 ip-18: + IsoPropsBloom (born split: bloom order · Props.appear · Props.wake, eager right after the engine) (pages still write only include('IsoProps'); online the INCLUDE_LAZY_ ones load on demand with Props.need) */   // 🧱 b1b: one line brings the 🎬 cover frame + cover art + flip-books · 24j-a: + 🏷️ GameLogos (cover logo slot) · 🗡️ av-r0b: + AvatarWeapons (the Weapons family of the Batstick designer)   // 📏 s2a: SciLab = 🔬 Sciencetory's lab loader + one SciLab_<lab> file per lab moved out of Sciencetory.html   // 📏 s4a: <Game>Parts = the GameParts loader + the game's part files (File Split plan §S4)   // 🌟 b6b: + Motto (the 11 Steps of Creation — cover footer tips + 🏁 result stamp + 🪜 ladder sheet)
+const INCLUDE_ALSO_ = {TyponsterKeys: ['TyponsterText_en', 'TyponsterText_th', 'TyponsterDesk'], WordBoardFull: ['WordEnable'], SortopusItems: ['SortopusItems_sea', 'SortopusItems_laundry', 'SortopusItems_market', 'SortopusItems_daily', 'SortopusItems_toys', 'SortopusItems_home', 'SortopusItems_space'], DashboreeParts: ['DashboreeTiles', 'DashboreeRain', 'DashboreeDodge', 'DashboreeLava', 'DashboreeDash', 'DashboreeCups', 'DashboreeGravity', 'DashboreeTarget', 'DashboreeStairs', 'DashboreeMaze', 'DashboreeRoad', 'DashboreeTrack', 'DashboreeSpot', 'DashboreeBeat', 'DashboreeTower'], BooksParts: ['BooksCorner', 'Book_st1', 'BallSkins', 'AvatarKit', 'AvatarActing'], WelcomeShow: ['WelcomeScene', 'IsoKit', 'IsoProps', 'IsoLook_cherry', 'IsoLook_snow', 'IsoLook_jungle', 'IsoLook_lava', 'IsoLook_desert'], UiKit: ['UiKitNet', 'UiKitPlay', 'UiKitMusic'], AvateerWorld: ['AvateerIsle1', 'AvateerIsle1_landing', 'AvateerIsle1_mango', 'AvateerIsle1_camps', 'AvateerIsle1_temple', 'AvateerIsle1_shrine', 'AvateerIsle1_lotus', 'AvateerStory_il1', 'AvateerView3D', 'AvateerIsle1_temple3d', 'AvateerFarm3D'], AvatarKit: ['AvatarActing', 'AvatarMotion', 'MotionFX2', 'MotionTurn', 'MotionWalk', 'MotionFace', 'MotionWear', 'MotionCarry', 'MotionGround', 'MotionJoints', 'MotionTop', 'MotionPillar', 'MotionPrime', 'MotionPrime_thai', 'MotionFuse', 'MotionFuse2', 'MotionBossFX', 'MotionFireball', 'MotionActs', 'MotionShed', 'MotionSwap', 'MotionFeel', 'MotionSound', 'MotionMore', 'MotionTrait', 'MotionTrait2', 'MotionMagic', 'AvatarActs', 'AvatarWeapons', 'AvatarKitRealm', 'AvatarKitSpell', 'AvatarKitThings', 'AvatarKitDetective', 'AvatarKitInventor'], MotionTop: ['MotionPillar'], CreatureKit: ['CreatureSea', 'CreatureSky', 'CreatureElephant', 'MotionCreature', 'MotionJoints', 'MotionFireball', 'MotionShed', 'MotionSwap', 'MotionFeel', 'MotionSound', 'MotionMore', 'CreatureCast'], GameFrame: ['EventKit', 'EventUi', 'EventFrame', 'GameCovers', 'Cover_maze', 'Cover_chess', 'Cover_memory', 'Cover_hopper', 'Cover_robot_adventure', 'Cover_stacking_sim', 'Cover_pinball', 'Cover_turbo', 'Cover_alignext', 'Cover_block_drop', 'Cover_checkers', 'Cover_double_up', 'Cover_pop_blocks', 'Cover_sweet_swap', 'Cover_eyes_brain', 'Cover_geoscout', 'Cover_georead', 'Cover_beat_corner', 'Cover_polyplot', 'Cover_wisdeck', 'Cover_sla_brall', 'Cover_soul_bopper', 'Cover_snakeast', 'Cover_brawl_buddies', 'Cover_minigames', 'Cover_number_board', 'Cover_word_board', 'Cover_number_grid', 'Cover_math_quest', 'Cover_sciencetory', 'Cover_avatarealm', 'Cover_starter', 'Cover_blasoff', 'CardArt', 'GameLogos', 'Motto', 'Cover_pyraspike', 'Cover_avateer', 'Cover_gopalm', 'Cover_closecret', 'Cover_spellspin', 'Cover_imaword', 'Cover_crackaword', 'Cover_paintpult', 'Cover_boxstery', 'Cover_dashboree', 'Cover_flingdom', 'Cover_nogshot', 'Cover_taglight', 'Cover_sortopus', 'Cover_typonster', 'Cover_gridrone'], IsoProps: ['IsoPropsBloom', 'IsoLook_jungle', 'IsoLook_cherry', 'IsoLook_desert', 'IsoLook_snow', 'IsoLook_farm', 'IsoLook_grow', 'IsoLook_lava', 'IsoLook_coral', 'IsoLook_moon', 'IsoLook_castle', 'IsoLook_realm', 'IsoLook_raptor', 'IsoLook_bolt', 'IsoLook_wild', 'IsoLook_kitchen', 'IsoLook_horde', 'IsoLook_monster', 'IsoLook_myth', 'IsoLook_reef', 'IsoLook_cloud', 'IsoLook_wizard', 'IsoLook_gear', 'IsoLook_detective', 'IsoLook_toybox', 'IsoLook_dust', 'IsoLook_trail', 'IsoLook_touch', 'IsoLook_isle1', 'IsoLook_isle1b', 'IsoLook_isle1c', 'IsoLook_isle1d', 'IsoLook_isle1e', 'IsoLook_isle1f', 'IsoLook_isle2', 'IsoLook_wonder', 'IsoLook_wonder2', 'IsoLook_wonder3'], SciLab: ['SciLab_cosmic', 'SciLab_thermo', 'SciLab_electro', 'SciLab_optics', 'SciLab_acoustics', 'SciLab_geo', 'SciLab_bio', 'SciLab_chem', 'SciLab_quantum', 'SciLab_particle'], MathQuestParts: ['MathQuest_words', 'MathQuest_tests', 'MathQuest_puzzles'], PolyplotParts: ['Polyplot_link'], WisDeckParts: ['WisDeck_link'], BrawlBuddiesParts: ['BrawlBuddies_adv', 'BrawlBuddies_link', 'LinkPads', 'LinkScreens', 'BrawlBuddies_screens'], PokadifParts: ['Pokadif_cases', 'Pokadif_race', 'Pokadif_fx', 'Pokadif_iso', 'Pokadif_guests', 'CreatureKit', 'LootKit', 'GameLogos', 'IsoKit', 'IsoProps', 'IsoLook_jungle', 'IsoLook_cherry', 'IsoLook_desert', 'IsoLook_snow', 'IsoLook_farm', 'IsoLook_grow', 'IsoLook_lava', 'IsoLook_coral', 'IsoLook_moon', 'IsoLook_castle', 'IsoLook_realm', 'IsoLook_raptor', 'IsoLook_bolt', 'IsoLook_wild', 'IsoLook_kitchen', 'IsoLook_horde', 'IsoLook_monster', 'IsoLook_myth', 'IsoLook_reef', 'IsoLook_cloud', 'IsoLook_wizard', 'IsoLook_gear', 'IsoLook_detective', 'IsoLook_toybox', 'IsoLook_dust'], SlaBrallParts: ['SlaBrall_cup', 'SlaBrall_play'], SoulBopperParts: ['SoulBopper_link', 'LinkPads', 'LinkScreens', 'SoulBopper_screens'], SnakizeParts: ['Snakize_link', 'LinkPads', 'LinkScreens', 'Snakize_screens'], TurboParts: ['Turbo_link', 'LinkPads', 'LinkScreens', 'Turbo_screens'], PyraDiveParts: ['PyraDive_cups', 'PyraDive_play', 'PyraDiveMotion', 'LinkKit', 'LinkPads', 'PyraDive_link', 'LinkScreens', 'PyraDive_screens'], BlasOffFrame: ['BlasOffMotion'], BlasOffParts: ['BlasOff_cups', 'BlasOff_play', 'BlasOff_tale', 'LinkKit', 'LinkPads', 'BlasOff_link', 'LinkScreens', 'BlasOff_screens'], TDStoriesParts: ['TDBook_dragon', 'TDBook_farmer', 'TDBook_farmer2', 'TDBook_coral'], ClosecretParts: ['Closecret_words', 'Closecret_more', 'Closecret_ranks1', 'Closecret_ranks2', 'Closecret_ranks3', 'Closecret_ranks4', 'Closecret_far1', 'Closecret_far2', 'Closecret_far3', 'Closecret_maps'], CrackawordParts: ['Crackaword_chase', 'Crackaword_more', 'Crackaword_daily', 'Crackaword_w3', 'Crackaword_w4', 'Crackaword_w5', 'Crackaword_w6', 'Crackaword_w7'], SpellspinParts: ['IsoKit', 'IsoProps', 'IsoPropsBloom', 'IsoLook_farm', 'IsoLook_jungle', 'IsoLook_cherry', 'IsoLook_desert', 'IsoLook_snow', 'IsoLook_coral'], GOpalmParts: ['GOpalm_tricks'], PaintpultParts: ['Paintpult_book', 'Paintpult_chase'], GridroneParts: ['GridroneTrail', 'GridronePlaces']};   /* 📦 ip-4a: IsoProps = the engine + one IsoLook_<name> file per look · 🌸 ip-18: + IsoPropsBloom (born split: bloom order · Props.appear · Props.wake, eager right after the engine) (pages still write only include('IsoProps'); online the INCLUDE_LAZY_ ones load on demand with Props.need) */   // 🧱 b1b: one line brings the 🎬 cover frame + cover art + flip-books · 24j-a: + 🏷️ GameLogos (cover logo slot) · 🗡️ av-r0b: + AvatarWeapons (the Weapons family of the Batstick designer)   // 📏 s2a: SciLab = 🔬 Sciencetory's lab loader + one SciLab_<lab> file per lab moved out of Sciencetory.html   // 📏 s4a: <Game>Parts = the GameParts loader + the game's part files (File Split plan §S4)   // 🌟 b6b: + Motto (the 11 Steps of Creation — cover footer tips + 🏁 result stamp + 🪜 ladder sheet)
 const INCLUDE_LAZY_ = {WordBoardFull: {to: 'LcFull', of: {WordEnable: 'enable'}}, DashboreeParts: {to: 'GameParts', of: {DashboreeTiles: 'DashboreeTiles', DashboreeRain: 'DashboreeRain', DashboreeDodge: 'DashboreeDodge', DashboreeLava: 'DashboreeLava', DashboreeDash: 'DashboreeDash', DashboreeCups: 'DashboreeCups', DashboreeGravity: 'DashboreeGravity', DashboreeTarget: 'DashboreeTarget', DashboreeStairs: 'DashboreeStairs', DashboreeMaze: 'DashboreeMaze', DashboreeRoad: 'DashboreeRoad', DashboreeTrack: 'DashboreeTrack', DashboreeSpot: 'DashboreeSpot', DashboreeBeat: 'DashboreeBeat', DashboreeTower: 'DashboreeTower'}}, BooksParts: {to: 'GameParts', of: {BooksCorner: 'BooksCorner', Book_st1: 'Book_st1', BallSkins: 'BallSkins', AvatarKit: 'AvatarKit', AvatarActing: 'AvatarActing'}}, AvateerWorld: {to: 'AvWorld', of: {AvateerStory_il1: 'story_il1', AvateerIsle1_landing: 'il1.landing', AvateerIsle1_mango: 'il1.mango', AvateerIsle1_camps: 'il1.camps', AvateerIsle1_temple: 'il1.temple', AvateerIsle1_shrine: 'il1.shrine', AvateerIsle1_lotus: 'il1.lotus', AvateerView3D: '3d.view', AvateerIsle1_temple3d: 'il1.temple3d', AvateerFarm3D: 'il1.farm3d'}}, AvatarKit: {to: 'Motion', of: {MotionTop: 'top', MotionPillar: 'pillar', MotionPrime: 'prime', MotionPrime_thai: 'prime.thai', MotionFuse: 'fuse.a', MotionFuse2: 'fuse', MotionBossFX: 'bossfx', MotionFireball: 'fireball', MotionActs: 'acts', MotionShed: 'shed', MotionSwap: 'swap', MotionFeel: 'feel', MotionSound: 'sound', MotionMore: 'more', MotionTrait: 'trait.a', MotionTrait2: 'trait', MotionMagic: 'magic'}}, WelcomeShow: {to: 'WelcomeShow', of: {WelcomeScene: 'WelcomeScene', IsoKit: 'IsoKit', IsoProps: 'IsoProps', IsoLook_cherry: 'IsoLook_cherry', IsoLook_snow: 'IsoLook_snow', IsoLook_jungle: 'IsoLook_jungle', IsoLook_lava: 'IsoLook_lava', IsoLook_desert: 'IsoLook_desert'}}, IsoProps: {to: 'Props', of: {IsoLook_cherry: 'cherry', IsoLook_desert: 'desert', IsoLook_snow: 'snow', IsoLook_lava: 'lava', IsoLook_coral: 'coral', IsoLook_moon: 'moon', IsoLook_castle: 'castle', IsoLook_realm: 'realm', IsoLook_raptor: 'raptor', IsoLook_bolt: 'bolt', IsoLook_wild: 'wild', IsoLook_kitchen: 'kitchen', IsoLook_horde: 'horde', IsoLook_monster: 'monster', IsoLook_myth: 'myth', IsoLook_reef: 'reef', IsoLook_cloud: 'cloud', IsoLook_wizard: 'wizard', IsoLook_gear: 'gear', IsoLook_detective: 'detective', IsoLook_toybox: 'toybox', IsoLook_dust: 'dust', IsoLook_trail: 'trail', IsoLook_touch: 'touch', IsoLook_isle1: 'isle1', IsoLook_isle1b: 'isle1b', IsoLook_isle1c: 'isle1c', IsoLook_isle1d: 'isle1d', IsoLook_isle1e: 'isle1e', IsoLook_isle1f: 'isle1f', IsoLook_isle2: 'isle2', IsoLook_wonder: 'wonder', IsoLook_wonder2: 'wonder2', IsoLook_wonder3: 'wonder3'}}, SciLab: {to: 'SciLab', of: {SciLab_cosmic: 'cosmic', SciLab_thermo: 'thermo', SciLab_electro: 'electro', SciLab_optics: 'optics', SciLab_acoustics: 'acoustics', SciLab_geo: 'geo', SciLab_bio: 'bio', SciLab_chem: 'chem', SciLab_quantum: 'quantum', SciLab_particle: 'particle'}}, MathQuestParts: {to: 'GameParts', of: {MathQuest_words: 'MathQuest_words', MathQuest_tests: 'MathQuest_tests', MathQuest_puzzles: 'MathQuest_puzzles'}}, PolyplotParts: {to: 'GameParts', of: {Polyplot_link: 'Polyplot_link'}}, WisDeckParts: {to: 'GameParts', of: {WisDeck_link: 'WisDeck_link'}}, GameFrame: {to: 'GameCovers', of: {Cover_maze: 'maze', Cover_chess: 'chess', Cover_memory: 'memory', Cover_hopper: 'hopper', Cover_robot_adventure: 'robot-adventure', Cover_stacking_sim: 'stacking-sim', Cover_pinball: 'pinball', Cover_turbo: 'turbo', Cover_alignext: 'alignext', Cover_block_drop: 'block-drop', Cover_checkers: 'checkers', Cover_double_up: 'double-up', Cover_pop_blocks: 'pop-blocks', Cover_sweet_swap: 'sweet-swap', Cover_eyes_brain: 'eyes-brain', Cover_geoscout: 'geoscout', Cover_georead: 'georead', Cover_beat_corner: 'beat-corner', Cover_polyplot: 'polyplot', Cover_wisdeck: 'wisdeck', Cover_sla_brall: 'sla-brall', Cover_soul_bopper: 'soul-bopper', Cover_snakeast: 'snakeast', Cover_brawl_buddies: 'brawl-buddies', Cover_minigames: 'minigames', Cover_number_board: 'number-board', Cover_word_board: 'word-board', Cover_number_grid: 'number-grid', Cover_math_quest: 'math-quest', Cover_sciencetory: 'sciencetory', Cover_avatarealm: 'avatarealm', Cover_starter: 'starter', Cover_blasoff: 'blasoff', Cover_pyraspike: 'pyraspike', Cover_avateer: 'avateer', Cover_gopalm: 'gopalm', Cover_closecret: 'closecret', Cover_spellspin: 'spellspin', Cover_imaword: 'imaword', Cover_crackaword: 'crackaword', Cover_paintpult: 'paintpult', Cover_boxstery: 'boxstery', Cover_dashboree: 'dashboree', Cover_flingdom: 'flingdom', Cover_nogshot: 'nogshot', Cover_taglight: 'taglight', Cover_sortopus: 'sortopus', Cover_typonster: 'typonster', Cover_gridrone: 'gridrone'}}, BrawlBuddiesParts: {to: 'GameParts', of: {BrawlBuddies_adv: 'BrawlBuddies_adv', BrawlBuddies_link: 'BrawlBuddies_link', LinkPads: 'LinkPads', LinkScreens: 'LinkScreens', BrawlBuddies_screens: 'BrawlBuddies_screens'}}, PokadifParts: {to: 'GameParts', of: {Pokadif_cases: 'Pokadif_cases', Pokadif_race: 'Pokadif_race', Pokadif_fx: 'Pokadif_fx', Pokadif_iso: 'Pokadif_iso', Pokadif_guests: 'Pokadif_guests', CreatureKit: 'CreatureKit', LootKit: 'LootKit', GameLogos: 'GameLogos', IsoKit: 'IsoKit', IsoProps: 'IsoProps', IsoLook_jungle: 'IsoLook_jungle', IsoLook_cherry: 'IsoLook_cherry', IsoLook_desert: 'IsoLook_desert', IsoLook_snow: 'IsoLook_snow', IsoLook_farm: 'IsoLook_farm', IsoLook_grow: 'IsoLook_grow', IsoLook_lava: 'IsoLook_lava', IsoLook_coral: 'IsoLook_coral', IsoLook_moon: 'IsoLook_moon', IsoLook_castle: 'IsoLook_castle', IsoLook_realm: 'IsoLook_realm', IsoLook_raptor: 'IsoLook_raptor', IsoLook_bolt: 'IsoLook_bolt', IsoLook_wild: 'IsoLook_wild', IsoLook_kitchen: 'IsoLook_kitchen', IsoLook_horde: 'IsoLook_horde', IsoLook_monster: 'IsoLook_monster', IsoLook_myth: 'IsoLook_myth', IsoLook_reef: 'IsoLook_reef', IsoLook_cloud: 'IsoLook_cloud', IsoLook_wizard: 'IsoLook_wizard', IsoLook_gear: 'IsoLook_gear', IsoLook_detective: 'IsoLook_detective', IsoLook_toybox: 'IsoLook_toybox', IsoLook_dust: 'IsoLook_dust'}}, SlaBrallParts: {to: 'GameParts', of: {SlaBrall_cup: 'SlaBrall_cup', SlaBrall_play: 'SlaBrall_play'}}, SoulBopperParts: {to: 'GameParts', of: {SoulBopper_link: 'SoulBopper_link', LinkPads: 'LinkPads', LinkScreens: 'LinkScreens', SoulBopper_screens: 'SoulBopper_screens'}}, SnakizeParts: {to: 'GameParts', of: {Snakize_link: 'Snakize_link', LinkPads: 'LinkPads', LinkScreens: 'LinkScreens', Snakize_screens: 'Snakize_screens'}}, TurboParts: {to: 'GameParts', of: {Turbo_link: 'Turbo_link', LinkPads: 'LinkPads', LinkScreens: 'LinkScreens', Turbo_screens: 'Turbo_screens'}}, PyraDiveParts: {to: 'GameParts', of: {PyraDive_cups: 'PyraDive_cups', PyraDive_play: 'PyraDive_play', LinkPads: 'LinkPads', PyraDive_link: 'PyraDive_link', LinkScreens: 'LinkScreens', PyraDive_screens: 'PyraDive_screens'}}, BlasOffParts: {to: 'GameParts', of: {BlasOff_cups: 'BlasOff_cups', BlasOff_play: 'BlasOff_play', BlasOff_tale: 'BlasOff_tale', LinkPads: 'LinkPads', BlasOff_link: 'BlasOff_link', LinkScreens: 'LinkScreens', BlasOff_screens: 'BlasOff_screens'}}, TDStoriesParts: {to: 'GameParts', of: {TDBook_dragon: 'TDBook_dragon', TDBook_farmer: 'TDBook_farmer', TDBook_farmer2: 'TDBook_farmer2', TDBook_coral: 'TDBook_coral'}}, ClosecretParts: {to: 'GameParts', of: {Closecret_words: 'Closecret_words', Closecret_more: 'Closecret_more', Closecret_ranks1: 'Closecret_ranks1', Closecret_ranks2: 'Closecret_ranks2', Closecret_ranks3: 'Closecret_ranks3', Closecret_ranks4: 'Closecret_ranks4', Closecret_far1: 'Closecret_far1', Closecret_far2: 'Closecret_far2', Closecret_far3: 'Closecret_far3', Closecret_maps: 'Closecret_maps'}}, CrackawordParts: {to: 'GameParts', of: {Crackaword_chase: 'Crackaword_chase', Crackaword_more: 'Crackaword_more', Crackaword_daily: 'Crackaword_daily', Crackaword_w3: 'Crackaword_w3', Crackaword_w4: 'Crackaword_w4', Crackaword_w5: 'Crackaword_w5', Crackaword_w6: 'Crackaword_w6', Crackaword_w7: 'Crackaword_w7'}}, SpellspinParts: {to: 'GameParts', of: {IsoKit: 'IsoKit', IsoProps: 'IsoProps', IsoPropsBloom: 'IsoPropsBloom', IsoLook_farm: 'IsoLook_farm', IsoLook_jungle: 'IsoLook_jungle', IsoLook_cherry: 'IsoLook_cherry', IsoLook_desert: 'IsoLook_desert', IsoLook_snow: 'IsoLook_snow', IsoLook_coral: 'IsoLook_coral'}}, GOpalmParts: {to: 'GameParts', of: {GOpalm_tricks: 'GOpalm_tricks'}}, PaintpultParts: {to: 'GameParts', of: {Paintpult_book: 'Paintpult_book', Paintpult_chase: 'Paintpult_chase'}}, GridroneParts: {to: 'GameParts', of: {GridroneTrail: 'GridroneTrail', GridronePlaces: 'GridronePlaces'}}};   // 📦 ip-4a: ONLINE these come as Props.sources({name: {src, alt, integrity}}) instead of a tag (Props.need loads them); offline app + tests inline them (INCLUDE_ALSO_). 🔁 jungle · farm · grow stay eager for one round   // 📏 s2a: SciLab_<lab> online = SciLab.sources, loaded when the lab opens (SciLab.need)   // 📏 s4a: a game part online = GameParts.sources, loaded when its mode opens (GameParts.need)   // 📏 b6a: GameFrame = the 🎬 cover frame + GameCovers core + ONE Cover_<id> file per game (online on demand: GameCovers.need)   // 🔤 bg-3: WordEnable (the ENABLE word list, site data) online = LcFull.sources, loaded when 🏆 Lettercraft Full rules opens (WordBoardFull enableReady)
 const INCLUDE_GROUPS_ = {avatar: ['BallSkins', 'AvatarKit']};
 const INCLUDE_SKIP_ = {UiKitPlay: ['Landing', 'Gameroom', 'Achievements', 'Collection', 'Setup', 'Room']};   // 📏 s3: page FILES that leave out an INCLUDE_ALSO_ file (🏠 shell pages = UiKit core only) — keep on ONE line, the harness + offline build read it
@@ -1224,7 +1224,7 @@ function getLevelGameData(gameId, player) {
   if (gameId === 'soul-bopper') out.bopper = bopperData_(players);
   if (gameId === 'polyplot') out.polyplot = polyplotData_(players);
   if (gameId === 'eyes-brain') out.ebr = ebrData_(players);
-  if (gameId === 'nogshot') out.nogClubs = nogClubsOwned_(players);   // ⛳ nog-r3a 🗂️ clubs each player owns + their 🎒 bag (Settings NogBag_<Name>)
+  if (gameId === 'nogshot') { out.nogClubs = nogClubsOwned_(players); try { out.nogDaily = nogDaily_(players); } catch (e) { console.error('nog daily: ' + e.message); } }   // 🌟 nog-r3d today's hole + Knot's board   // ⛳ nog-r3a 🗂️ clubs each player owns + their 🎒 bag (Settings NogBag_<Name>)
   if (gameId === 'geoscout') out.geoJourney = geoJourneyData_(players);   // 🔢 GeoScout 📖 Journey: chapters done per player (feat journeys)
   if (gameId === 'geoscout' || gameId === 'number-board' || gameId === 'eyes-brain') out.numberSkins = numberSkinsOwned_(players);   // 🎨 number looks each player may use (item line + GeoScout Journey chapters)
   if (gameId === 'wisdeck') { out.wisCards = wisCardRows_(); out.wisDaily = wisDaily_(); const all = activePlayers_(listProfilesFull()); out.wdBack = {}; all.forEach(p => { try { out.wdBack[p.Name] = itemsFor_(p.Name, all).owned.wdback || 0; } catch (e) { out.wdBack[p.Name] = 0; } }); }   // 🃏 sheet-tab cards + 📅 today's family board + 🂠 card backs owned
@@ -2054,6 +2054,34 @@ function saveWisDaily(name, rec) {
   } finally { lock.releaseLock(); }
   const out = { already: !first, daily: wisDaily_() };
   if (first) { out.feats = safeRecordFeats_(name, 'wisdeck', { daily: 1, right: Math.max(0, Math.min(5, Math.floor(Number(r.right) || 0))) }); if (Array.isArray(r.won) && r.won.length) out.deck = saveWisDeck(name, { won: r.won, lv: 1 }).deck; }
+  return out;
+}
+// ⛳ nog-r3d 🌟 Nogshot Daily hole (pitch "Nogshot — nog-r3dp daily hole pitch.md"): Grandpa Knot chalks ONE hole a day on his barn door — the SERVER day, so every phone gets the same hole.
+// seed = days since 2026-01-01 (+1) · Sat + Sun = par 5 · Mon–Fri par 3 or 4 (seeded) — the same maths as NogshotDaily.html dayOf · board = Settings NogDaily {date, rows: {Name: {strokes, par, lvl}}}
+// (first finished try only, wiped by the new day) · 🔥 Settings NogStreak_<Name> {last, run} (days in a row; alive while last = today or yesterday) · feats nogshot.daily (sum) + dailyStreak (max)
+function nogDayOf_(day) { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(day || '')); if (!m) return null; const t = Date.UTC(+m[1], +m[2] - 1, +m[3]), seed = Math.round((t - Date.UTC(2026, 0, 1)) / 864e5) + 1, wd = new Date(t).getUTCDay();
+  return { seed: seed, par: wd === 0 || wd === 6 ? 5 : ((seed * 2654435761) >>> 0) % 7 < 3 ? 3 : 4 }; }
+function nogStreakNow_(st, name, today) { const s = jsonSetting_(st, 'NogStreak_' + name, null); if (!s || !s.last) return 0; return s.last === today || s.last === cwDayBefore_(today) ? Math.max(0, Number(s.run) || 0) : 0; }
+function nogDaily_(players) {
+  const st = getSettings(), today = today_(), day = nogDayOf_(today), d = jsonSetting_(st, 'NogDaily', {}) || {}, rows = d.date === today && d.rows ? d.rows : {}, board = {}, streaks = {};
+  (players || activePlayers_(listProfilesFull())).forEach(p => { const n = nogStreakNow_(st, p.Name, today); if (n) streaks[p.Name] = n; });
+  Object.keys(rows).forEach(k => { const r = rows[k] || {}; board[k] = { strokes: Number(r.strokes) || 0, par: day.par, lvl: Number(r.lvl) || 0, streak: streaks[k] || 1 }; });
+  return { date: today, seed: day.seed, par: day.par, board: board, streaks: streaks };
+}
+function saveNogDaily(name, rec) {
+  if (!name || !activePlayers_(listProfilesFull()).some(p => p.Name === name)) throw new Error('Pick a player first.');
+  const r = rec || {}, today = today_(); if (r.date && r.date !== today) return { first: false, late: true, daily: nogDaily_() };   // a hole from another day (played over midnight) = practice
+  const strokes = Math.max(1, Math.min(20, Math.floor(Number(r.strokes) || 0))), lvl = Math.max(0, Math.min(5, Math.floor(Number(r.lvl) || 0)));
+  if (!(Number(r.strokes) >= 1)) return { first: false, bad: true, daily: nogDaily_() };
+  const lock = LockService.getScriptLock(); lock.waitLock(10000); let first = false, run = 0;
+  try {
+    const st = getSettings(); let d = jsonSetting_(st, 'NogDaily', {}) || {}; if (d.date !== today || !d.rows) d = { date: today, rows: {} };
+    if (!d.rows[name]) { d.rows[name] = { strokes: strokes, par: nogDayOf_(today).par, lvl: lvl }; saveSetting('NogDaily', JSON.stringify(d)); first = true;
+      const s = jsonSetting_(st, 'NogStreak_' + name, null) || {}; run = s.last === today ? Number(s.run) || 1 : s.last === cwDayBefore_(today) ? (Number(s.run) || 0) + 1 : 1;
+      saveSetting('NogStreak_' + name, JSON.stringify({ last: today, run: run })); }
+  } finally { lock.releaseLock(); }
+  const out = { first: first, daily: nogDaily_() };
+  if (first) out.feats = safeRecordFeats_(name, 'nogshot', { daily: 1, dailyStreak: run });
   return out;
 }
 function saveWisDeck(name, d) {
@@ -3990,7 +4018,7 @@ function saveSkillTree(name, game, json) {
   saveSetting(key, JSON.stringify(d));
   return { ok: true, ch: d.ch };
 }
-// (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2+iw-r3+paintpult-r0+wp-1+ss-r2+cw-r1+pp-r1+fbm-1+cc-r3a+wp-5+cc-r3b+gp-r5+iw-r6b+cw-r3a+ip-18+cw-r3b+pb-r0+cw-r3c+gp-r6+iw-r8b+fd-3c+iw-r9b+fl-c1+ss-r4+iw-r10b+gp-r9+iw-r11b+cc-r5+ck-sp1+cc-r6+db-r0a+pp-r3b+iw-r12+fl-c2+iw-r13+av-3d1+gp-r11+db-r0b2+db-r0b3+nog-r1+cp-1a+db-r1a+tg-r0+fl-c4a+fl-c4b+av-3d3a-f+lb-2+db-r1c2+db-r1e1+sort-b1+sort-b1b+ty-r0+db-r1d2+bg-3+bg-4+gd-r0+nog-r3a+av-farm2+nog-r3b) END OF Code.gs
+// (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2+iw-r3+paintpult-r0+wp-1+ss-r2+cw-r1+pp-r1+fbm-1+cc-r3a+wp-5+cc-r3b+gp-r5+iw-r6b+cw-r3a+ip-18+cw-r3b+pb-r0+cw-r3c+gp-r6+iw-r8b+fd-3c+iw-r9b+fl-c1+ss-r4+iw-r10b+gp-r9+iw-r11b+cc-r5+ck-sp1+cc-r6+db-r0a+pp-r3b+iw-r12+fl-c2+iw-r13+av-3d1+gp-r11+db-r0b2+db-r0b3+nog-r1+cp-1a+db-r1a+tg-r0+fl-c4a+fl-c4b+av-3d3a-f+lb-2+db-r1c2+db-r1e1+sort-b1+sort-b1b+ty-r0+db-r1d2+bg-3+bg-4+gd-r0+nog-r3a+av-farm2+nog-r3b+nog-r3d) END OF Code.gs
 
 ;
 /* ===== GameData.gs ===== */
@@ -4750,6 +4778,8 @@ const FEAT_DEFS = {
     aces: { name: 'Hole in one', icon: '🎯', kind: 'sum', hidden: true },
     eagles: { name: 'Eagle eye', icon: '🦅', kind: 'sum', tiers: [1, 5, 15] },   // ⛳ nog-r2a (par 4 / 5: two under par)
     loops: { name: 'Meadow Loops', icon: '🚩', kind: 'sum', tiers: [1, 5, 20] },   // ⛳ nog-r2a (9-hole rounds finished)
+    daily: { name: 'Daily holes', icon: '🌟', kind: 'sum', tiers: [3, 15, 50] },   // ⛳ nog-r3d (Knot's board: first try of the day)
+    dailyStreak: { name: 'Daily streak', icon: '🔥', kind: 'max', tiers: [3, 7, 30] },   // ⛳ nog-r3d (days in a row on Knot's board)
     powerShots: { name: 'Power Shots', icon: '💥', kind: 'sum', tiers: [1, 10, 40] },   // ⛳ nog-r2b (a Perfect release at ≥ 110 % 🔥)
     backspinGreens: { name: 'Backspin stopper', icon: '🌀', kind: 'sum', tiers: [1, 10, 40] },   // ⛳ nog-r2b (⬇️ backspin shot landing on the green)
     powerShots: { name: 'Power Shots', icon: '💥', kind: 'sum', tiers: [1, 10, 40] },   // ⛳ nog-r2b (a Perfect release at ≥ 110 % 🔥)
@@ -6216,7 +6246,7 @@ const DAILY_GOALS = [
   { id: 'ccdaily', icon: '🌡️', how: 'Find today\'s 🌟 Daily Secret in Closecret', r: d => d.rows.some(r => r.game === 'closecret' && String(r.theme || '').indexOf('🌟 Daily Secret') === 0 && r.stars > 0) },   // 🌡️ cc-r5
 ];
 
-// (s1+ar-r1c+ar-r1c-b+pk-7b+ar-r2-6b+24ink-x3+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+iw-r3+paintpult-r0+ss-r2+pp-r1+gp-r3+pp-r3a+pb-r0+cw-r3c+iw-r9b+ss-r3d+ss-r4+cc-r5+cc-r6+db-r0a+gp-r10+pp-r3b+iw-r12+fl-c2+iw-r13+nog-r1+cp-1a+tg-r0+fl-c4a+fl-c4b+sort-b1+ty-r0+gd-r0) END OF GameData.gs
+// (s1+ar-r1c+ar-r1c-b+pk-7b+ar-r2-6b+24ink-x3+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+iw-r3+paintpult-r0+ss-r2+pp-r1+gp-r3+pp-r3a+pb-r0+cw-r3c+iw-r9b+ss-r3d+ss-r4+cc-r5+cc-r6+db-r0a+gp-r10+pp-r3b+iw-r12+fl-c2+iw-r13+nog-r1+cp-1a+tg-r0+fl-c4a+fl-c4b+sort-b1+ty-r0+gd-r0+nog-r3d) END OF GameData.gs
 
 ;
 /* ===== PosePartyCode.gs ===== */
@@ -7755,7 +7785,7 @@ function sciRun(name, ref, test, level, guess, rig) {
 
 ;
 /* ===== TyponsterCode.gs ===== */
-// TyponsterCode.gs — 👾 Typonster server side (ty-r3c 📝 Family Texts · ty-r4f 🌟 Daily Postcard, tab Typing Daily). Own file (pitch §7 📏 born split). Same global scope as Code.gs
+// TyponsterCode.gs — 👾 Typonster server side (ty-r3c 📝 Family Texts · ty-r4f 🌟 Daily Postcard, tab Typing Daily · ty-r5a ✍️ Story Desk, tab Stories). Own file (pitch §7 📏 born split). Same global scope as Code.gs
 // (uses ss_, checkPlayer_, verifyAdminPin, cleanText_, Utilities, LockService).
 //  · A family member types a sample text (🇬🇧 / 🇹🇭, ≤ 600 letters, a title + who wrote it) → one row in the tab "Typing Texts".
 //    It is on every player's Letter Line at once, as a 📝 station (any open level, the whole text = one letter).
@@ -7972,6 +8002,129 @@ function saveTyponsterDaily(name, r) {
       rows.push({ date: date, line: line, name: name, lvl: +row[3], k: +row[4], a: +row[5], s: +row[6], score: +row[7], sec: +row[8], at: row[9] });
     }
     return Object.assign(tydBoard_(rows, name, line, date), { first: !was });
+  } finally { lock.releaseLock(); }
+}
+
+/* ✍️ ty-r5a STORY DESK (plan ty-r5p §7) — the writing van: a kid writes their own story, one Sheet row per chapter (≤ 3 000 letters, ≤ 12 chapters a story).
+   A story belongs to its player: a player with a player PIN must give it (once per visit on the page); no PIN = open (younger kids).
+   Never on the public site, never in 🏆 Leaders. Rude words never block a save (a story must never be lost) — the row is flagged for the grown-up (Stats.flag).
+   r5c adds post / Postmaster reply / read; r5d hide + the shelf. The columns are all here now so the tab never changes shape. */
+const TYS_TAB = 'Stories';
+const TYS_MAX_ = 3000, TYS_CH_ = 12, TYS_TITLE_ = 60, TYS_STORIES_ = 300;   // letters a chapter · chapters a story · title · stories a player
+const TYS_HEADERS = [
+  ['ID', 'id', 'App id of the chapter row (story id + c + chapter), never change'],
+  ['Story', 'story', 'App id of the story (st-…) — every chapter of one story shares it'],
+  ['Chapter', 'chapter', 'Chapter number 1–12'],
+  ['Player', 'player', 'Who wrote it (Profiles name) — only they (and the grown-up, once posted) read it'],
+  ['Title', 'title', 'The story title'],
+  ['Line', 'line', 'en = 🇬🇧 English · th = 🇹🇭 Thai'],
+  ['Text', 'text', 'The chapter (≤ 3 000 letters, line breaks kept)'],
+  ['Words', 'words', 'Words in this chapter'],
+  ['Started', 'started', 'yyyy-MM-dd HH:mm the story began'],
+  ['Saved', 'saved', 'yyyy-MM-dd HH:mm this chapter was last saved'],
+  ['Posted', 'posted', 'yyyy-MM-dd HH:mm posted to Postmaster Pip (ty-r5c) · empty = a draft, the grown-up never sees it'],
+  ['Stamps', 'stamps', 'Pip’s stamps from the grown-up (ty-r5c): idea · order · feel · neat'],
+  ['Note', 'note', 'The grown-up’s reply note (ty-r5c, ≤ 200 letters)'],
+  ['Reply read', 'replyRead', 'yyyy-MM-dd HH:mm the kid opened the reply letter (ty-r5c)'],
+  ['Hidden', 'hidden', 'yes = put in the drawer (kept, a grown-up can bring it back)'],
+  ['Stats', 'stats', 'JSON desk report {k: keys/min while typing, keys, bk: ⌫ count, rh: rhythm 0–100, sec, flag}'],
+];
+const TYS_COL = { id: 0, story: 1, chapter: 2, player: 3, title: 4, line: 5, text: 6, words: 7, started: 8, saved: 9, posted: 10, stamps: 11, note: 12, replyRead: 13, hidden: 14, stats: 15 };
+const TYS_WIDTH = TYS_HEADERS.length;
+function tysSheet_() {
+  let sh = ss_().getSheetByName(TYS_TAB);
+  if (!sh) {
+    sh = ss_().insertSheet(TYS_TAB);
+    sh.getRange(1, 1, 1, TYS_WIDTH).setValues([TYS_HEADERS.map(h => h[0] + '\n' + h[1])]);
+    styleStoriesSheet();
+  }
+  return sh;
+}
+// Look of the Stories tab (sheet standard). Safe to re-run from the editor.
+function styleStoriesSheet() {
+  const sh = ss_().getSheetByName(TYS_TAB);
+  if (!sh) return;
+  try {
+    const head = sh.getRange(1, 1, 1, TYS_WIDTH);
+    head.setValues([TYS_HEADERS.map(h => '🔒 ' + h[0] + '\n' + h[1])])
+      .setBackground('#6B4A2B').setFontColor('#FFFFFF').setFontWeight('bold')
+      .setHorizontalAlignment('center').setVerticalAlignment('middle').setWrap(true);
+    head.setNotes([TYS_HEADERS.map(h => h[2])]);
+    sh.setRowHeight(1, 46); sh.setFrozenRows(1); sh.setFrozenColumns(3);
+    sh.getRange(2, 1, sh.getMaxRows() - 1, TYS_WIDTH).setNumberFormat('@').setFontSize(10).setVerticalAlignment('top').setWrap(false);
+    [150, 130, 64, 110, 180, 50, 420, 64, 130, 130, 130, 120, 220, 130, 64, 260].forEach((w, i) => sh.setColumnWidth(i + 1, w));
+    sh.getRange(2, 1, sh.getMaxRows() - 1, 2).setFontFamily('Roboto Mono').setFontColor('#757575');
+    sh.getBandings().forEach(b => b.remove());
+    sh.getRange(1, 1, sh.getMaxRows(), TYS_WIDTH).applyRowBanding().setHeaderRowColor('#6B4A2B').setFirstRowColor('#FFFFFF').setSecondRowColor('#FBF4EA');
+    sh.getProtections(SpreadsheetApp.ProtectionType.SHEET)
+      .filter(p => String(p.getDescription()).indexOf('🔒 STEAM Playground') === 0).forEach(p => p.remove());
+    sh.protect().setDescription('🔒 STEAM Playground — Stories (app managed, private writing)').setWarningOnly(true);
+  } catch (e) {
+    Logger.log('styleStoriesSheet: ' + e.message);
+  }
+}
+function tysRows_() {
+  const sh = ss_().getSheetByName(TYS_TAB), C = TYS_COL;
+  if (!sh || sh.getLastRow() < 2) return [];
+  const j = v => { try { const x = JSON.parse(v || ''); return x && typeof x === 'object' ? x : {}; } catch (e) { return {}; } };
+  return sh.getRange(2, 1, sh.getLastRow() - 1, TYS_WIDTH).getValues().map((r, i) => ({
+    row: i + 2, id: String(r[C.id]).trim(), story: String(r[C.story]).trim(), n: Math.floor(Number(r[C.chapter]) || 0), player: String(r[C.player]), title: String(r[C.title]),
+    line: String(r[C.line]) === 'th' ? 'th' : 'en', text: String(r[C.text]), words: Number(r[C.words]) || 0, started: String(r[C.started]), saved: String(r[C.saved]),
+    posted: String(r[C.posted]), stamps: String(r[C.stamps]), note: String(r[C.note]), replyRead: String(r[C.replyRead]), hidden: String(r[C.hidden]).toLowerCase() === 'yes', stats: j(r[C.stats]) }))
+    .filter(x => x.id && x.story && x.n >= 1);
+}
+function tysWrite_(x) {
+  const sh = tysSheet_(), row = [x.id, x.story, String(x.n), x.player, x.title, x.line, x.text, String(x.words), x.started, x.saved, x.posted || '', x.stamps || '', x.note || '', x.replyRead || '', x.hidden ? 'yes' : '', JSON.stringify(x.stats || {})];
+  if (x.row) sh.getRange(x.row, 1, 1, TYS_WIDTH).setValues([row]);
+  else { const r = sh.getLastRow() + 1; sh.getRange(r, 1, 1, TYS_WIDTH).setNumberFormat('@').setValues([row]); x.row = r; }
+}
+// a story keeps its paragraphs: \n stays, other control letters go, ≤ 3 000 letters (code points — a Thai mark is a letter you type)
+function tysCleanText_(v) {
+  const s = String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/\t/g, ' ').replace(/[\u0000-\u0009\u000B-\u001F\u007F​-‍﻿]/g, '');
+  return Array.from(s).slice(0, TYS_MAX_).join('');
+}
+function tysWords_(s) { s = String(s || ''); const lat = (s.match(/[A-Za-z0-9'’]+/g) || []).length, th = (s.match(/[฀-๿]+/g) || []).join('');
+  return lat + (th ? Math.round(Array.from(th).length / 4) : 0); }   // 🇹🇭 Thai has no spaces between words: ≈ 4 letters a word until the 📚 Thai word list (Intl.Segmenter on the page)
+// 🔒 the player's own PIN: asked only when the player has one
+function tysPin_(name, pin) { checkPlayer_(name); return !hasPlayerPin_(name) || verifyPlayerPin(name, pin); }
+function tysNow_() { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm'); }
+function tysStats_(v) { v = v || {}; const n = (x, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(x) || 0)));
+  return { k: n(v.k, 0, 2000), keys: n(v.keys, 0, 1e6), bk: n(v.bk, 0, 1e6), rh: n(v.rh, 0, 100), sec: n(v.sec, 0, 1e7) }; }
+function tysPublic_(rows) {
+  const by = {};
+  rows.forEach(x => { const s = by[x.story] || (by[x.story] = { id: x.story, title: x.title, line: x.line, started: x.started, saved: '', posted: '', stamps: x.stamps, note: x.note, replyRead: x.replyRead, chapters: [] });
+    s.chapters.push({ n: x.n, text: x.text, words: x.words, saved: x.saved, stats: tysStats_(x.stats) });
+    if (x.saved >= s.saved) { s.saved = x.saved; s.title = x.title; }
+    if (x.posted > s.posted) s.posted = x.posted; });
+  return Object.keys(by).map(k => by[k]).map(s => { s.chapters.sort((a, b) => a.n - b.n); s.words = s.chapters.reduce((t, c) => t + c.words, 0); return s; })
+    .sort((a, b) => (b.saved > a.saved ? 1 : b.saved < a.saved ? -1 : 0));
+}
+// 📚 my stories (not the ones in the drawer). Wrong / missing PIN on a PIN player → {ok: false, pin: false}, nothing else.
+function getTyponsterStories(name, pin) {
+  if (!tysPin_(name, pin)) return { ok: false, pin: false };
+  return { ok: true, stories: tysPublic_(tysRows_().filter(x => x.player === name && !x.hidden)), max: TYS_MAX_, chapters: TYS_CH_ };
+}
+// 🖋️ save one chapter. ch = {story, title, line, n, text, started, stats}. Upsert by story + chapter (the story must be the player's own).
+function saveTyponsterStory(name, pin, ch) {
+  if (!tysPin_(name, pin)) return { ok: false, pin: false };
+  ch = ch || {};
+  const story = String(ch.story || ''), n = Math.floor(Number(ch.n) || 0);
+  if (!/^st-[a-z0-9]{4,24}$/.test(story)) throw new Error('Bad story.');
+  if (n < 1 || n > TYS_CH_) throw new Error('A story has 1 to ' + TYS_CH_ + ' chapters.');
+  const raw = String(ch.text == null ? '' : ch.text), text = tysCleanText_(raw), cut = Array.from(raw).length > TYS_MAX_;
+  const title = cleanText_(String(ch.title || '').replace(/\s+/g, ' '), TYS_TITLE_) || 'My story', line = ch.line === 'th' ? 'th' : 'en';
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const rows = tysRows_(), mine = rows.filter(x => x.story === story);
+    if (mine.length && mine[0].player !== name) throw new Error('That story belongs to someone else.');
+    if (!mine.length && new Set(rows.filter(x => x.player === name).map(x => x.story)).size >= TYS_STORIES_) throw new Error('Your shelf is full — put an old story in the drawer first.');
+    if (n > 1 && !mine.some(x => x.n === n - 1)) throw new Error('Save chapter ' + (n - 1) + ' first.');
+    const now = tysNow_(), was = mine.find(x => x.n === n), st = tysStats_(ch.stats);
+    if (tyRude_(text + ' ' + title)) st.flag = 1;   // soft: kept, flagged for the grown-up
+    const x = was || { id: story + '-c' + n, story: story, n: n, player: name, started: (mine[0] && mine[0].started) || cleanText_(String(ch.started || ''), 16) || now, posted: '', stamps: '', note: '', replyRead: '', hidden: false };
+    Object.assign(x, { title: title, line: line, text: text, words: tysWords_(text), saved: now, stats: st });
+    tysWrite_(x);
+    return { ok: true, story: story, n: n, saved: now, words: x.words, cut: cut };
   } finally { lock.releaseLock(); }
 }
 
@@ -8352,6 +8505,7 @@ return {"include": typeof include === 'function' ? include : undefined,
 "getWisCardsData": typeof getWisCardsData === 'function' ? getWisCardsData : undefined,
 "getWisArt": typeof getWisArt === 'function' ? getWisArt : undefined,
 "saveWisDaily": typeof saveWisDaily === 'function' ? saveWisDaily : undefined,
+"saveNogDaily": typeof saveNogDaily === 'function' ? saveNogDaily : undefined,
 "saveWisDeck": typeof saveWisDeck === 'function' ? saveWisDeck : undefined,
 "saveFeats": typeof saveFeats === 'function' ? saveFeats : undefined,
 "savePlayerTitle": typeof savePlayerTitle === 'function' ? savePlayerTitle : undefined,
@@ -8478,6 +8632,9 @@ return {"include": typeof include === 'function' ? include : undefined,
 "styleTypingDailySheet": typeof styleTypingDailySheet === 'function' ? styleTypingDailySheet : undefined,
 "getTyponsterDaily": typeof getTyponsterDaily === 'function' ? getTyponsterDaily : undefined,
 "saveTyponsterDaily": typeof saveTyponsterDaily === 'function' ? saveTyponsterDaily : undefined,
+"styleStoriesSheet": typeof styleStoriesSheet === 'function' ? styleStoriesSheet : undefined,
+"getTyponsterStories": typeof getTyponsterStories === 'function' ? getTyponsterStories : undefined,
+"saveTyponsterStory": typeof saveTyponsterStory === 'function' ? saveTyponsterStory : undefined,
 "eventDayFor": typeof eventDayFor === 'function' ? eventDayFor : undefined,
 "steamWeekFor": typeof steamWeekFor === 'function' ? steamWeekFor : undefined,
 "eventNextDays": typeof eventNextDays === 'function' ? eventNextDays : undefined,

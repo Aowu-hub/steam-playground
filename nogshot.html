@@ -107,6 +107,7 @@
   .ng-screen .who button{color:var(--ng-g1);}
   .ng-screen .section-head{display:flex;align-items:center;gap:6px;font:400 1.15rem 'Luckiest Guy','Fredoka',sans-serif;letter-spacing:.04em;color:var(--ng-ink);text-transform:uppercase;margin:16px 2px 8px;}
   .ng-screen .section-head svg{flex:0 0 auto;margin-top:-6px;}
+  #map-list.nd-on{display:block;}   /* 🌟 nog-r3d the barn-door board fills the Hole section */
   .ng-screen .section-head::after{content:'';flex:1 1 auto;height:0;border-top:3px dotted var(--ng-wood2);opacity:.55;margin-left:4px;}
   .ng-screen .pick{background:var(--ng-paper);border:2.5px solid var(--ng-ink);box-shadow:0 4px 0 var(--ng-wood2),0 6px 0 rgba(30,36,51,.18);color:var(--ng-ink);}
   .ng-screen .pick:active{box-shadow:0 1px 0 var(--ng-wood2);}
@@ -317,6 +318,7 @@
 <script src="inc/NogshotEngine.js"></script>
 <script src="inc/NogshotClubs.js"></script>   <!-- 🗂️ nog-r3-l earned clubs + ☄️ trails (data + 2D shapes) -->
 <script src="inc/NogshotClubhouse.js"></script>   <!-- 🏠 nog-r3-l Grandpa Knot's barn = the Club House -->
+<script src="inc/NogshotDaily.js"></script>   <!-- 🌟 nog-r3d Grandpa Knot's barn-door chalkboard = the Daily hole -->
 <script src="inc/NogshotField.js"></script>
 </head>
 <body ontouchstart="">
@@ -421,9 +423,17 @@ const HOLES = [{k: '1', n: 1, icon: '⛳', name: '1 hole', sub: 'Par 3, 4 or 5 �
 const QPAR = (q => [3, 4, 5].includes(q) ? q : 0)(Number(new URLSearchParams(location.search).get('par')));   /* tests: &par=3 fixes the one-hole par */
 const MODE_GROUPS = [{k: 'golf', icon: '⛳', en: 'Golf', th: 'กอล์ฟ', c: '#3F9B4F'}, {k: 'more', icon: '🎪', en: 'More ways', th: 'แบบอื่น', c: '#7B5FE0'}];
 const MODES = [{k: 'hole', g: 'golf', icon: '⛳', name: 'One hole', sub: 'Tee off → green → cup', live: true},
-  {k: 'range', g: 'golf', icon: '🎯', name: 'Range', sub: '🔜 Hit at the targets'}, {k: 'daily', g: 'golf', icon: '🌟', name: 'Daily hole', sub: '🔜 Same hole for everyone today'},
+  {k: 'range', g: 'golf', icon: '🎯', name: 'Range', sub: '🔜 Hit at the targets'}, {k: 'daily', g: 'golf', icon: '🌟', name: 'Daily hole', sub: 'Same hole for everyone today', live: true},
   {k: 'disc', g: 'more', icon: '🥏', name: 'Disc golf', sub: '🔜 Throw a disc to the basket'}, {k: 'soccer', g: 'more', icon: '⚽', name: 'Soccer golf', sub: '🔜 Kick it into the cup'}].map(m => Object.assign(m, {soon: !m.live}));
-window.MODE_TYPE = {hole: 'A golf game'};
+window.MODE_TYPE = {hole: 'A golf game', daily: 'Knot’s hole of the day'};
+/* 🌟 nog-r3d Daily hole (pitch nog-r3dp): Grandpa Knot chalks ONE hole a day on his barn door — the server day (getLevelGameData → nogDaily {date, seed, par, board, streaks}) ·
+   the same hole + wind for everyone (drawn at 🐣) · each player keeps their own help (🌱 keeps the big cup) · first finished try goes on the board, later tries = 🏋️ practice · no 🤖 */
+const ND = () => window.NogDaily;
+function today(){ const D = S.daily; if(D && D.seed && D.par) return D; const t = new Date(), ds = D && D.date || t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'), d = ND() && ND().dayOf(ds);
+  return S.daily = Object.assign({date: ds, board: {}, streaks: {}}, D || {}, d ? {seed: d.seed, par: d.par} : {seed: 1, par: 3}); }   /* the server sends {date, seed, par}; offline / no server day = the device day */
+function dailyHole(L){ const H = ND().hole(today()); if(L && L.k === 'basic') H.cup.r = Math.max(H.cup.r, ENG.LV.basic.cupR); return H; }
+function dailyBoard(o){ const D = today(); return ND().board(D, Object.assign({players: S.players.map(p => p.Name), me: S.player, streaks: D.streaks, lvlIcon: i => (LEVELS[i] || {}).emoji || ''}, o || {})); }
+function dailySub(){ const D = today(), H = ND() ? ND().hole(D) : null, n = Object.keys(D.board || {}).length; return 'par ' + D.par + (H ? ' · ' + H.len + ' m' : '') + ' · ' + (D.board && D.board[S.player] ? '✅ you played · 🏋️ practice' : n ? n + ' played today' : 'be the first!'); }
 const PART_OF = mode => null;   // 🌱 born split: 🥏 / ⚽ / 🎯 range are born as parts later
 const HANDS = [{k: 'right', icon: '✋', name: 'Right-handed'}, {k: 'left', icon: '🤚', name: 'Left-handed'}];
 const BOT = {name: 'Robo-Caddie', em: '🤖', look: null, seed: 11};
@@ -474,11 +484,13 @@ const human = () => (LINEUP && LINEUP[0] && LINEUP[0].name) || S.player || 'You'
 function renderSetup(){
   storyLook();
   // 🎮 1. modes
-  UI.modeGroups($('mode-box'), MODE_GROUPS, MODES.map(m => Object.assign({}, m, {on: m.k === PICK.mode})), {onPick: k => { const m = MODES.find(x => x.k === k);
+  const daily = PICK.mode === 'daily' && !!ND();
+  UI.modeGroups($('mode-box'), MODE_GROUPS, MODES.map(m => Object.assign({}, m, {on: m.k === PICK.mode}, m.k === 'daily' && ND() ? {sub: dailySub()} : {})), {onPick: k => { const m = MODES.find(x => x.k === k);
     if(!m || m.soon){ UISound.play('error'); UI.toast('🔜 ' + (m ? m.icon + ' ' + m.name : 'This one') + ' is coming soon — ⛳ One hole is open now!'); return 'stop'; } PICK.mode = k; renderSetup(); return false; }});
   // 🗺️ 2. holes
-  const mb = $('map-list'); mb.innerHTML = '';
-  HOLES.forEach(m => { const b = document.createElement('button'); b.className = 'pick card map' + (m.live ? '' : ' locked'); b.dataset.k = m.k; b.setAttribute('data-sound', m.live ? 'pop' : 'none');
+  const mb = $('map-list'); mb.innerHTML = ''; $('map-head').lastChild.textContent = daily ? 'Knot’s board' : 'Hole'; mb.classList.toggle('nd-on', daily); $('players-sec').classList.toggle('hidden', daily);
+  if(daily){ const D = today(), mine = D.board && D.board[S.player]; mb.innerHTML = dailyBoard({knot: {m: mine ? 'wink' : 'smile', t: mine ? 'You’re on the board! Play again to practice — the board keeps your first one.' : 'Today’s hole is chalked up, ' + S.player + '! Your first finished try goes on the board.'}}); }
+  else HOLES.forEach(m => { const b = document.createElement('button'); b.className = 'pick card map' + (m.live ? '' : ' locked'); b.dataset.k = m.k; b.setAttribute('data-sound', m.live ? 'pop' : 'none');
     const fl = m.n === 9 ? m.icon : Array.from({length: m.n}, (_, j) => ART().FLAG1(j + 1)).join('');   /* ⛳ r1d-2: the hole's red flags */
     b.innerHTML = '<div class="big">' + fl + '</div><div class="nm">' + m.name + '</div><div class="sub">' + m.sub + '</div>';
     b.onclick = () => { if(!m.live){ UISound.play('error'); UI.toast('🔜 ' + m.name + ' comes in a later round'); return; } PICK.holes = m.k; ls.set('holes', m.k); markPicks(); }; mb.appendChild(b); });
@@ -507,7 +519,8 @@ function markPicks(){
   document.querySelectorAll('#players-box .bot-pick').forEach(b => gfPick(b, Number(b.dataset.k) === PICK.bot));
   document.querySelectorAll('#opt-list .hand-pick').forEach(b => gfPick(b, b.dataset.k === PICK.hand));
   const L = LEVELS[PICK.lvl], M = MODES.find(m => m.k === PICK.mode), Hk = HOLES.find(h => h.k === PICK.holes) || HOLES[0];
-  $('btn-start').innerHTML = '<b>TEE OFF!</b><small>' + UI.esc((Hk.n > 1 ? Hk.icon + ' ' + Hk.name : M.icon + ' ' + M.name) + ' · ' + L.emoji + ' ' + L.name + (PICK.bot ? ' · 🤖' : '')) + '</small>';
+  const dl = PICK.mode === 'daily' && ND(), played = dl && today().board && today().board[S.player];
+  $('btn-start').innerHTML = '<b>TEE OFF!</b><small>' + UI.esc(dl ? (played ? '🏋️ Practice' : '🌟 Today’s hole') + ' · par ' + today().par + ' · ' + L.emoji + ' ' + L.name : (Hk.n > 1 ? Hk.icon + ' ' + Hk.name : M.icon + ' ' + M.name) + ' · ' + L.emoji + ' ' + L.name + (PICK.bot ? ' · 🤖' : '')) + '</small>';
   contButton();   /* ⛳ r1d-2: the SWING!-style start */
 }
 function startSetup(){ if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; } startGame(PICK.lvl); }
@@ -533,10 +546,10 @@ let SEED = 0;
    the round is saved (⏩ Continue, GF.saves: Loop = file 1 · 3 holes = file 2). resume = a saved round {kind, lvl, i, seed, card, perfects, longPutt, bot, hand, playSec}. */
 function startGame(lvl, resume){
   hideResult(); hideBetween(); if(Cover) Cover.hide();
-  const L = LEVELS[lvl], my = (G && G.run || 0) + 1, name = human(), kind = resume ? resume.kind : PICK.holes;
-  SEED = resume ? resume.seed : (Date.now() % 100000) + my * 37;
-  const list = kind === '1' ? [{par: QPAR || [3, 4, 5][SEED % 3], seed: SEED}] : ENG.round(kind, SEED);
-  const players = [{name, em: '🧒', bot: false, look: myAvatar(name), hand: PICK.hand, bag: houseBag()}].concat(PICK.bot ? [{name: BOT.name, em: BOT.em, bot: true, look: BOT.look, seed: BOT.seed + my, hand: 'right'}] : []);
+  const dl = !resume && PICK.mode === 'daily' && !!ND(), L = LEVELS[lvl], my = (G && G.run || 0) + 1, name = human(), kind = resume ? resume.kind : dl ? 'daily' : PICK.holes;
+  SEED = resume ? resume.seed : dl ? today().seed : (Date.now() % 100000) + my * 37;
+  const list = dl ? [{par: today().par, seed: SEED, daily: true}] : kind === '1' ? [{par: QPAR || [3, 4, 5][SEED % 3], seed: SEED}] : ENG.round(kind, SEED);
+  const players = [{name, em: '🧒', bot: false, look: myAvatar(name), hand: PICK.hand, bag: houseBag()}].concat(PICK.bot && !dl ? [{name: BOT.name, em: BOT.em, bot: true, look: BOT.look, seed: BOT.seed + my, hand: 'right'}] : []);
   let card = resume && resume.card && resume.card.length === players.length ? resume.card : null; if(!card) card = players.map(() => ({s: [], pk: []}));
   G = {run: my, lvl, L, kind, list, i: resume ? Math.min(resume.i | 0, list.length - 1) : 0, card, players, pz: {}, paused: false, over: false, t0: performance.now() - (resume && resume.playSec || 0) * 1000, mood: null,
     perfects: resume && resume.perfects || 0, longPutt: resume && resume.longPutt || 0, pshots: resume && resume.pshots || 0, backG: resume && resume.backG || 0, pts: 0};   /* nog-r2b 🔥 + 🌀 feats */
@@ -545,10 +558,10 @@ function startGame(lvl, resume){
   showScreen('play'); BAR.fit();
   needField(F => { if(!G || G.run !== my) return; F.fit(); G.mood = startMood(); calloutSetup(); playHoleN(my); });
 }
-function playHoleN(my){ if(!G || G.run !== my) return; const F = FIELD, L = G.L, h = G.list[G.i], hole = ENG.makeHole(h.seed, L.k, h.par), multi = G.list.length > 1;
+function playHoleN(my){ if(!G || G.run !== my) return; const F = FIELD, L = G.L, h = G.list[G.i], hole = h.daily ? dailyHole(L) : ENG.makeHole(h.seed, L.k, h.par), multi = G.list.length > 1;
   G.hole = hole; G.over = false; G.between = false;
   BAR.level(L.emoji + ' ' + L.name + ' · ' + (multi ? '🚩 ' + (G.i + 1) + '/' + G.list.length + ' · ' : '') + '⛳ Par ' + hole.par, L.hardcore ? 'hc' : ''); BAR.count('stroke', '🏌️', '0', 'Strokes');
-  UI.banner && UI.banner(L.guided && G.i === 0 ? '👆 Tap to lock the target, then pull back to swing!' : (multi ? 'Hole ' + (G.i + 1) + ' · ' : '') + '⛳ Par ' + hole.par + ' · ' + hole.len + ' m — get it in the cup!', {icon: GAME_ICON});
+  UI.banner && UI.banner(h.daily ? '🌟 Today’s hole · ⛳ Par ' + hole.par + ' · ' + hole.len + ' m' + (today().board && today().board[S.player] ? ' · 🏋️ practice' : ' — your first try goes on the board!') : L.guided && G.i === 0 ? '👆 Tap to lock the target, then pull back to swing!' : (multi ? 'Hole ' + (G.i + 1) + ' · ' : '') + '⛳ Par ' + hole.par + ' · ' + hole.len + ' m — get it in the cup!', {icon: GAME_ICON});
   F.hole({hole, players: G.players, level: L.k, holeNo: G.i + 1, on: (type, d) => onField(type, d, my)}).then(ps => { if(!G || G.run !== my || !ps) return;
     ps.forEach((p, k) => { if(G.card[k]){ G.card[k].s[G.i] = p.strokes; G.card[k].pk[G.i] = !!p.picked; } });
     const me = ps.find(p => !p.bot) || ps[0]; G.perfects += me.perfects || 0; G.pshots += me.pshots || 0; G.backG += me.backG || 0; G.longPutt = Math.max(G.longPutt, me.longPutt || 0); G.result = ps;
@@ -627,6 +640,7 @@ function finishGame(){
   stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){}
   if(!meP){ backToMenu(); return; }
   if(G.list && G.list.length > 1) return finishRound(thisGame, ps, meP, secs);
+  if(G.kind === 'daily') return finishDaily(thisGame, meP, secs);
   const n = meP.strokes, st = ENG.stars(n, H.par, meP.done), pts = ENG.score(n, H.par, L.k), cleared = st >= 2, stk = ENG.sticker(n, H.par);
   thisGame.my = {n, st, pts, cleared, stk}; thisGame.firstClear = cleared && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
   saveWin(meP.name, G.lvl, {timeSec: secs, stars: st, score: pts, theme: '⛳ Par ' + H.par + ' · ' + H.len + ' m', cleared, stats: ENG.feats({strokes: n, par: H.par, longPutt: meP.longPutt, perfects: meP.perfects, powerShots: meP.pshots || 0, backspinGreens: meP.backG || 0})});
@@ -675,6 +689,26 @@ function finishRound(thisGame, ps, meP, secs){ const L = G.L, list = G.list, me 
   }, 200);
 }
 
+/* 🌟 nog-r3d end of the Daily hole: the barn-door board with YOUR line being chalked in (first finished try) · or 🏋️ practice: n (the board keeps the first) · Knot's line by result */
+function finishDaily(thisGame, meP, secs){ const L = G.L, H = G.hole, D = today(), n = meP.strokes, st = ENG.stars(n, H.par, meP.done), pts = ENG.score(n, H.par, L.k), cleared = st >= 2, stk = ENG.sticker(n, H.par), me = meP.name;
+  thisGame.my = {n, st, pts, cleared, stk}; thisGame.firstClear = cleared && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
+  const first = meP.done && !meP.picked && !(D.board && D.board[me]);
+  saveWin(me, G.lvl, {timeSec: secs, stars: st, score: pts, theme: '🌟 Daily hole · par ' + H.par + ' · ' + H.len + ' m', cleared, stats: ENG.feats({strokes: n, par: H.par, longPutt: meP.longPutt, perfects: meP.perfects, powerShots: meP.pshots || 0, backspinGreens: meP.backG || 0})});
+  if(first){ const run = (D.streaks && D.streaks[me] || 0) + 1; D.board = Object.assign({}, D.board); D.board[me] = {strokes: n, par: H.par, lvl: G.lvl, streak: run}; saveDaily(me, {date: D.date, strokes: n, lvl: G.lvl}); }
+  const k = meP.picked ? {m: 'think', t: 'Noggy carried that one in — finish it yourself to get on the board!'} : first ? ND().say(n, H.par) : {m: 'wink', t: 'The board only takes your first one, but practice makes the next one better!'};
+  const card = '<div class="nd-res">' + dailyBoard({ink: first ? me : null, practice: first ? 0 : n, knot: k}) + '</div>';
+  setTimeout(() => {
+    if(G !== thisGame) return;
+    GF.result({wrap: $('result'), card: $('result-card'), win: cleared, icon: first ? '🌟' : '🏋️', title: meP.picked ? 'Noggy helped you finish!' : (first ? '' : 'Practice · ') + stk.name, sub: n + ' stroke' + (n === 1 ? '' : 's') + ' on today’s par ' + H.par + ' · ' + H.len + ' m', stars: st,
+      steps: GAME_STEPS, misses: 0, first: thisGame.firstClear, score: pts,
+      stats: [['🏌️', n + ' strokes'], ['⛳', 'par ' + H.par], ['⭐', meP.perfects + ' pure']].concat(meP.longPutt >= 1 ? [['🕳️', 'putt ' + meP.longPutt.toFixed(1) + ' m']] : []),
+      save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()},
+      levels: () => backToMenu(), again: () => startGame(G.lvl), againText: '🏋️ Practice it again'});
+    const rc = $('result-card'); if(rc && !rc.querySelector('.nd-res')){ const h = rc.querySelector('.gf-r-top') || rc.querySelector('h2,h3'); (h || rc.firstChild).insertAdjacentHTML('afterend', card); ND().chalkIn(rc.querySelector('.nd-res')); }
+  }, 200);
+}
+function saveDaily(name, rec){ try{ google.script.run.withSuccessHandler(r => { if(r && r.daily && r.daily.date === today().date) S.daily = Object.assign({}, S.daily, r.daily); }).withFailureHandler(() => {}).saveNogDaily(name, rec); }catch(e){} }
+
 const PENDING_KEY = 'sp_' + GAME_ID + '_pending';
 function readPending(){ try{ return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); }catch(e){ return []; } }
 function writePending(list){ try{ localStorage.setItem(PENDING_KEY, JSON.stringify(list.slice(-20))); }catch(e){} }
@@ -707,6 +741,7 @@ function boot(){
   google.script.run.withSuccessHandler(d => {
       UI.loaded();
       S.players = d.players || []; S.progress = d.progress || {}; S.settings = d.settings || {}; S.avatars = d.avatars || {}; S.nog = d.nogClubs || {};   // 🗂️ nog-r3a
+      S.daily = window.NOG_DAILY_DATA || d.nogDaily || null;   // 🌟 nog-r3d (NOG_DAILY_DATA = look-test hook)
       UISound.applySettings(S.settings);
       const lockOn = !(S.settings.ScreenTimeLockEnabled === 'FALSE' || S.settings.ScreenTimeLockEnabled === false);
       lockHandle = UI.screenTimeLock({sessionStart: SESSION_START, durationMin: DURATION_MIN, enabled: lockOn, homeUrl: WEBAPP_URL + '?page=home', onLock: pauseGame});
@@ -719,4 +754,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (nog-r1+nog-r1d-2+nog-r2a+nog-r2b+nog-r3a+nog-r3b) END OF Nogshot.html -->
+<!-- (nog-r1+nog-r1d-2+nog-r2a+nog-r2b+nog-r3a+nog-r3b+nog-r3d) END OF Nogshot.html -->
