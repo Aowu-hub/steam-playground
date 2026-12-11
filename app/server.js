@@ -930,6 +930,77 @@ function saveFamilyCup(name, info) {
   saveSetting('FamilyCup', JSON.stringify(rec));
   return { ok: true, cup: rec };
 }
+// 🏆 bg-4 (🏆 Board Games chat, 2026-12-11): ➗ Algebros (number-board) + 🔤 Lettercraft (word-board) 📕 full rules —
+// 🧑 My Ladder = Settings BoardLadder_<Name> {nb, wb} · 👨‍👩‍👧 Family Cup = BoardCup_<nb|wb> (the running / last cup) + BoardCups_<nb|wb> (winners)
+// · 💾 the waiting match = BoardMatch_<numberboard|wordboard>:<key>. The rating step = BoardRules.html ladderApply (keep the two in step).
+// A result counts once (its id) → an offline replay or a retry never counts twice; the newest cup / match wins. Pages read them from getSettings().
+const BOARD_G_ = { 'number-board': 'nb', 'word-board': 'wb' };
+const BOARD_BOTS_ = [600, 800, 1000, 1200, 1500, 1800];
+function boardJson_(st, key, d) { try { const v = st[key]; return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function boardLad_(o) { return Object.assign({ r: 1000, n: 0, w: 0, l: 0, d: 0, peak: 1000, at: 0, last: [], ids: [] }, o || {}); }
+function boardLadderApply_(lads, g, res) {
+  const P = res.p || [], out = [];
+  if (P.length !== 2) return out;
+  const k = n => n < 10 ? 40 : 24, elo = (a, b, s, n) => Math.round(k(n) * (s - 1 / (1 + Math.pow(10, (b - a) / 400))));
+  const pre = P.map(p => p.bot ? BOARD_BOTS_[Math.max(0, Math.min(5, Number(p.blvl) | 0))] : boardLad_((lads[p.name] || {})[g]).r);
+  P.forEach((p, i) => {
+    if (p.bot) return;
+    const all = lads[p.name] || (lads[p.name] = {}), L = all[g] = boardLad_(all[g]), o = P[1 - i];
+    if (L.ids.indexOf(res.id) >= 0) return;
+    const s = p.score > o.score ? 1 : p.score < o.score ? 0 : 0.5, from = L.r, d = elo(pre[i], pre[1 - i], s, L.n);
+    L.r = Math.max(100, L.r + d); L.n++; if (s === 1) L.w++; else if (s === 0) L.l++; else L.d++;
+    L.peak = Math.max(L.peak, L.r); L.at = Number(res.at) || 0;
+    L.last = [{ vs: o.bot ? '' : o.name, bot: o.bot ? (Number(o.blvl) | 0) : -1, me: p.score, them: o.score, dr: L.r - from, at: L.at, cup: res.cup ? 1 : 0 }].concat(L.last).slice(0, 10);
+    L.ids = [res.id].concat(L.ids).slice(0, 40);
+    out.push({ name: p.name, from: from, to: L.r, d: L.r - from, n: L.n });
+  });
+  return out;
+}
+function saveBoardResult(gameId, json) {
+  const g = BOARD_G_[gameId]; if (!g) return { ok: false };
+  let res = null; try { res = JSON.parse(String(json || '').slice(0, 4000)); } catch (e) {}
+  if (!res || !Array.isArray(res.p) || res.p.length !== 2) return { ok: false };
+  const known = {}; listProfilesFull().forEach(p => { known[p.Name] = true; });
+  const clean = { id: String(res.id || '').slice(0, 40), at: Number(res.at) || Date.now(), cup: res.cup ? 1 : 0,
+    p: res.p.map(p => ({ name: String((p && p.name) || '').slice(0, 40), bot: !!(p && p.bot), blvl: Math.max(0, Math.min(5, Math.floor(Number(p && p.blvl) || 0))), score: Math.round(Number(p && p.score) || 0) })) };
+  if (!clean.id || clean.p.every(p => p.bot) || clean.p.some(p => !p.bot && !known[p.name])) return { ok: false };
+  const st = getSettings(), lads = {};
+  clean.p.forEach(p => { if (!p.bot) lads[p.name] = boardJson_(st, 'BoardLadder_' + p.name, {}) || {}; });
+  const ch = boardLadderApply_(lads, g, clean);
+  ch.forEach(c => saveSetting('BoardLadder_' + c.name, JSON.stringify(lads[c.name])));
+  return { ok: true, changes: ch, ladders: lads };
+}
+function saveBoardCup(gameId, json) {
+  const g = BOARD_G_[gameId]; if (!g) return { ok: false };
+  const raw = String(json || ''); if (raw.length > 12000) return { ok: false, why: 'too big' };
+  let c = null; try { c = JSON.parse(raw); } catch (e) {}
+  if (!c || typeof c !== 'object' || !Array.isArray(c.seats) || c.seats.length < 2 || c.seats.length > 8 || !Array.isArray(c.games) || c.games.length > 40) return { ok: false };
+  c.id = String(c.id || '').slice(0, 40); c.at = Number(c.at) || Date.now(); c.g = g;
+  c.seats = c.seats.map(s => ({ name: String((s && s.name) || '').slice(0, 40), bot: !!(s && s.bot), blvl: s && s.bot ? Math.max(0, Math.min(5, Number(s.blvl) | 0)) : undefined }));
+  const st = getSettings(), key = 'BoardCup_' + g, old = boardJson_(st, key, null);
+  if (old && Number(old.at) > c.at) return { ok: true, kept: 'newer', cup: old };
+  saveSetting(key, JSON.stringify(c));
+  const W = c.done && !c.stopped && c.seats[Number(c.win)];
+  if (W) {
+    const hk = 'BoardCups_' + g, list = boardJson_(st, hk, []) || [];
+    if (!list.some(x => x && x.id === c.id)) {
+      list.unshift({ id: c.id, at: Number(c.end) || c.at, win: W.name, bot: W.bot, fmt: c.fmt === 'ko' ? 'ko' : 'rr', n: c.seats.length, people: c.seats.filter(s => !s.bot).map(s => s.name) });
+      saveSetting(hk, JSON.stringify(list.slice(0, 12)));
+    }
+  }
+  return { ok: true };
+}
+function saveBoardMatch(gameId, key, json) {
+  if (!BOARD_G_[gameId]) return { ok: false };
+  key = String(key || ''); if (!/^(numberboard|wordboard):[^\r\n]{1,40}$/.test(key)) return { ok: false };
+  const raw = String(json || ''); if (raw.length > 20000) return { ok: false, why: 'too big' };
+  let m = null; try { m = JSON.parse(raw); } catch (e) {}
+  if (!m || typeof m !== 'object') return { ok: false };
+  const sk = 'BoardMatch_' + key, old = boardJson_(getSettings(), sk, null), at = Number(m.savedAt || m.cleared) || 0;
+  if (old && Number(old.savedAt || old.cleared) > at) return { ok: true, kept: 'newer' };
+  saveSetting(sk, m.cleared ? JSON.stringify({ cleared: at }) : raw);
+  return { ok: true };
+}
 function savePlayerBirthday(name, mmdd, adminPin) {
   if (!verifyAdminPin(adminPin)) throw new Error('The grown-up PIN is not right.');
   if (!name || !listProfilesFull().some(p => p.Name === name)) throw new Error('Pick a player first.');
@@ -3843,7 +3914,7 @@ function saveSkillTree(name, game, json) {
   saveSetting(key, JSON.stringify(d));
   return { ok: true, ch: d.ch };
 }
-// (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2+iw-r3+paintpult-r0+wp-1+ss-r2+cw-r1+pp-r1+fbm-1+cc-r3a+wp-5+cc-r3b+gp-r5+iw-r6b+cw-r3a+ip-18+cw-r3b+pb-r0+cw-r3c+gp-r6+iw-r8b+fd-3c+iw-r9b+fl-c1+ss-r4+iw-r10b+gp-r9+iw-r11b+cc-r5+ck-sp1+cc-r6+db-r0a+pp-r3b+iw-r12+fl-c2+iw-r13+av-3d1+gp-r11+db-r0b2+db-r0b3+nog-r1+cp-1a+db-r1a+tg-r0+fl-c4a+fl-c4b+av-3d3a-f+lb-2+db-r1c2+db-r1e1+sort-b1+sort-b1b+ty-r0+db-r1d2+bg-3) END OF Code.gs
+// (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2+iw-r3+paintpult-r0+wp-1+ss-r2+cw-r1+pp-r1+fbm-1+cc-r3a+wp-5+cc-r3b+gp-r5+iw-r6b+cw-r3a+ip-18+cw-r3b+pb-r0+cw-r3c+gp-r6+iw-r8b+fd-3c+iw-r9b+fl-c1+ss-r4+iw-r10b+gp-r9+iw-r11b+cc-r5+ck-sp1+cc-r6+db-r0a+pp-r3b+iw-r12+fl-c2+iw-r13+av-3d1+gp-r11+db-r0b2+db-r0b3+nog-r1+cp-1a+db-r1a+tg-r0+fl-c4a+fl-c4b+av-3d3a-f+lb-2+db-r1c2+db-r1e1+sort-b1+sort-b1b+ty-r0+db-r1d2+bg-3+bg-4) END OF Code.gs
 
 ;
 /* ===== GameData.gs ===== */
@@ -7903,6 +7974,9 @@ return {"include": typeof include === 'function' ? include : undefined,
 "getModesFor": typeof getModesFor === 'function' ? getModesFor : undefined,
 "markModeTried": typeof markModeTried === 'function' ? markModeTried : undefined,
 "saveFamilyCup": typeof saveFamilyCup === 'function' ? saveFamilyCup : undefined,
+"saveBoardResult": typeof saveBoardResult === 'function' ? saveBoardResult : undefined,
+"saveBoardCup": typeof saveBoardCup === 'function' ? saveBoardCup : undefined,
+"saveBoardMatch": typeof saveBoardMatch === 'function' ? saveBoardMatch : undefined,
 "savePlayerBirthday": typeof savePlayerBirthday === 'function' ? savePlayerBirthday : undefined,
 "getGameroomData": typeof getGameroomData === 'function' ? getGameroomData : undefined,
 "bookOpen": typeof bookOpen === 'function' ? bookOpen : undefined,
