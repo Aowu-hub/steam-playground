@@ -4597,6 +4597,7 @@ const FEAT_DEFS = {
     callsRight: { name: 'Spots radioed to HQ', icon: '📻', kind: 'sum', tiers: [25, 250, 1000] },
     bestStreak: { name: 'Right calls in a row', icon: '🔥', kind: 'max', tiers: [5, 10, 20] },
     mapsDone: { name: 'Chart pieces drawn', icon: '🗺️', kind: 'sum', tiers: [3, 15, 50] },
+    sosSaved: { name: 'Rafts saved before the rocks', icon: '🆘', kind: 'sum', tiers: [3, 25, 100] },   // gd-r2
     notesFound: { name: 'Bottle notes found', icon: '📜', kind: 'sum', hidden: true },
     games: { name: 'Rounds', icon: '🛸', kind: 'sum', hidden: true },
   },

@@ -258,7 +258,7 @@
 const GAME_ID = 'gridrone';            // GameID (Games tab · LEVEL_GAMES · boards · UI.KINDS · GameCovers block · 🎭 block)
 const GAME_NAME = 'Gridrone';
 const GAME_ICON = '🛸';
-const GAME_VERSION = '0.2';           // gd-r1
+const GAME_VERSION = '0.3';           // gd-r2
 const GAME_GOAL = 'Fly, spot it, radio its spot — fill the map!';   // one line kids read (cover story + setup)
 const GAME_STEPS = ['learn', 'rules', 'plan', 'adapt'];   // 🌟 b6b: the Steps of Creation this game trains
 const MOOD_FAMILY = 'detective';      // 🎵 calm wonder + "there!" (until the 🎵 lane gives Gridrone its own recipe)
@@ -282,15 +282,17 @@ let G = null, rafId = 0, lockHandle = null;
 ['t-icon'].forEach(id => { const e = $(id); if(e) e.textContent = GAME_ICON; }); ['t-name', 'm-name'].forEach(id => { const e = $(id); if(e) e.textContent = GAME_NAME; }); $('m-goal').textContent = GAME_GOAL;
 
 /* ================= ② LEVELS + WORLD ================= */
-// 5 levels = the coordinate ladder (pitch §3). gd-r1 look test: 🌱 🌿 ⭐ open for everyone; 🔥 💀 come in R2.
-const LEVELS = ENG.LEVELS.map((L, i) => Object.assign({}, L, {emoji: L.icon, goal: [4, 5, 5, 6, 8][i], soon: i >= 3, hardcore: L.id === 'hardcore',
-  blurb: ['Letter + number squares (B 4)', 'Steps from the middle lines (3 N · 2 E)', 'Degrees every 10° (30° N · 20° W)', 'Every 5°, clouds hide some', 'Exact degree, decoys, wind'][i]}));
-const OPEN_R1 = 2;   // 🌱 🌿 ⭐ open in the look test
+// 5 levels = the coordinate ladder (pitch §3) — the week after the storm, one day a level (§1b ③): 🌅 calm morning → ☀️ busy noon → 🌥️ windy afternoon (🔥) → 🌙 lantern night (💀).
+// gd-r2: all 5 open · 🔥 ⏱ sunset clock + ☁️ clouds + 🆘 raft before the rocks · 💀 exact degree + HQ looks 2 s after the call + look-alike decoys.
+const LEVELS = ENG.LEVELS.map((L, i) => Object.assign({}, L, {emoji: L.icon, goal: [4, 5, 5, 6, 8][i], onScreen: [2, 3, 3, 4, 5][i], soon: false, hardcore: L.id === 'hardcore',
+  sky: ['dawn', 'noon', 'noon', 'sunset', 'night'][i],
+  blurb: ['Letter + number squares (B 4)', 'Steps from the middle lines (3 N · 2 E)', 'Degrees every 10° (30° N · 20° W)', '⏱ Before sunset · every 5° · clouds · 🆘 rafts', '🌙 Exact degree · look-alikes · HQ looks 2 s later'][i]}));
+const OPEN_TO = LEVELS.length - 1;   // gd-r2: every level open for everyone (gd-r1 look test opened 🌱 🌿 ⭐ only)
 const WORLD_CARDS = [{k: 'play', icon: '🎮', name: 'STEAM Playground World', sub: 'one island per game'}, {k: 'real', icon: '🌍', name: 'Real World', sub: 'soon (R4)', soon: true}, {k: 'avateer', icon: '🧳', name: 'Avateer World', sub: 'soon (R4)', soon: true}];
 const MODE_GROUPS = [{k: 'scout', icon: '🧭', en: 'Scout', th: 'สำรวจ', c: '#1f7a8c'}];
 const MODES = [{k: 'scout', g: 'scout', icon: '🛸', name: 'Scout Mission', type: 'A map game', sub: 'Spot the movers, radio their spots to HQ'}];
 window.MODE_TYPE = {scout: 'A map game'};
-const MOVER_ORDER = ['whale', 'raft', 'goat', 'turtle', 'boat', 'kite'];
+const MOVER_ORDER = ['whale', 'raft', 'goat', 'turtle', 'bird', 'boat', 'flamingo', 'kite', 'sandbar'];   // gd-r2: the full set (pitch §5)
 const PART_OF = mode => null;   // 🌱 born split: the next big mode (Treasure Trail · Expeditions) is born as a part file (pitch §7)
 
 /* ================= ④ SETUP PAGE — cover first, then ONE page; a tap PICKS, ▶ Start names the picks ================= */
@@ -306,7 +308,7 @@ function showScreen(name){
   $('back-btn').classList.toggle('hidden', name === 'play'); UI.navScreen($('back-btn'), name, NAV_INNER); window.scrollTo(0, 0);
 }
 function progressOf(name){ return S.progress[name] || {unlocked: 0, tokens: [], best: []}; }
-function canPlay(i){ if(LEVELS[i].soon) return false; const u = progressOf(S.player).unlocked || 0; return i <= Math.max(u, OPEN_R1); }
+function canPlay(i){ if(LEVELS[i].soon) return false; const u = progressOf(S.player).unlocked || 0; return i <= Math.max(u, OPEN_TO); }
 function renderPlayers(){
   const box = $('player-list'); box.innerHTML = '';
   if(!S.players.length){ box.innerHTML = '<div class="empty">No players yet — add one on the Dashboard first.</div>'; return; }
@@ -410,14 +412,15 @@ cv.addEventListener('wheel', e => { if(!G || G.planet) return; e.preventDefault(
 function zoomBy(f){ setZoom(V.z * f); }
 function setZoom(z){ if(!G || G.planet) return; if(z < ZPLANET && V.z <= ZMIN + 0.001){ openPlanet(); return; } V.z = stClamp(z, ZMIN, ZMAX); V.s = V.fit * V.z; clampView(); }
 function tapAt(x, y){ const r = cv.getBoundingClientRect(), px = x - r.left, py = y - r.top; let best = null, bd = 1e9;
-  G.movers.forEach(m => { if(m.gone) return; const [sx, sy] = scr(m.p.lat, m.p.lon), d = Math.hypot(sx - px, sy - py); if(d < bd){ bd = d; best = m; } });
+  G.movers.concat(G.decoys).forEach(m => { if(m.gone || m.hid || m.shown) return; const [sx, sy] = scr(m.p.lat, m.p.lon), d = Math.hypot(sx - px, sy - py); if(d < bd){ bd = d; best = m; } });
   if(best && bd < Math.max(34, V.s * 2.6)) lockOn(best); }
 addEventListener('touchstart', () => { if(!touchy()){ document.body.classList.add('touchy'); if(G) layout(); } }, {passive: true});
 if(window.matchMedia && matchMedia('(pointer: coarse)').matches) document.body.classList.add('touchy');
 if(window.ResizeObserver) new ResizeObserver(() => { if(G) layout(); }).observe($('stage')); addEventListener('resize', () => { if(G) layout(); });
 // 📻 the radio pads
 function holdPad(el, f){ let iv = 0, to = 0; const stop = () => { clearTimeout(to); clearInterval(iv); el.classList.remove('down'); };
-  el.addEventListener('pointerdown', e => { e.preventDefault(); if(!G || G.over) return; el.classList.add('down'); f(); to = setTimeout(() => { iv = setInterval(f, 140); }, 420); });
+  el.addEventListener('pointerdown', e => { e.preventDefault(); if(!G || G.over) return; el.classList.add('down'); f(); let n = 0;
+    to = setTimeout(() => { iv = setInterval(() => { f(); if(++n === 6){ clearInterval(iv); iv = setInterval(f, 60); } }, 140); }, 420); });   /* gd-r2: hold = faster after 6 steps (💀 1° steps) */
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => el.addEventListener(t, stop)); }
 holdPad($('lat-up'), () => padStep('lat', 1)); holdPad($('lat-dn'), () => padStep('lat', -1)); holdPad($('lon-w'), () => padStep('lon', -1)); holdPad($('lon-e'), () => padStep('lon', 1));
 $('gd-send').addEventListener('click', () => sendCall()); $('gd-globe').addEventListener('click', () => openPlanet());
@@ -456,39 +459,57 @@ function drawBalcony(t){ const w = av.width, h = av.height; ga.setTransform(1, 0
   ga.beginPath(); ga.arc(rx + w * 0.06, ry + h * 0.07, w * 0.03, 0, 7); ga.fill(); ga.fillStyle = '#e8b04b'; ga.fillRect(rx + w * 0.12, ry + h * 0.04, w * 0.09, h * 0.06); }
 
 /* ================= the game ================= */
-function newMover(i){ const kind = MOVER_ORDER[(G.spawned + G.seed) % MOVER_ORDER.length], lane = G.world.lanes[kind] || G.world.box;
+function newMover(i){ const sos = G.L.sos && G.spawned >= G.L.onScreen && !G.movers.some(x => x.sos && !x.gone) && G.spawned % 3 === 0;   /* 🆘 every 3rd new mover at 🔥 💀 = a raft drifting to the rocks */
+  const kind = sos ? 'raft' : MOVER_ORDER[((G.kindN = (G.kindN || 0) + 1) - 1 + G.seed) % MOVER_ORDER.length]   /* an 🆘 raft never takes another mover's turn */, lane = G.world.lanes[kind] || G.world.box;
   const m = ENG.mover(kind, G.seed * 13 + G.spawned * 7 + 1, lane, {speed: G.L.speed}); G.spawned++;
-  return {id: G.spawned, kind, m, p: m.at(G.t), trail: [], born: G.t, gone: 0}; }
+  const o = {id: G.spawned, kind, m, p: m.at(G.t), trail: [], born: G.t, gone: 0};
+  if(sos){ const len = ENG.sosSecs(G.L); o.sos = {t0: G.t, end: G.t + len, len}; mira('🆘 Mira: A raft is drifting to the rocks! Radio its spot before the red ring runs out!', 'hint'); }
+  return o; }
+/* 💀 look-alikes: a log like a raft, a rock like a whale's back — they never move and leave no wake */
+function makeDecoys(){ const out = [], lanes = (G.world.lanes || {}).decoy || {}; let k = 0;
+  Object.keys(ENG.DECOYS).forEach(kind => { const D = ENG.DECOYS[kind], lane = lanes[kind] || G.world.box, gl = Object.assign({}, G.grid, {box: lane});
+    ENG.decoys(gl, {lat: 89, lon: 179}, Math.ceil((G.L.decoys || 0) / 2), G.seed * 5 + (++k)).forEach(p => out.push({id: 100 + out.length, decoy: true, kind, icon: D.icon, real: D.real, name: D.name, p: {lat: p.lat, lon: p.lon, dir: 0}, shown: 0})); });
+  return out.slice(0, G.L.decoys || 0); }
 function startGame(lvl){
   cancelAnimationFrame(rafId); hideResult(); if(Cover) Cover.hide();
   const L = Object.assign({}, LEVELS[lvl]), world = MAPS.WORLDS[PICK.world] || MAPS.WORLDS.play, grid = ENG.gridFor(L, world.box), seed = (Date.now() >>> 0) % 997 + 1;
   G = {lvl, L, world, grid, seed, t: 0, last: performance.now(), pz: {}, paused: false, over: false, busy: false, planet: false, right: 0, wrong: 0, streak: 0, best: 0,
     movers: [], pins: [], spawned: 0, lock: null, fx: [], bubbles: [], call: L.grid === 'letters' ? {a: 'C', b: 3} : {a: 0, b: 0}, act: null, fly: null,
-    me: {name: S.player, av: myAvatar()}, helpers: PICK.helpers};
-  const n = Math.min(3, L.movers); for(let i = 0; i < n; i++) G.movers.push(newMover(i));
+    me: {name: S.player, av: myAvatar()}, helpers: PICK.helpers, sosSaved: 0, sosLost: 0, decoys: [], clouds: null, cl: [], warned: {}};
+  const n = L.onScreen; for(let i = 0; i < n; i++) G.movers.push(newMover(i));
+  if(L.clouds) G.clouds = ENG.clouds(seed, world.box, L.step === 1 ? 6 : 5);
+  if(L.decoys) G.decoys = makeDecoys();
   V.z = 1; V.cLat = world.hq.lat; V.cLon = world.hq.lon;
   BAR.level(L.emoji + ' ' + L.name + ' · ' + world.icon + ' ' + world.name.replace('STEAM ', ''), L.hardcore ? 'hc' : ''); BAR.score(0);
   showScreen('play'); BAR.fit(); layout(); padShow(); hud();
   G.mood = startMood(); act('launch', 0.45);
-  mira(L.grid === 'letters' ? '📻 Mira: Pip is up! Tap something that moves, then read its ROW letter and COLUMN number.' : L.grid === 'steps' ? '📻 Mira: Count the steps from the gold middle lines — up-down first, then across.' : '📻 Mira: Read the nearest lines — latitude first (N / S), then longitude (E / W).');
+  mira(L.grid === 'letters' ? '📻 Mira: Pip is up! Tap something that moves, then read its ROW letter and COLUMN number.' : L.grid === 'steps' ? '📻 Mira: Count the steps from the gold middle lines — up-down first, then across.'
+    : L.ahead ? '🌙 Mira: Lantern night. Exact degrees — and HQ looks 2 s after you call, so call where it WILL be. Mind the look-alikes!'
+    : L.clock ? '🌥️ Mira: Windy afternoon! Clouds hide some movers. Pin ' + L.goal + ' before the sun sets ⏱' : '📻 Mira: Read the nearest lines — latitude first (N / S), then longitude (E / W).');
+  if(L.clock) BAR.time(ENG.clockText(L.clock));
   G.last = performance.now(); rafId = requestAnimationFrame(loop);
 }
 function lockOn(m){ if(!G || G.over) return; if(G.lock !== m){ G.lock = m; UISound.play('pop'); act('spot', 0.25);
   if(G.helpers && G.L.grid === 'letters'){ const c = ENG.cellOf(G.grid, m.p.lat, m.p.lon); mira('👀 There! The ' + ENG.MOVERS[m.kind].name + ' — follow the lines to the rulers.'); } } }
 function sendCall(){ if(!G || G.over || G.busy || G.planet) return; G.busy = true; $('gd-send').disabled = true; $('gd-send').classList.add('down'); setTimeout(() => $('gd-send').classList.remove('down'), 150);
-  UISound.play('pop'); act('radio', 0.42); G.pending = {at: G.t + 0.42, call: Object.assign({}, G.call)}; }
-function resolveCall(call){ const grid = G.grid; let hit = null;
-  const live = G.movers.filter(m => !m.gone), order = G.lock && !G.lock.gone ? [G.lock].concat(live.filter(m => m !== G.lock)) : live;
-  for(const m of order){ if(ENG.check(grid, m.p, call).ok){ hit = m; break; } }
+  UISound.play('pop'); act('radio', 0.42); G.pending = {at: G.t + Math.max(0.42, G.L.ahead || 0), t0: G.t, call: Object.assign({}, G.call)};
+  if(G.L.ahead) mira('📻 HQ: Copy ' + callLabel(G.call) + ' — looking in 2 s…'); }
+/* 💀 HQ looks `ahead` s after the call (ENG.hitAt, a ½ s window) — every other level checks the spot right away */
+function resolveCall(call, t0){ const grid = G.grid, L = G.L; let hit = null;
+  const live = G.movers.filter(m => !m.gone), order = G.lock && !G.lock.gone && !G.lock.decoy ? [G.lock].concat(live.filter(m => m !== G.lock)) : live;
+  for(const m of order){ if(L.ahead ? ENG.hitAt(grid, m.m, call, t0, {ahead: L.ahead, slack: L.slack || 0}).ok : ENG.check(grid, m.p, call).ok){ hit = m; break; } }
   if(hit){ G.right++; G.streak++; G.best = Math.max(G.best, G.streak); const at = ENG.centerOf(grid, call), M = ENG.MOVERS[hit.kind];
     G.pins.push({lat: at.lat, lon: at.lon, icon: M.icon, label: callLabel(call), t: G.t}); hit.gone = G.t; if(G.lock === hit) G.lock = null;
     G.bubbles.push({lat: hit.p.lat, lon: hit.p.lon, text: M.who + ' ' + M.thanks + '!', t: G.t});
-    UISound.play('success'); act('cheer', 0.2); mira('📻 Mira: Got it — ' + M.icon + ' at ' + callLabel(call) + '! Pin on the HQ board.', 'good');
+    if(hit.sos){ G.sosSaved++; G.bubbles.push({lat: hit.p.lat - 3, lon: hit.p.lon, text: '🆘 Saved before the rocks! +150', t: G.t}); }
+    UISound.play('success'); act('cheer', 0.2); mira('📻 Mira: Got it — ' + M.icon + ' at ' + callLabel(call) + '!' + (hit.sos ? ' The raft kids are safe! 🛟' : ' Pin on the HQ board.'), 'good');
     $('gd-hq').classList.add('bump'); setTimeout(() => $('gd-hq').classList.remove('bump'), 260);
     if(G.right >= G.L.goal){ G.over = true; G.cleared = true; setTimeout(() => finishGame(), 1500); }
     else setTimeout(() => { if(G && !G.over){ G.movers = G.movers.filter(m => !m.gone || G.t - m.gone < 1); G.movers.push(newMover()); } }, 1300); }
-  else { G.wrong++; G.streak = 0; const ref = G.lock && !G.lock.gone ? G.lock : nearest(call); const ck = ref ? ENG.check(grid, ref.p, call) : null;
-    UISound.play('error'); act('oops', 0.22); mira('📻 Mira: ' + hintText(call, ck), 'hint'); }
+  else { G.wrong++; G.streak = 0; const dec = G.decoys.find(d => !d.shown && ENG.check(grid, d.p, call).ok);
+    if(dec){ dec.shown = G.t; if(G.lock === dec) G.lock = null; UISound.play('error'); act('oops', 0.22); mira('📻 Mira: We flew down — it\'s just ' + dec.name + ' ' + dec.real + '! Real movers leave a wake 🌊', 'hint'); }
+    else { const ref = G.lock && !G.lock.gone && !G.lock.decoy ? G.lock : nearest(call); const ck = ref ? ENG.check(grid, ref.p, call) : null;
+      UISound.play('error'); act('oops', 0.22); mira('📻 Mira: ' + hintText(call, ck), 'hint'); } }
   hud(); G.busy = false; $('gd-send').disabled = false; }
 function nearest(call){ const at = ENG.centerOf(G.grid, call); let best = null, bd = 1e9; G.movers.forEach(m => { if(m.gone) return; const d = Math.hypot(m.p.lat - at.lat, ENG.lonDiff(at.lon, m.p.lon)); if(d < bd){ bd = d; best = m; } }); return best; }
 /* only the wrong half gets a hint — never a shame (pitch §1b ⑤) */
@@ -498,22 +519,49 @@ function hintText(call, ck){ const L = G.L, a = L.grid === 'letters' ? 'row ' + 
   if(ck.hint.lon) bits.push((bits.length ? 'And ' : 'We checked ') + b + ' — is it more ' + (ck.hint.lon === 'east' ? 'East ➡' : 'West ⬅') + '?');
   if(!bits.length) bits.push('So close — look again!'); if(ck.latOk && !ck.lonOk) bits.unshift('✅ ' + (L.grid === 'letters' ? 'Row' : 'Latitude') + ' is right!'); if(ck.lonOk && !ck.latOk) bits.unshift('✅ ' + (L.grid === 'letters' ? 'Column' : 'Longitude') + ' is right!');
   return bits.join(' '); }
-function hud(){ BAR.score(Math.round(ENG.score(G.right, G.wrong, G.lvl))); BAR.count('spots', '📍', G.right + '/' + G.L.goal, 'Spots radioed to HQ'); $('gd-hq').textContent = '📍 HQ ' + G.right + '/' + G.L.goal; }
+function scoreNow(){ return Math.round(ENG.score(G.right, G.wrong, G.lvl) + 150 * G.sosSaved); }
+function hud(){ BAR.score(scoreNow()); BAR.count('spots', '📍', G.right + '/' + G.L.goal, 'Spots radioed to HQ'); $('gd-hq').textContent = '📍 HQ ' + G.right + '/' + G.L.goal; }
 function loop(now){
   if(!G) return; const dt = Math.min(0.05, (now - G.last) / 1000); G.last = now;
   if(!G.paused){ G.t += dt;
     const kx = (KEYS.r ? 1 : 0) - (KEYS.l ? 1 : 0), ky = (KEYS.u ? 1 : 0) - (KEYS.d ? 1 : 0);
     if((kx || ky) && !G.planet){ const sp = 320 / V.s * dt; V.cLon += kx * sp; V.cLat += ky * sp; G.fly = {x: kx * 9, y: -ky * 9, t: G.t}; clampView(); }
-    G.movers.forEach(m => { if(m.gone) return; m.p = m.m.at(G.t); if(!m.lt || G.t - m.lt > 0.6){ m.lt = G.t; m.trail.push([m.p.lat, m.p.lon]); if(m.trail.length > 7) m.trail.shift(); } });
+    if(G.clouds) G.cl = G.clouds.at(G.t);
+    G.movers.forEach(m => { if(m.gone) return; m.p = m.m.at(G.t); m.hid = G.cl.length && ENG.hidden(G.cl, m.p.lat, m.p.lon); if(!m.lt || G.t - m.lt > 0.6){ m.lt = G.t; m.trail.push([m.p.lat, m.p.lon]); if(m.trail.length > 7) m.trail.shift(); } });
+    if(!G.over) tickMission();
     if(G.act && G.act.run){ const f = G.act.run.at(G.t + 1e-7); if(f.done) G.act = null; }   /* the act first: the radio's SPEAK contact lands in this tick, then HQ answers */
-    if(G.pending && G.t >= G.pending.at){ const c = G.pending.call; G.pending = null; resolveCall(c); }
+    if(G.pending && G.t >= G.pending.at){ const pd = G.pending; G.pending = null; if(!G.over) resolveCall(pd.call, pd.t0); else { G.busy = false; } }
     moodTick(); }
   if(!G.planet) drawView(G.t); drawBalcony(G.t); rafId = requestAnimationFrame(loop);
 }
 /* ✏️ the flat chart: map → grid → pins → movers → lock lines → Pip → rulers */
+/* ⏱ the sunset clock (🔥 💀) + 🆘 rafts that reach the rocks (the lifeboat takes them — no shame, just no bonus) */
+function tickMission(){ const L = G.L;
+  G.movers.forEach(m => { if(m.sos && !m.gone && G.t >= m.sos.end){ m.gone = G.t; m.lostSos = true; G.sosLost++; if(G.lock === m) G.lock = null;
+    G.bubbles.push({lat: m.p.lat, lon: m.p.lon, text: '🛟 The lifeboat got them!', t: G.t}); mira('📻 Mira: The lifeboat reached the raft kids — they\'re fine. Next time radio sooner! 🛟', 'hint');
+    setTimeout(() => { if(G && !G.over){ G.movers = G.movers.filter(x => !x.gone || G.t - x.gone < 1); G.movers.push(newMover()); } }, 1300); } });
+  if(!L.clock) return; const left = L.clock - G.t, sec = Math.ceil(left);
+  if(sec !== G.clockSec){ G.clockSec = sec; BAR.time(ENG.clockText(left), left <= 20); }
+  if(left <= 60 && !G.warned[60]){ G.warned[60] = 1; mira('🌇 Mira: One minute to sunset — ' + (L.goal - G.right) + ' to go!'); }
+  if(left <= 20 && !G.warned[20]){ G.warned[20] = 1; UISound.play('tick'); mira('🌇 Mira: 20 seconds — the lamps are coming on!', 'hint'); }
+  if(left <= 0){ G.over = true; G.cleared = false; G.timeUp = true; G.pending = null; mira('🌙 Mira: The sun went down — HQ is lighting the lamps.'); setTimeout(() => finishGame(), 1200); } }
+/* 🌅 the day on the chart (pitch §1b ③): 🔥 the light warms toward sunset as the clock runs · 💀 lantern night */
+function drawSky(){ const L = G.L; let c = null;
+  if(L.sky === 'sunset'){ const k = L.clock ? stClamp(G.t / L.clock, 0, 1) : 0.5; c = 'rgba(' + Math.round(255 - 25 * k) + ',' + Math.round(150 - 60 * k) + ',' + Math.round(50 - 10 * k) + ',' + (0.05 + 0.22 * k).toFixed(3) + ')'; }   /* warm gold → deep orange */
+  else if(L.sky === 'night') c = 'rgba(16,24,64,.42)';
+  if(c){ g.fillStyle = c; g.fillRect(0, 0, V.w, V.h); } }
+/* 🏮 lantern night: every mover (and every look-alike!) carries a warm glow */
+function lantern(x, y, sz, a){ const gr = g.createRadialGradient(x, y, sz * 0.1, x, y, sz * 1.1); gr.addColorStop(0, 'rgba(255,214,120,' + (0.55 * a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,214,120,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, sz * 1.1, 0, 7); g.fill(); }
+/* ☁️ clouds over the chart (movers under them are hidden — fly round, wait for the wind) */
+function drawClouds(){ const s = V.s; G.cl.forEach(c => { const [x, y] = scr(c.lat, c.lon), r = c.r * s;
+  g.fillStyle = 'rgba(0,0,0,.10)'; g.beginPath(); g.ellipse(x + r * 0.12, y + r * 0.55, r * 1.05, r * 0.28, 0, 0, 7); g.fill();
+  g.fillStyle = G.L.sky === 'night' ? 'rgba(206,214,240,.93)' : 'rgba(255,255,255,.94)'; g.strokeStyle = MAPS.COL.ink; g.lineWidth = 1.6;
+  const puffs = [[-0.55, 0.12, 0.5], [0, -0.12, 0.66], [0.55, 0.1, 0.52], [0.2, 0.26, 0.5], [-0.25, 0.28, 0.48]];
+  g.beginPath(); puffs.forEach(([dx, dy, rr]) => { g.moveTo(x + dx * r + rr * r, y + dy * r); g.arc(x + dx * r, y + dy * r, rr * r, 0, 7); }); g.stroke(); g.fill(); }); }
 function drawView(t){ const s = V.s; g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); const vw = view();
   MAPS.draw(g, vw, {world: G.world, t});
-  drawGrid(vw);
+  drawSky(); drawGrid(vw);
   // 📍 pins
   G.pins.forEach(p => { const [x, y] = scr(p.lat, p.lon), pop = Math.min(1, (G.t - p.t) * 4), r = 9 * (0.5 + 0.5 * pop);
     g.strokeStyle = MAPS.COL.ink; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - r * 2.4); g.stroke();
@@ -521,11 +569,22 @@ function drawView(t){ const s = V.s; g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); c
   // 🐋 movers (+ a fading wake)
   G.movers.forEach(m => { const fade = m.gone ? Math.max(0, 1 - (G.t - m.gone)) : Math.min(1, (G.t - m.born) * 2); if(fade <= 0) return; const [x, y] = scr(m.p.lat, m.p.lon), sz = Math.max(26, Math.min(48, s * 2.4));
     g.globalAlpha = fade * 0.5; g.fillStyle = '#fff'; m.trail.forEach((q, i) => { const [tx, ty] = scr(q[0], q[1]); g.beginPath(); g.arc(tx, ty, 1.5 + i * 0.5, 0, 7); g.fill(); });
+    if(G.L.sky === 'night') lantern(x, y, sz, fade);
     g.globalAlpha = fade; g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x, y + sz * 0.38, sz * 0.42, sz * 0.12, 0, 0, 7); g.fill();
     const bob = Math.sin(G.t * 2.4 + m.id) * 2; emo(g, ENG.MOVERS[m.kind].icon, x, y + bob, sz, fade, Math.cos(m.p.dir) < 0);
     if(m.kind === 'whale') emo(g, '🐋', x - sz * 0.55, y + sz * 0.2 + bob, Math.round(sz * 0.55), fade, Math.cos(m.p.dir) < 0);
     if(m.kind === 'goat') emo(g, '🐐', x + sz * 0.5, y + sz * 0.15, Math.round(sz * 0.7), fade, Math.cos(m.p.dir) < 0);
+    if(m.sos && !m.gone){ const k = stClamp((m.sos.end - G.t) / m.sos.len, 0, 1), rr = sz * 0.72;   /* 🆘 the red ring runs out */
+      g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(x, y, rr, 0, 7); g.stroke();
+      g.strokeStyle = k < 0.3 && Math.floor(G.t * 6) % 2 ? '#ffb020' : '#e0483e'; g.lineWidth = 4; g.beginPath(); g.arc(x, y, rr, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.stroke();
+      emo(g, '🆘', x + rr * 0.85, y - rr * 0.85, Math.round(sz * 0.42), fade); }
     g.globalAlpha = 1; });
+  // 💀 look-alikes: same icon, no wake, a slow bob in place — once found out they show what they are
+  G.decoys.forEach(d => { const [x, y] = scr(d.p.lat, d.p.lon), sz = Math.max(26, Math.min(48, s * 2.4)), bob = Math.sin(G.t * 1.3 + d.id) * 1.2;
+    if(G.L.sky === 'night' && !d.shown) lantern(x, y, sz, 1);
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x, y + sz * 0.38, sz * 0.42, sz * 0.12, 0, 0, 7); g.fill();
+    if(d.shown) emo(g, d.real, x, y + bob, Math.round(sz * 0.85), 0.75); else { emo(g, d.icon, x, y + bob, sz, 1); if(d.kind === 'whale') emo(g, '🐋', x - sz * 0.55, y + sz * 0.2 + bob, Math.round(sz * 0.55), 1); } });
+  if(G.cl.length) drawClouds();
   // 🎯 lock-on: the thick selection ring + lines to both rulers (🌱 🌿: the row / column band glows)
   const m = G.lock; if(m && !m.gone){ const [x, y] = scr(m.p.lat, m.p.lon), r = Math.max(22, Math.min(34, s * 1.9)) + Math.sin(t * 7) * 2;
     if(G.helpers && G.L.grid !== 'deg') band(m);
@@ -535,7 +594,13 @@ function drawView(t){ const s = V.s; g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); c
   G.bubbles = G.bubbles.filter(b => G.t - b.t < 2.6); g.font = '800 13px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   G.bubbles.forEach(b => { const [x, y0] = scr(b.lat, b.lon), y = y0 - 34 - (G.t - b.t) * 8, w = g.measureText(b.text).width + 18; g.globalAlpha = Math.min(1, (2.6 - (G.t - b.t)) * 2);
     g.fillStyle = '#fff'; g.strokeStyle = MAPS.COL.ink; g.lineWidth = 2; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - 13, w, 26, 12) : g.rect(x - w / 2, y - 13, w, 26); g.fill(); g.stroke(); g.fillStyle = MAPS.COL.ink; g.fillText(b.text, x, y + 1); g.globalAlpha = 1; });
-  drawPip(t); drawRulers();
+  drawPip(t); drawLook(); drawRulers();
+}
+function drawLook(){ const s = V.s;
+  // 💀 HQ is looking: a dashed square on the called degree + the count
+  if(G.pending && G.L.ahead){ const at = ENG.centerOf(G.grid, G.pending.call), [x, y] = scr(at.lat, at.lon), h = Math.max(10, s * 0.5) + 6, left = Math.max(0, G.pending.at - G.t);
+    g.setLineDash([5, 4]); g.strokeStyle = '#ffd447'; g.lineWidth = 3; g.strokeRect(x - h, y - h, h * 2, h * 2); g.setLineDash([]);
+    g.font = '900 15px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = MAPS.COL.ink; g.textAlign = 'left'; g.strokeText('👀 ' + Math.ceil(left), x + h + 26, y); g.fillStyle = '#fff'; g.fillText('👀 ' + Math.ceil(left), x + h + 26, y); }
 }
 function band(m){ const gd = G.grid; let la0, la1, lo0, lo1;
   if(gd.kind === 'letters'){ const c = ENG.cellOf(gd, m.p.lat, m.p.lon), at = ENG.centerOf(gd, c); la0 = at.lat - gd.dLat / 2; la1 = at.lat + gd.dLat / 2; lo0 = at.lon - gd.dLon / 2; lo1 = at.lon + gd.dLon / 2; }
@@ -550,7 +615,9 @@ function drawGrid(vw){ const gd = G.grid, B = gd.box, s = V.s; g.lineCap = 'butt
       for(let r = 0; r < 6; r++) for(let c = 0; c < 6; c++) g.fillText(ENG.ROWS[r] + (c + 1), x0 + c * gd.dLon * s + 4, y0 + r * gd.dLat * s + 3); }
     return; }
   // 🌿 ⭐ lines every step (10°), the Equator + Mira's Prime line in gold — across the whole wrapping world
-  const st = gd.kind === 'steps' ? gd.step : gd.step; faint(vw, st, true); }
+  const st = gd.step; if(st >= 5){ faint(vw, st, true); return; }
+  /* 💀 1° grid: whole degrees stay faint (and only once zoomed in enough to see them), every 5° is a strong line */
+  if(s >= 9) faint(vw, st); faint(vw, 5, true); }
 function faint(vw, st, strong){ const s = V.s; g.lineWidth = strong ? 1.6 : 1;
   for(let la = Math.ceil(vw.lat0 / st) * st; la <= vw.lat1; la += st){ if(la < -85 || la > 85) continue; const y = SY(la); g.strokeStyle = la === 0 ? MAPS.COL.gold : strong ? 'rgba(43,33,22,.5)' : 'rgba(43,33,22,.2)'; g.lineWidth = la === 0 ? 3.5 : strong ? 1.6 : 1; g.beginPath(); g.moveTo(RL, y); g.lineTo(V.w, y); g.stroke(); }
   for(let lo = Math.ceil(vw.lon0 / st) * st; lo <= vw.lon1; lo += st){ const x = SX(lo), w0 = ENG.wrapLon(lo) === 0; g.strokeStyle = w0 ? MAPS.COL.gold : strong ? 'rgba(43,33,22,.5)' : 'rgba(43,33,22,.2)'; g.lineWidth = w0 ? 3.5 : strong ? 1.6 : 1; g.beginPath(); g.moveTo(x, RT); g.lineTo(x, V.h); g.stroke(); } }
@@ -565,13 +632,15 @@ function drawRulers(){ const gd = G.grid, vw = view(), s = V.s, ink = MAPS.COL.i
     for(let c = 0; c < 6; c++){ const L = B.lon0 + (c + 0.5) * gd.dLon, x = SX(L + 360 * Math.round((V.cLon - L) / 360)); if(x < RL + 6 || x > V.w - 4) continue; const on = lkc && lkc.b === c + 1;
       if(on && G.helpers){ g.fillStyle = '#ffd447'; g.fillRect(x - gd.dLon * s / 2, 2, gd.dLon * s, RT - 4); } g.fillStyle = ink; g.fillText(String(c + 1), x, RT / 2 + 1); } }
   else { const st = gd.step, steps = gd.kind === 'steps', f = Math.round(Math.min(12, 9 + s * 0.12)); g.font = '800 ' + f + 'px Nunito, sans-serif';
-    const every = s * st < 34 ? 2 : 1;
+    const every = [1, 2, 5, 10, 20, 30].map(k => k * st).filter(sp => st > 1 ? sp % st === 0 && (sp === st || sp % (2 * st) === 0) : sp % 5 === 0 || sp === 1).find(sp => s * sp >= (st === 1 ? 44 : 34)) / st || 2;   /* 💀 labels every 5° / 10°, ticks every 1° */
     for(let la = Math.ceil(vw.lat0 / st) * st; la <= vw.lat1; la += st){ if(la < -80 || la > 80 || ((la / st) % every)) continue; const y = SY(la); if(y < RT + 8 || y > V.h - 6) continue;
       const on = lkc && (steps ? lkc.a * st : lkc.a) === la; if(on && G.helpers && G.L.helpers !== 'none'){ g.fillStyle = '#ffd447'; g.fillRect(2, y - 9, RL - 4, 18); }
       g.fillStyle = ink; const v = steps ? la / st : la; g.fillText(steps ? stepWord(v, 'N', 'S') : (Math.abs(v) + (v ? (v > 0 ? 'N' : 'S') : '')), RL / 2, y); g.fillRect(RL - 6, y - 1, 6, 2); }
     for(let lo = Math.ceil(vw.lon0 / st) * st; lo <= vw.lon1; lo += st){ if(((Math.round(lo / st)) % every)) continue; const x = SX(lo); if(x < RL + 14 || x > V.w - 12) continue; const w = ENG.wrapLon(lo);
       const on = lkc && (steps ? ENG.wrapLon(lkc.b * st) : lkc.b) === w; if(on && G.helpers && G.L.helpers !== 'none'){ g.fillStyle = '#ffd447'; g.fillRect(x - 17, 2, 34, RT - 4); }
       g.fillStyle = ink; const v = steps ? Math.round(w / st) : w; g.fillText(steps ? stepWord(v, 'E', 'W') : (Math.abs(v) + (v && Math.abs(v) !== 180 ? (v > 0 ? 'E' : 'W') : '')), x, RT / 2 + 1); g.fillRect(x - 1, RT - 6, 2, 6); } }
+  if(!(gd.kind === 'letters') && gd.step === 1 && s >= 5){ g.fillStyle = ink; for(let la = Math.ceil(vw.lat0); la <= vw.lat1; la++){ const y = SY(la); if(y > RT + 2) g.fillRect(RL - 3, y - 0.5, 3, 1); }
+    for(let lo = Math.ceil(vw.lon0); lo <= vw.lon1; lo++){ const x = SX(lo); if(x > RL + 2) g.fillRect(x - 0.5, RT - 3, 1, 3); } }
   // ° marks: a lat/long locker in the corner (N ↑ like Pip's compass)
   g.fillStyle = '#203a43'; g.fillRect(0, 0, RL, RT); g.fillStyle = '#9ff7c8'; g.font = '900 11px Nunito, sans-serif'; g.fillText(G.L.grid === 'letters' ? 'A1' : '°', RL / 2, RT / 2 + 1); }
 /* 🛸 Pip (the 🏷️ logo picture, Aowu 2026-12-11 21:42): a teal tea tin with gold bands, a happy face on top, the brass ship-compass heart on the front
@@ -626,18 +695,18 @@ function backToMenu(){ stopMood(); document.body.classList.remove('gd-planet-on'
 function pauseGame(){ setPaused(true, 'lock'); }
 function finishGame(quiet){
   if(!G || G.done) return; G.done = true; G.over = true; const thisGame = G, L = G.L, secs = Math.max(1, Math.round(G.t)), cleared = !!G.cleared;
-  const stars = cleared ? ENG.stars(G.right, G.wrong) : 0, score = Math.round(ENG.score(G.right, G.wrong, G.lvl));
+  const stars = cleared ? ENG.stars(G.right, G.wrong) : 0, score = scoreNow();
   const firstClear = cleared && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
   stopMood();
-  if(G.right > 0) saveWin(G.lvl, {timeSec: secs, stars, score, theme: G.world.name, cleared, stats: {callsRight: G.right, bestStreak: G.best, mapsDone: cleared ? 1 : 0, games: 1}});
+  if(G.right > 0) saveWin(G.lvl, {timeSec: secs, stars, score, theme: G.world.name, cleared, stats: {callsRight: G.right, bestStreak: G.best, mapsDone: cleared ? 1 : 0, sosSaved: G.sosSaved, games: 1}});
   if(quiet) return;
-  const hasNext = cleared && G.lvl < OPEN_R1;
+  const hasNext = cleared && G.lvl < LEVELS.length - 1;
   setTimeout(() => {
     if(G !== thisGame) return;
     GF.result({wrap: $('result'), card: $('result-card'), win: cleared, icon: cleared ? '🗺️' : GAME_ICON,
-      title: cleared ? 'The chart is coming back!' : 'Mission paused', sub: cleared ? 'You radioed ' + G.right + ' spots to HQ — Mira pinned them all!' : 'You radioed ' + G.right + ' of ' + L.goal, stars: cleared ? stars : null,
+      title: cleared ? 'The chart is coming back!' : G.timeUp ? 'The sun went down 🌇' : 'Mission paused', sub: cleared ? 'You radioed ' + G.right + ' spots to HQ — Mira pinned them all!' : 'You radioed ' + G.right + ' of ' + L.goal + (G.timeUp ? ' — fly again before sunset!' : ''), stars: cleared ? stars : null,
       steps: GAME_STEPS, misses: G.wrong, first: firstClear,
-      score, stats: [['📍', G.right + ' right'], ['🤔', G.wrong + ' look-agains'], ['🔥', 'best ' + G.best + ' in a row'], ['⏱', secs + ' s']],
+      score, stats: [['📍', G.right + ' right'], ['🤔', G.wrong + ' look-agains'], ['🔥', 'best ' + G.best + ' in a row'], ['⏱', secs + ' s']].concat(L.sos ? [['🆘', G.sosSaved + (G.sosSaved === 1 ? ' raft saved' : ' rafts saved')]] : []),
       save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()},
       levels: () => backToMenu(), again: () => startGame(G.lvl),
       next: hasNext ? () => { hideResult(); PICK.lvl = G.lvl + 1; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } : null, nextText: 'Next level ▶'});
@@ -687,4 +756,4 @@ boot();
 <!-- 🌱 born split (b6a): when this game's first part is born, its loader's include line (GridroneParts) goes right here, after the main script -->
 </body>
 </html>
-<!-- (gd-r0+gd-r1+gd-r1b) END OF Gridrone.html -->
+<!-- (gd-r0+gd-r1+gd-r1b+gd-r2) END OF Gridrone.html -->
