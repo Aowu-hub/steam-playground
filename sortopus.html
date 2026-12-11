@@ -91,6 +91,16 @@
   .so-fact{position:absolute;right:8px;bottom:8px;z-index:6;max-width:min(300px,70%);display:flex;gap:8px;align-items:center;padding:8px 12px;border-radius:16px;background:#FFFDF4;border:3px solid #1fb5a8;
     box-shadow:0 6px 16px rgba(0,0,0,.2);font-weight:800;font-size:.82rem;color:#163A3D;transform:translateY(140%);transition:transform .35s;pointer-events:none;}
   .so-fact.on{transform:translateY(0);} .so-fact .b{font-size:1.8rem;}
+  /* 🔍 Aowu 12:08 look closer: tap a thing → it grows + spins in 3D (Scene) · this card under it (portrait) / beside it (landscape) · ✋ Sort it = it waits in the air for a tap on its home */
+  .so-dim{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0;transition:opacity .3s;} .so-dim.on{opacity:1;}
+  .so-look{position:absolute;z-index:8;left:50%;bottom:12px;transform:translate(-50%,130%);width:min(380px,calc(100% - 20px));padding:12px 14px;border-radius:18px;background:var(--sk-card,#FFFDF4);
+    border:3px solid var(--sk-fact,#1fb5a8);box-shadow:0 8px 24px rgba(0,0,0,.3);text-align:center;transition:transform .3s;pointer-events:none;font-family:SPThai,'Fredoka',sans-serif;}
+  .so-look.on{transform:translate(-50%,0);pointer-events:auto;}
+  @media (min-aspect-ratio:1/1){ .so-look{left:auto;right:4%;bottom:auto;top:50%;transform:translate(130%,-50%);} .so-look.on{transform:translate(0,-50%);} }
+  .so-look .nm{font-weight:800;font-size:1.35rem;color:#2A2140;} .so-look .nm2{font-size:.9rem;color:#6B6380;margin-top:-2px;}
+  .so-look .tags{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:8px 0 4px;} .so-look .tag{display:flex;flex-direction:column;align-items:center;font-size:.7rem;font-weight:800;color:#4A4260;}
+  .so-look .tag canvas{position:static;inset:auto;display:block;width:46px;height:46px;} .so-look .fx{font-size:.88rem;font-weight:700;color:#3A3350;margin:4px 2px 8px;} .so-look .fx:empty{display:none;}
+  .so-look .btns{display:flex;gap:8px;justify-content:center;} .so-look .btns .sp-btn{min-height:46px;} #so-look-go{flex:1;}
   .so-door{position:relative;} .so-door .fr{position:absolute;top:6px;right:8px;font-size:1.1rem;}
   .so-journey .card{min-height:92px;}
   /* ---------- 🎨 every stop dresses the menu, cards + HUD from its OWN story origin (Aowu 09:42 "design the menu to your origin" · 11:23 "each game menu and all cards and UI
@@ -297,6 +307,9 @@
     <div class="so-sign" id="so-sign"><span class="ic"></span><span class="w"></span></div>
     <div class="so-tchip" id="so-tchip">🪵 Put it here for now</div>
     <div class="so-fact" id="so-fact"><span class="b">🍾</span><span class="tx"></span></div>
+    <div class="so-dim" id="so-dim"></div>
+    <div class="so-look" id="so-look"><div class="nm"></div><div class="nm2"></div><div class="tags"></div><div class="fx"></div>
+      <div class="btns"><button class="sp-btn sp-primary" id="so-look-go" data-sound="pop" onclick="SCENE && SCENE.lookPick()">✋ Sort it</button><button class="sp-btn sp-secondary" id="so-look-x" data-sound="none" onclick="SCENE && SCENE.look(null)">✕</button></div></div>
   </div>
 </section>
 <div class="result hidden" id="result"><div class="result-card" id="result-card"></div></div>
@@ -478,8 +491,9 @@ function signSet(){
 
 /* ================= the round ================= */
 let SEED = 0;
+function lookShut(){ $('so-look').classList.remove('on'); $('so-dim').classList.remove('on'); if(SCENE && SCENE.lookUid && SCENE.lookUid()) SCENE.look(null); }
 function startGame(lvl){
-  hideResult(); if(Cover) Cover.hide();
+  lookShut(); hideResult(); if(Cover) Cover.hide();
   const L = levelFor(lvl, PICK.size), W = WS.get(PICK.world); skinWorld(W.k);
   const catalog = IT && IT.list ? IT.list(W.k) : null;
   const seed = Number(new URLSearchParams(location.search).get('seed')) || ((Date.now() >>> 0) ^ 0x5eed) + (SEED++);
@@ -504,6 +518,7 @@ function onScene(type, d, my){
     ENG.tick(M, d); G.idle += d; if(window.SO_AUTO) autoStep(d);
     drain(); hintTick(); hud(); moodTick(); return; }
   if(type === 'poke'){ G.idle = 0; return; }
+  if(type === 'look'){ G.idle = 0; lookCard(d); return; }
   if(type === 'take'){ const ok = ENG.take(M, d); drain(); return ok; }
   if(type === 'put'){ G.idle = 0; const r = ENG.put(M, d.uid, d.to); drain(); return r; }
   return null;
@@ -535,6 +550,20 @@ function hintTick(){
   SCENE.hint(kind ? h : null, kind);
   $('so-tchip').classList.toggle('on', !!(PICK.hints && (L.k === 'basic' || L.k === 'junior') && G.idle > 5 && M.table.some(u => u == null) && !M.hand));
 }
+/* 🔍 the look-closer card: name (TH + EN) · its traits as stickers · one short fact (🧊 card(id).fact) */
+const LOOK_TAGS = [['colour', 'COL_NAME'], ['shape', 'SHAPE_NAME'], ['pattern', 'PATTERN_NAME'], ['season', 'SEASON_NAME'], ['trash', null], ['wash', 'WASH_NAME'], ['size', 'SIZE_NAME']];
+function lookCard(d){ const el = $('so-look'), dm = $('so-dim'); if(!d.on){ el.classList.remove('on'); dm.classList.remove('on'); setPaused(false, 'look'); return; }
+  if(d.r) dm.style.background = 'radial-gradient(circle at ' + Math.round(d.x) + 'px ' + Math.round(d.y) + 'px, rgba(16,20,42,0) 0, rgba(16,20,42,0) ' + Math.round(d.r) + 'px, rgba(16,20,42,.55) ' + Math.round(d.r * 1.6) + 'px)'; dm.classList.add('on'); if(d.refit) return;
+  const it = G.M.items[d.uid]; if(!it) return; const c = (IT && IT.card && IT.card(it.id)) || {}, nm = c.name || {en: it.en, th: it.th}, t = Object.assign({}, it.traits);
+  if(G.W.k === 'laundry' && ENG.washOf && (t.kind && ['top', 'coat', 'pants', 'shorts', 'dress', 'skirt', 'towel', 'scarf'].includes(t.kind))) t.wash = t.wash || ENG.washOf(t);
+  el.querySelector('.nm').textContent = tr(nm.en, nm.th); el.querySelector('.nm2').textContent = PICK.lang === 'th' ? (nm.en || '') : (nm.th || '');
+  const tags = el.querySelector('.tags'); tags.innerHTML = '';
+  const keys = ['colour', 'shape'].concat(G.W.rules || []);   /* only what this stop sorts by (+ colour · shape) */
+  LOOK_TAGS.forEach(([k, map]) => { const v = t[k]; if(v == null || k === 'size' || !keys.includes(k) || !IT || !IT.sticker) return; let cv = null; try { const sc = IT.sticker(k, v, {px: 96}); if(sc && sc.width){ cv = document.createElement('canvas'); cv.width = sc.width; cv.height = sc.height; cv.getContext('2d').drawImage(sc, 0, 0); } } catch(e){} if(!cv) return;
+    const w = k === 'trash' ? (WS.BINS[v] ? [WS.BINS[v].en, WS.BINS[v].th] : [v]) : ((WS[map] || {})[v] || [v]); const b = document.createElement('div'); b.className = 'tag'; b.appendChild(cv);
+    b.insertAdjacentHTML('beforeend', '<span>' + UI.esc(tr(w[0], w[1])) + '</span>'); tags.appendChild(b); });
+  const f = c.fact || it.fact; el.querySelector('.fx').textContent = f ? '💡 ' + tr(f.en, f.th) : '';
+  $('so-look-go').textContent = '✋ ' + tr('Sort it', 'เอาไปเก็บ'); el.classList.add('on'); setPaused(true, 'look'); }
 function factCard(it){ const el = $('so-fact'); el.querySelector('.tx').textContent = tr(it.fact.en, it.fact.th); el.classList.add('on'); clearTimeout(G.factT); G.factT = setTimeout(() => el.classList.remove('on'), 4200); }
 const SEEN_KEY = () => 'sp_sortopus_facts:' + S.player;
 function seenFacts(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY()) || '{}'); }catch(e){ return {}; } }
@@ -561,7 +590,7 @@ function leavePlay(){
   setPaused(true, 'leave');
   UI.confirm({icon: '◀', title: tr('Leave the shop?', 'ออกจากร้าน?'), body: tr('The things you sorted are saved.', 'ของที่แยกแล้วจะถูกบันทึกไว้'), okText: tr('Leave', 'ออก'), cancelText: tr('Keep sorting', 'แยกต่อ')}).then(ok => { if(!G) return; setPaused(false, 'leave'); if(ok){ finishGame(true); backToMenu(); } });
 }
-function backToMenu(){ stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} if(SCENE) SCENE.stop(); G = null; hideResult(); renderSetup(); showScreen('menu'); }
+function backToMenu(){ lookShut(); stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} if(SCENE) SCENE.stop(); G = null; hideResult(); renderSetup(); showScreen('menu'); }
 function pauseGame(){ setPaused(true, 'lock'); }
 function finishGame(quiet){
   if(!G || G.done) return; G.done = true; const thisGame = G, M = G.M, L = G.L, W = G.W, secs = Math.max(1, Math.round(M.t)), cleared = M.cleared;
