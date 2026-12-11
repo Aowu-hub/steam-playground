@@ -414,7 +414,8 @@ const MODES_BY = {
   market: [
     {k: 'kind', g: 'world', icon: '🍎', name: 'Food + kitchen', type: 'Shop shelves', sub: 'Fruit · veg · drinks · kitchen'},
     {k: 'daily', g: 'world', icon: '🧴', name: 'Daily products', type: 'Daily aisle', sub: 'Care · cleaning · paper'},
-    {k: 'size', g: 'look', icon: '📏', name: 'Small → big', type: 'Line-up steps', sub: 'Line up small, middle, big'}],
+    {k: 'size', g: 'look', icon: '📏', name: 'Small → big', type: 'Line-up steps', sub: 'Line up small, middle, big'},
+    {k: 'match', g: 'look', icon: '🧺', name: 'Match 3', type: 'Shop cubbies', sub: '3 of the same thing clear away'}],   /* 🗄️ sh-1 (Aowu 13:49 "a shelf sorting kind too") */
   toys: [   /* 🧸 sort-b3 */
     {k: 'kind', g: 'world', icon: '🧸', name: 'Toy kinds', type: 'Grandpa\'s toy chests', sub: 'Blocks · cars · dolls · balls · animals'},
     {k: 'shape', g: 'look', icon: '🧩', name: 'Shape', type: 'Shape sorter', sub: 'Each piece through its hole'},
@@ -431,12 +432,12 @@ const MODES_BY = {
 };
 const modesOf = w => MODES_BY[w] || MODES_BY.sea;
 const MODES = [].concat(...Object.values(MODES_BY)).filter((m, i, a) => a.findIndex(x => x.k === m.k) === i);
-window.MODE_TYPE = {colour: 'Paint jars', shape: 'Shell drawers', trash: '4 Thai bins', wash: 'Wash baskets', kind: 'Drawers · shelves', pair: 'Washing line', pattern: 'Swatch baskets', daily: 'Daily aisle', size: 'Line-up steps', season: 'Door rack', room: 'The new rooms', weight: 'Cargo hold'};
+window.MODE_TYPE = {colour: 'Paint jars', shape: 'Shell drawers', trash: '4 Thai bins', wash: 'Wash baskets', kind: 'Drawers · shelves', pair: 'Washing line', pattern: 'Swatch baskets', daily: 'Daily aisle', size: 'Line-up steps', season: 'Door rack', room: 'The new rooms', weight: 'Cargo hold', match: 'Shop cubbies'};
 const fixMode = () => { const ms = modesOf(PICK.world); if(!ms.some(m => m.k === PICK.mode)) PICK.mode = ms[0].k; return ms.find(m => m.k === PICK.mode); };
 const PART_OF = mode => null;   // 🌱 born split: the stops past 🌊 arrive as SortopusItems_<world> parts (🧊) + rows in SortopusWorlds
 function levelFor(i, sizeKey){
   const L = Object.assign({}, LEVELS[i]), Z = MAP_SIZES.find(z => z.k === sizeKey) || MAP_SIZES[0];
-  L.size = Z.k; L.n = Z.n || L.n; L.sizeMult = Z.mult; L.theme = (Z.k === 'std' ? L.n : Z.n) + ' items'; return L;   /* the crate size goes in the Archive Theme column */
+  L.size = Z.k; L.n = Z.n || L.n; if(ENG.dropOf(WS.get(PICK.world), PICK.mode) === 'cubby' && ENG.cubbyPlan) L.n = ENG.cubbyPlan(i, Z.k).n;   /* 🧺 Match 3: the shelf's own count (kinds × 3) */ L.sizeMult = Z.mult; L.theme = (Z.k === 'std' ? L.n : Z.n) + ' items'; return L;   /* the crate size goes in the Archive Theme column */
 }
 const tr = (en, th) => PICK.lang === 'th' ? (th || en) : en;   /* 🔤 TH / EN: one language at a time (pitch §1) */
 
@@ -574,7 +575,7 @@ function startGame(lvl){
     F.fit(); F.play({M, world: W, lvl, lang: PICK.lang, on: (type, d) => onScene(type, d, my)}); F.sleep(false);
     G.mood = startMood(); calloutSetup();
     const GUIDE = {peg: ['👆 Hang each sock next to its twin!', '👆 แขวนถุงเท้าคู่กับตัวที่เหมือนกัน!'], lineup: ['👆 Small on the small step, big on the big step!', '👆 ของเล็กวางขั้นเล็ก ของใหญ่วางขั้นใหญ่!'],
-      shelf: ['👆 Put each thing on the shelf with the same picture!', '👆 วางของบนชั้นที่มีรูปเหมือนกัน!'], bin: ['👆 Drag each thing to the place with the same picture!', '👆 ลากของไปที่ที่มีรูปเหมือนกัน!']}[M.drop] || [];
+      shelf: ['👆 Put each thing on the shelf with the same picture!', '👆 วางของบนชั้นที่มีรูปเหมือนกัน!'], cubby: ['👆 Put 3 of the same thing in one cubby!', '👆 วางของเหมือนกัน 3 ชิ้นในช่องเดียว!'], bin: ['👆 Drag each thing to the place with the same picture!', '👆 ลากของไปที่ที่มีรูปเหมือนกัน!']}[M.drop] || [];
     UI.banner && UI.banner(L.guided ? tr(GUIDE[0], GUIDE[1]) : tr(WS.SIGN[M.rule].en + '!', WS.SIGN[M.rule].th + '!'), {icon: WS.SIGN[M.rule].icon});
   });
 }
@@ -603,17 +604,19 @@ function drain(){
     if(e.type === 'float'){ UISound.play('bump'); SCENE && SCENE.fx('float', e); const sg = $('so-sign'); sg.classList.remove('wig'); void sg.offsetWidth; sg.classList.add('wig'); say(tr('Oops — look at the picture!', 'อุ๊ย — ดูรูปอีกทีนะ!'), 'small'); }
     if(e.type === 'streak'){ SCENE && SCENE.fx('streak', e); say(tr(e.n + ' in a row! 🐙 juggles!', 'ถูก ' + e.n + ' ครั้งติด! 🐙 โยนของเล่น!'), 'good'); }
     if(e.type === 'set'){ UISound.play('success'); SCENE && SCENE.fx('set', e); const f = G.W.friend.short || [G.W.friend.en, G.W.friend.th];
-      say(M.drop === 'peg' ? tr('A pair! ' + f[0] + ' folds it 🧦', 'ได้คู่แล้ว! ' + f[1] + 'พับเก็บ 🧦') : tr('Lined up! ' + f[0] + ' puts it on the shelf 📏', 'เรียงครบ! ' + f[1] + 'เอาขึ้นชั้น 📏'), 'good'); }
-    if(e.type === 'full'){ UISound.play('bump'); say(M.drop === 'lineup' ? tr('That step has one — wait on the 🪵 Table', 'ขั้นนี้มีแล้ว — วางบนโต๊ะก่อนนะ') : tr('Full — try another spot', 'เต็มแล้ว — ลองที่อื่น'), 'small'); }
+      say(M.drop === 'cubby' ? (e.streak >= 3 ? tr(e.streak + ' matches in a row! 🐙 juggles!', 'จับคู่ติดกัน ' + e.streak + ' ครั้ง! 🐙 โยนของเล่น!') : tr('3 the same! ' + f[0] + ' packs them 🧺', 'ครบ 3 ชิ้น! ' + f[1] + 'เก็บใส่ตะกร้า 🧺')) : M.drop === 'peg' ? tr('A pair! ' + f[0] + ' folds it 🧦', 'ได้คู่แล้ว! ' + f[1] + 'พับเก็บ 🧦') : tr('Lined up! ' + f[0] + ' puts it on the shelf 📏', 'เรียงครบ! ' + f[1] + 'เอาขึ้นชั้น 📏'), 'good'); }
+    if(e.type === 'up'){ UISound.play('whoosh'); SCENE && SCENE.fx('up', e); say(tr('The back row comes forward 🔦', 'แถวหลังเลื่อนขึ้นมาแล้ว 🔦'), 'small'); }
+    if(e.type === 'open'){ UISound.play('success'); SCENE && SCENE.fx('open', e); say(tr('The glass door opens! 🚪', 'ประตูกระจกเปิดแล้ว! 🚪'), 'good'); }
+    if(e.type === 'full'){ UISound.play('bump'); say(M.drop === 'cubby' ? (M.targets[e.i] && M.targets[e.i].glass && M.sets < M.targets[e.i].glass ? tr('The glass door opens after ' + M.targets[e.i].glass + ' matches 🚪', 'ประตูกระจกจะเปิดเมื่อจับครบ ' + M.targets[e.i].glass + ' ชุด 🚪') : tr('That cubby is full — 3 spots only', 'ช่องนี้เต็มแล้ว — ใส่ได้ 3 ชิ้น')) : M.drop === 'lineup' ? tr('That step has one — wait on the 🪵 Table', 'ขั้นนี้มีแล้ว — วางบนโต๊ะก่อนนะ') : tr('Full — try another spot', 'เต็มแล้ว — ลองที่อื่น'), 'small'); }
     if(e.type === 'win'){ UISound.play('success'); SCENE && SCENE.fx('win', e); }
   });
 }
 /* 💡 help by level (pitch §4): 🌱 the item glows + 👆 + its target glows · 🐣 the target glows after 3 s · 🔦 Sortopus points after 5 s · 🪵 suggest the Table after 5 s (🌱 🐣) */
 function hintTick(){
-  const M = G.M, L = M.L, h = PICK.hints ? ENG.hint(M) : null; if(!SCENE) return;
+  const M = G.M, L = M.L; let h = PICK.hints ? ENG.hint(M) : null; if(!SCENE) return;
   let kind = null;
   if(h && L.help === 'glow') kind = 'glow'; else if(h && L.help === 'late' && G.idle > 3) kind = 'target'; else if(h && L.help === 'point' && G.idle > 5) kind = 'point';
-  if(M.hand && h) h.i = ENG.rightOf(M, M.hand);
+  if(M.hand && h) h = Object.assign({}, h, {uid: M.hand, i: ENG.rightOf(M, M.hand)});
   SCENE.hint(kind ? h : null, kind);
   $('so-tchip').classList.toggle('on', !!(PICK.hints && (L.k === 'basic' || L.k === 'junior') && G.idle > 5 && M.table.some(u => u == null) && !M.hand));
 }
@@ -639,7 +642,7 @@ function saveSeen(o){ try{ localStorage.setItem(SEEN_KEY(), JSON.stringify(o)); 
 function autoStep(dt){ G.autoT = (G.autoT || 0) - dt; if(G.autoT > 0) return; G.autoT = 0.35; const M = G.M;
   if(M.hand){ ENG.put(M, M.hand, {kind: 'back'}); return; } const h = ENG.hint(M); if(!h) return; if(ENG.take(M, h.uid)) ENG.put(M, h.uid, h.i < 0 ? {kind: M.items[h.uid].from.kind === 'table' ? 'back' : 'table'} : {kind: 'target', i: h.i}); }
 function hud(){
-  const M = G.M; BAR.count('sorted', '📦', M.sorted + '/' + M.total, tr('Things home', 'ของที่กลับบ้าน'));
+  const M = G.M, cb = M.drop === 'cubby'; BAR.count('sorted', cb ? '🧺' : '📦', M.sorted + '/' + M.total, cb ? tr('Things packed', 'ของที่เก็บแล้ว') : tr('Things home', 'ของที่กลับบ้าน'));
   if(!M.L.guided){ BAR.score(M.score); }
   if(M.L.par) BAR.time(Math.floor(M.t));
 }
@@ -667,9 +670,10 @@ function finishGame(quiet){
   if(M.sorted > 0) saveWin(G.lvl, {timeSec: secs, stars, score: M.score, theme: L.theme, cleared, stats});
   if(quiet) return;
   const hasNext = cleared && G.lvl < LEVELS.length - 1 && !LEVELS[G.lvl + 1].soon, rows = [['📦', M.sorted + ' ' + tr('things home', 'ชิ้นกลับบ้าน')], ['🔥', tr('best streak ', 'ถูกติดกัน ') + M.best]];
-  if(M.L.k !== 'basic') rows.push(['🫧', M.floats + ' ' + tr('float-backs', 'ครั้งที่ลอยกลับ')]);
+  if(M.L.k !== 'basic' && M.drop !== 'cubby') rows.push(['🫧', M.floats + ' ' + tr('float-backs', 'ครั้งที่ลอยกลับ')]);
+  if(M.drop === 'cubby') rows.push(['✋', M.moves + ' ' + tr('shelf moves', 'ครั้งที่ย้ายของ') + (M.L.k !== 'basic' ? ' · ⭐⭐⭐ ≤ ' + M.par : '')]);
   if(M.tableUses) rows.push(['🪵', M.tableUses + ' ' + tr('on the Table', 'วางบนโต๊ะ')]);
-  if(M.sets) rows.push([M.drop === 'peg' ? '🧦' : '📏', M.sets + ' ' + tr(M.drop === 'peg' ? 'pairs folded' : 'line-ups done', M.drop === 'peg' ? 'คู่ที่พับแล้ว' : 'ชุดที่เรียงครบ')]);
+  if(M.sets) rows.push([M.drop === 'peg' ? '🧦' : M.drop === 'cubby' ? '🧺' : '📏', M.sets + ' ' + tr(M.drop === 'peg' ? 'pairs folded' : M.drop === 'cubby' ? 'matches packed' : 'line-ups done', M.drop === 'peg' ? 'คู่ที่พับแล้ว' : M.drop === 'cubby' ? 'ชุดที่เก็บแล้ว' : 'ชุดที่เรียงครบ')]);
   if(M.rule === 'trash') rows.push(['♻️', tr('you kept ' + M.trash + ' things out of the sea', 'เก็บขยะออกจากทะเล ' + M.trash + ' ชิ้น')]);
   rows.push(['⏱', secs + ' s']);
   setTimeout(() => {
