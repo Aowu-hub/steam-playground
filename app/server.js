@@ -1165,6 +1165,7 @@ function getLevelGameData(gameId, player) {
   if (gameId === 'word-board') out.meanings = wordMeaningRows_();   // 📖 the Word Meanings tab (looked-up words + grown-up fixes) wins over the built-in list
   if (gameId === 'georead') out.meanings = wordMeaningRows_();   // 🔤 GeoRead word cards: the Word Meanings tab wins over the built-in list
   if (gameId === 'georead' || gameId === 'word-board' || gameId === 'eyes-brain' || gameId === 'imaword' || gameId === 'spellspin' || gameId === 'crackaword') out.letterSkins = letterSkinsOwned_(players);   // 🎨 extra letter looks each player may use (item line + Alphabet Road chapters)
+  if (gameId === 'number-grid') { out.progressSpots = {}; players.forEach(p => { out.progressSpots[p.Name] = levelProgressFor_(p.Name, 'picnic-spots'); }); out.spots = spotsData_(players); }   // 🧺 dg-3c: the Picnic Spots board + 🌟 today's picnic
   if (gameId === 'closecret') out.cc = ccData_(players);   // 🌡️ cc-r5 🌟 Daily Secret day + family line + streaks · ⚡ best counts
   if (gameId === 'imaword' || gameId === 'paintpult') out.today = today_();   // 🌟 iw-r3: the Daily ImaWord day = the SERVER's day (one family board, whatever the device clock says)
   if (gameId === 'georead') { const st = out.settings; out.journey = {}; players.forEach(p => { try { out.journey[p.Name] = JSON.parse(st['GeoJourney_' + p.Name] || '{}') || {}; } catch (e) { out.journey[p.Name] = {}; } }); }   // 🗺️ Alphabet Road progress
@@ -3628,6 +3629,25 @@ function cwDaily_(name, stats) {
 // 🌡️ cc-r5 Closecret 🌟 Daily Secret (+ ⚡ Fewest Guesses best): the page saves "🌟 Daily Secret · <words used | 🏳️>" Scores rows (theme), never the word.
 // today = the server's day (picks the secret on every phone) · fam = today's first row per player {name, n, found} · runs = found days in a row
 // (ending today, else yesterday) · bests = feat closecret/speed (min). The page sends stats.dailyStreak = run + 1 on its first find of the day.
+// 🧺 dg-3c Digitinct Picnic Spots: 🌟 today's picnic (the SERVER's day = one lawn for the family) · who did it today + time · each player's day run
+function spotsData_(players) {
+  const day = today_(), out = { today: day, fam: [], runs: {} }, fam = {}, days = {};
+  try {
+    scoreRows_().forEach(r => {
+      if (r.game !== 'picnic-spots' || String(r.theme).indexOf('🌟 Daily Picnic') !== 0 || !(r.stars > 0)) return;
+      const d = String(r.theme).match(/(\d{4}-\d{2}-\d{2})/); if (!d) return;
+      (days[r.name] = days[r.name] || {})[d[1]] = 1;
+      if (d[1] === day && (!fam[r.name] || r.timeSec < fam[r.name].t)) fam[r.name] = { name: r.name, t: Number(r.timeSec) || 0, stars: r.stars };
+    });
+    out.fam = Object.keys(fam).map(k => fam[k]).sort((a, b) => a.t - b.t);
+    (players || []).forEach(p => {
+      const ds = days[p.Name] || {}; let d = ds[day] ? day : cwDayBefore_(day), run = 0;
+      while (ds[d] && run < 400) { run++; d = cwDayBefore_(d); }
+      if (run) out.runs[p.Name] = run;
+    });
+  } catch (e) { console.error('spotsData_: ' + e.message); }
+  return out;
+}
 function ccData_(players) {
   const day = today_(), out = { today: day, fam: [], runs: {}, bests: {} }, fam = {}, days = {};
   try {
@@ -3832,6 +3852,7 @@ function saveSkillTree(name, game, json) {
 //           (+ always the ModesTried_<Name> ledger, written by the game the first time the mode starts — markModeTried).
 //   added = 'yyyy-mm-dd' when the mode came out → a 🆕 Dashboard card for 7 days.
 const MODES_ = [
+  { game: 'number-grid', id: 'spots', icon: '🧺', name: 'Digitinct Picnic Spots', pitch: 'Seat your family on the picnic blankets!', route: 'numbergrid', added: '2026-12-11', tried: { board: 'picnic-spots' } },   // 🧺 dg-3c
   { game: 'avatarealm', id: 'skirmish', icon: '⚔️', name: 'AvataRealm Skirmish', pitch: 'Build a town, train Minivatars, win!', route: 'avatarealm', added: '2026-11-20', tried: { board: 'avatarealm' } },   // 🏰⚔️ ar-r1c-b
   { game: 'tdstories', id: 'draprincess', icon: '🐉', name: 'Dra-Princess Diary', pitch: 'A dragon + princess vs every suitor!', route: 'tdstories', added: '2026-11-14', tried: { board: 'td-draprincess' } },
   { game: 'tdstories', id: 'farmer', icon: '👨‍🌾', name: 'Farmer Delusion', pitch: 'Plant a maze so long the bank gives up', route: 'tdstories', added: '2026-11-17', tried: { board: 'td-farmer' } },   // 👨‍🌾 fd-1b
@@ -4342,6 +4363,10 @@ const LEVEL_GAMES = {
   },
   'number-grid': {
     badges: ['Grid Basic', 'Grid Junior', 'Grid Intermediate', 'Grid Hard', 'Grid Extreme', 'Grid Hardcore'],
+    levelNames: ['Basic', 'Junior', 'Intermediate', 'Hard', 'Extreme', 'Hardcore'],
+  },
+  'picnic-spots': {   // 🧺 dg-3c: Digitinct's Picnic Spots board — Theme column = "🗺️ 6 × 6 · morning" or "🌟 Daily Picnic · yyyy-MM-dd"
+    badges: ['Picnic Basic', 'Picnic Junior', 'Picnic Intermediate', 'Picnic Hard', 'Picnic Extreme', 'Picnic Hardcore'],
     levelNames: ['Basic', 'Junior', 'Intermediate', 'Hard', 'Extreme', 'Hardcore'],
   },
   'pop-blocks': {
@@ -5085,6 +5110,15 @@ const FEAT_DEFS = {
     perfect: { name: 'Perfect Grid', icon: '💯', kind: 'sum', tiers: [1, 5, 20] },
     cells: { name: 'Squares Filled', icon: '🔲', kind: 'sum', hidden: true },
     rounds: { name: 'Rounds', icon: '🔢', kind: 'sum', hidden: true },
+  },
+  'picnic-spots': {   // 🧺 dg-3c Digitinct · Picnic Spots
+    solved: { name: 'Picnics Seated', icon: '🧺', kind: 'sum', tiers: [5, 25, 100] },
+    perfect: { name: 'Perfect Picnic', icon: '💯', kind: 'sum', tiers: [1, 5, 20] },
+    friends: { name: 'Friends Seated', icon: '🌼', kind: 'sum', tiers: [50, 300, 1500] },
+    daily: { name: 'Daily Picnics', icon: '🌟', kind: 'sum', tiers: [3, 15, 60] },
+    streak: { name: 'Picnic Streak', icon: '📅', kind: 'max', unit: 'days', tiers: [3, 7, 30] },
+    grumbles: { name: 'Grumbles', icon: '😣', kind: 'sum', hidden: true },
+    rounds: { name: 'Picnics', icon: '🧺', kind: 'sum', hidden: true },
   },
   'pop-blocks': {
     popped: { name: 'Block Popper', icon: '🫧', kind: 'sum', tiers: [200, 1000, 5000] },
