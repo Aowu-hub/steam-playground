@@ -4615,6 +4615,11 @@ const FEAT_DEFS = {
     trashSaved: { name: 'Sea Keeper', icon: '♻️', kind: 'sum', tiers: [20, 100, 400] },   // trash kept out of the sea (4 Thai bins)
     tableUses: { name: 'Table Planner', icon: '🪵', kind: 'sum', tiers: [10, 50, 200] },
     worldsClean: { name: 'Shop Shiner', icon: '✨', kind: 'sum', hidden: true },
+    rulesFound: { name: 'Rule Finder', icon: '💀', kind: 'sum', tiers: [3, 10, 40] },   // sort-b4c: 💀 hidden rules found
+    shelvesDone: { name: 'Shelf Star', icon: '🗄️', kind: 'sum', tiers: [5, 25, 100] },   // sort-b4c: 🧺 Match 3 + 🌈 Tidy shelves cleared
+    hermyWins: { name: 'Hermy\'s Rival', icon: '🐚', kind: 'sum', tiers: [1, 10, 40] },   // sort-b4a/b4c: wins vs Hermy on 🔦+
+    together: { name: 'Eight Arms', icon: '👥', kind: 'sum', tiers: [3, 15, 60] },   // sort-b4b/b4c: 👥 Together rounds
+    dailies: { name: 'Tide Keeper', icon: '🍾', kind: 'sum', tiers: [3, 7, 30] },   // sort-b4c: 🍾 daily bottles (first try, cleared)
     games: { name: 'Rounds', icon: '🐙', kind: 'sum', hidden: true },
   },
   'taglight': {   // 💡 tg-r0 — the stats the page sends with saveLevelResult (TaglightEngine result().feats)
@@ -5528,6 +5533,11 @@ const TITLE_DEFS = [
   { id: 'typo_homerow', name: 'Home Row Hero', icon: '⌨️', hint: 'Feed Qwerty 500 keys in 👾 Typonster', rule: f => featVal_(f, 'typonster', 'keysTyped') >= 500 },   // ty-r0
   { id: 'sortopus_star', name: 'Tidy Tentacle', icon: '🐙', hint: 'Put 100 things home in 🐙 Sortopus', rule: f => featVal_(f, 'sortopus', 'sorted') >= 100 },   // sort-b1
   { id: 'sortopus_sea', name: 'Sea Keeper', icon: '♻️', hint: 'Keep 50 bits of trash out of the sea in 🐙 Sortopus', rule: f => featVal_(f, 'sortopus', 'trashSaved') >= 50 },   // sort-b1
+  { id: 'sortopus_rules', name: 'Rule Finder', icon: '💀', hint: 'Find 10 hidden rules in 🐙 Sortopus', rule: f => featVal_(f, 'sortopus', 'rulesFound') >= 10 },   // sort-b4c
+  { id: 'sortopus_shelf', name: 'Shelf Star', icon: '🗄️', hint: 'Clear 25 shelves in 🐙 Sortopus', rule: f => featVal_(f, 'sortopus', 'shelvesDone') >= 25 },   // sort-b4c
+  { id: 'sortopus_table', name: 'Table Planner', icon: '🪵', hint: 'Use the 🪵 Table 100 times in 🐙 Sortopus', rule: f => featVal_(f, 'sortopus', 'tableUses') >= 100 },   // sort-b4c
+  { id: 'sortopus_hermy', name: 'Hermy\'s Rival', icon: '🐚', hint: 'Beat Hermy 10 times on 🔦 or harder in 🐙 Sortopus', rule: f => featVal_(f, 'sortopus', 'hermyWins') >= 10 },   // sort-b4c
+  { id: 'sortopus_tide', name: 'Tide Keeper', icon: '🍾', hint: 'Clear 7 daily bottles on the first try in 🐙 Sortopus', rule: f => featVal_(f, 'sortopus', 'dailies') >= 7 },   // sort-b4c
   { id: 'taglight_star', name: 'Glow Champ', icon: '💡', hint: 'Win 10 matches in 💡 Taglight', rule: f => featVal_(f, 'taglight', 'wins') >= 10 },   // tg-r0
   { id: 'nogshot_star', name: 'Nogshot Star', icon: '⛳', hint: 'Make par or better 10 times in ⛳ Nogshot', rule: f => featVal_(f, 'nogshot', 'pars') >= 10 },   // nog-r1
   { id: 'flingdom_star', name: 'Far Flinger', icon: '🗡️', hint: 'Throw the javelin 32 m in 🎯 Flingdom', rule: f => featVal_(f, 'flingdom', 'javBest') >= 32 },   // fl-c2
