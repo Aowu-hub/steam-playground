@@ -691,9 +691,10 @@ function newRun(lvl){ endRun(); const K = D3.K, T = D3.T, P = D3.P, H = D3.H, X 
   const blobs = P.blobs(8, K.scene); if(!blobs.mesh.parent) K.scene.add(blobs.mesh); const rings = P.rings(2); K.scene.add(rings.mesh);
   const host = P.penguin(); K.scene.add(host); host.position.copy(H.local(0, -9.6, 0, 3.4)); host.rotation.y = -Math.PI / 2;
   const podium = P.solo(P.podiumG()); podium.visible = false; K.scene.add(podium);
+  const hoop = P.solo(P.geoOf(b => b.add(new T.TorusGeometry(0.86, 0.07, 6, 32), '#FFB800', new T.Matrix4().makeRotationX(Math.PI / 2)))); hoop.visible = false; K.scene.add(hoop);   /* 🟢 db-sel1: the ready ring stands up a little (a hoop) so it can wear the selection line */
   const tags = P.tags(document.body); R.forEach((rr, i) => tags.add(i === me ? '⭐ ' + (S.player || 'You') : '🤖 ' + rr.name, i === me ? 'me' : ''));
   if(!PICK.tags) R.forEach((rr, i) => { if(i !== me) tags.el.children[i].classList.add('off'); });
-  G = {run, lvl, L: LEVELS[lvl], W, views, isl, R, blobs, rings, host, podium, tags, toss, me, k: 0, act: Array(R.length).fill(0), sk: 0, ph: 'intro', t: 0, pt: 0, S: null, V: null, path: null, vote: null, keys: {}, IN: {sx: 0, sy: 0, m: 0}, aimX: 0, skip: false,
+  G = {run, lvl, L: LEVELS[lvl], W, views, isl, R, blobs, rings, hoop, selO: null, selW: null, host, podium, tags, toss, me, k: 0, act: Array(R.length).fill(0), sk: 0, ph: 'intro', t: 0, pt: 0, S: null, V: null, path: null, vote: null, keys: {}, IN: {sx: 0, sy: 0, m: 0}, aimX: 0, skip: false,
     helm: runners.map((r, i) => i === me ? '#FF5DA2' : (r.helm || '#39C6E8')), myPl: SV ? (SV.myPl || []).slice() : [], pick, t0: performance.now(), pz: {}, paused: false, mood: null, done: false, ended: false, day: 0};
   /* runners wait at the arrival arch of island 0 */
   R.forEach((rr, i) => { const p = H.local(0, ARRIVE[0] - 0.4 - (i % 2) * 1.2, 0.33, spr(i) * 1.0); rr.set(p.x, p.y, p.z, Math.PI / 2); });
@@ -711,7 +712,7 @@ function resumeAt(k){ const H = D3.H; G.k = G.sk = k; G.views.forEach((V, j) => 
   G.R.forEach((rr, i) => { const p = H.local(ik, ARRIVE[0] - 0.4 - (i % 2) * 1.2, 0.33, spr(i) * 1.0); rr.set(p.x, p.y, p.z, Math.PI / 2); });
   H.near = ik; setDay(dayAt(k)); islMusic(G.run.plan.chain[ik]); BAR.score(G.run.pts[G.me]); hud(); board();
   banner('⏩ Welcome back! The lanterns waited for you — stop ' + (k + 1) + ' of ' + G.run.plan.order.length); setPhase('hop'); }
-function endRun(){ if(!G) return; stopMood(); LOOPFN = null; try { G.views.forEach(V => DBV[V.S0.key].dispose(V)); G.R.forEach(r => r.dispose()); G.toss.remove(); if(G.blobs.remove) G.blobs.remove(); D3.K.scene.remove(G.blobs.mesh); D3.K.scene.remove(G.rings.mesh); G.rings.mesh.geometry.dispose(); G.rings.mesh.material.dispose(); D3.K.scene.remove(G.host); G.host.traverse(o => { if(o.isMesh && o.geometry) o.geometry.dispose(); });   /* 🧹 db-r0b4: rings + 🐧 host are made per run */ D3.K.scene.remove(G.podium); G.tags.clear(); G.tags.el.remove(); D3.H.dispose(); } catch(e){ console.warn(e); }
+function endRun(){ if(!G) return; stopMood(); LOOPFN = null; try { G.views.forEach(V => DBV[V.S0.key].dispose(V)); G.R.forEach(r => r.dispose()); G.toss.remove(); if(G.blobs.remove) G.blobs.remove(); D3.K.scene.remove(G.blobs.mesh); D3.K.scene.remove(G.rings.mesh); G.rings.mesh.geometry.dispose(); G.rings.mesh.material.dispose(); selSet(null); D3.K.scene.remove(G.hoop); G.hoop.traverse(o => { if(o.isMesh && o.geometry) o.geometry.dispose(); }); D3.K.scene.remove(G.host); G.host.traverse(o => { if(o.isMesh && o.geometry) o.geometry.dispose(); });   /* 🧹 db-r0b4: rings + 🐧 host are made per run */ D3.K.scene.remove(G.podium); G.tags.clear(); G.tags.el.remove(); D3.H.dispose(); } catch(e){ console.warn(e); }
   G = null; delete document.body.dataset.isl; delete document.body.dataset.booth; $('db-hop').classList.add('hidden'); if(typeof dashHush === 'function') dashHush(); $('db-vote').classList.add('hidden'); $('db-goal').classList.add('hidden'); $('db-cover').classList.remove('on'); document.body.classList.remove('db-ctl'); }
 function cur(){ return G.run.plan.order[G.k]; }
 /* 👥 db-r0b4: spread 4–8 runners across a line (8 = a little closer) */
@@ -798,7 +799,7 @@ function camSee(dt){ const me = G.R[G.me], cp = D3.cam.position; if(!me) return;
     const a0 = r.seeA == null ? 1 : r.seeA; seeThru(r, a0 + ((block ? 0.28 : 1) - a0) * Math.min(1, dt * 10)); }); }
 function seeThru(r, a){ if(!r || !r.root) return; a = a > 0.97 ? 1 : a; if(a === 1 && !r.seeM){ r.seeA = 1; return; } r.seeA = a;
   const K = D3.K, isInk = m => m.material && m.material.side === D3.T.BackSide && m.material.isShaderMaterial;   /* ✏️ the bold line = a back-face hull: hidden while see-through (else it shows as a dark blob) */
-  if(a === 1){ r.root.traverse(m => { if(m.isMesh && m.userData.seeOf){ m.material = m.userData.seeOf; delete m.userData.seeOf; } }); r.seeM = null; if(K.ink) K.ink(r.root, r.inkOn !== false); return; }
+  if(a === 1){ r.root.traverse(m => { if(m.isMesh && m.userData.seeOf){ m.material = m.userData.seeOf; delete m.userData.seeOf; } if(m.isMesh && isInk(m)) m.visible = true; });   /* ✏️ db-sel1: the bold line comes back too (was hidden for good after one see-through) — K.ink below re-runs the kit's own line rules */ r.seeM = null; if(K.ink) K.ink(r.root, r.inkOn !== false); return; }
   if(!r.seeM){ r.seeM = new Map(); if(K.ink) K.ink(r.root, false); r.root.traverse(m => { if(m.isMesh && isInk(m)) m.visible = false; }); }
   r.root.traverse(m => { if(!m.isMesh || !m.material || Array.isArray(m.material) || isInk(m)) return; const base = m.userData.seeOf || m.material; let c = r.seeM.get(base);
     if(!c){ c = base.clone(); if(base.onBeforeCompile) c.onBeforeCompile = base.onBeforeCompile; if(base.customProgramCacheKey) c.customProgramCacheKey = base.customProgramCacheKey; c.transparent = true; c.depthWrite = false; c.userData = Object.assign({}, base.userData, {seeOp: base.transparent ? base.opacity : 1});
@@ -890,6 +891,7 @@ function poseStation(now, dt, still){ lookKeys(dt); const o = G.run.plan.order[G
     if(S0.twob && S0.twob[i] > 0){ r.shake = Math.max(r.shake, 0.9); r.tz += Math.sin(now * 11 + i) * 0.12; }   /* 🎈 teased = a wobble */
     if(G.act[i] > 0){ G.act[i] -= dt; r.pose = 'wave'; } });
   unstack(S0, dt);
+  if(SEL_ON[o.st] && st.selPick && G.ph === 'play'){ const pk = st.selPick(V, S0, G.me, now); if(pk){ const rj = pk.j >= 0 ? G.R[pk.j] : null, ob = pk.o || (rj ? (rj.A ? rj.A.root : rj.root) : null);   /* the avatar root: its own ink:true tag would win over a selection on the wrapper */ if(ob) G.selW = {o: ob, g: pk.g, k: G.sk}; } }   /* ✏️ db-sel1 */
   if(S0.toss && S0.toss.length) S0.toss.forEach(q => { const a = G.R[q.from], b = G.R[q.to], u = Math.min(1, q.t / q.dur);   /* 🎈 the toss flies from the sitter to its target */
     G.toss.put(q.kind, a.x + (b.x - a.x) * u, a.y + 1.5 + (b.y + 1.0 - a.y - 1.5) * u + Math.sin(u * Math.PI) * 2.2, a.z + (b.z - a.z) * u, u * 9); });
   G.toss.done();
@@ -975,7 +977,14 @@ function walkMe(dt, now){ const r = G.R[G.me], mv = G.mv, I = islOf(G.k), s = G.
   if(mv.wave > 0){ mv.wave -= dt; if(r.pose === 'idle') r.pose = 'wave'; }
   if(Math.hypot(s[0] - r.x, s[2] - r.z) < 0.9 && mv.jt < 0){ r.set(s[0], s[1], s[2], 0); G.meReady = true; UISound.play('pop'); }
   return G.meReady; }
-function ringTick(now){ const n = G.ph === 'hop' && !G.meReady && G.mySpot ? 1 : 0; if(n){ const s = G.mySpot; G.rings.put(0, s[0], s[1] + 0.05, s[2], 0.85 + 0.12 * Math.sin(now * 5), '#FFB800'); } G.rings.done(n);
+/* ✏️ db-sel1 (Aowu 2026-12-11 "go", rule 11:18): what you are about to act on wears the 🧊 3DKit selection line — ONE thing a frame, colour = K.selFor(station floor + island ground):
+   🤝 the friend you can help up (👟) · 🎯 your next target board · 🤾 the rival your aim snaps to · 🟢 your ready hoop on the hop. A station gives st.selPick(V, S, me, t) → {j: runner | o: Object3D, g: [floor hexes]} | null.
+   SEL_ON = the stations wearing it (look test: 👟 + 🎯 · 'ready' = the hop hoop). */
+const SEL_ON = {track: 1, target: 1};
+function selSet(w){ const K = D3.K, ob = w ? w.o : null; if(!K || !K.select || !G || G.selO === ob) return; if(G.selO) K.select(G.selO, false); G.selO = ob;
+  if(ob){ const I = w.k != null ? islOf(w.k) : null, gr = (D3.H && D3.H.GROUND && I && D3.H.GROUND[I.type]) || []; if(D3.P.ink.kit) D3.P.ink.color([].concat(w.g || [], gr)); K.select(ob, true); } }
+function ringTick(now){ const n = G.ph === 'hop' && !G.meReady && G.mySpot ? 1 : 0; if(n){ const s = G.mySpot, r = 0.85 + 0.12 * Math.sin(now * 5); G.rings.put(0, s[0], s[1] + 0.05, s[2], r, '#FFB800'); if(SEL_ON.ready){ G.hoop.position.set(s[0], s[1] + 0.12, s[2]); G.hoop.scale.setScalar(r / 0.86); G.selW = {o: G.hoop, k: G.k}; } } G.rings.done(n);
+  G.hoop.visible = !!(n && SEL_ON.ready); selSet(G.selW); G.selW = null;
   if(G.hostHop > 0){ G.hostHop -= 1 / 60; G.host.position.y = Math.abs(Math.sin(G.hostHop * 10)) * 0.25; } }
 function tapWorld(e){ if(!G || G.ph !== 'play' || cur().st !== 'tiles') return; const S0 = G.S, P0 = S0.run[G.me], I = islOf(G.k), v = new D3.T.Vector3(), r = P0.row + 1; let best = -1, bd = 70;
   if(r >= S0.rows){ DBE.ST.tiles.input(S0, G.me, {hop: true}); return; }
@@ -1503,4 +1512,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (db-r0a+db-r0b1+db-r0b2+db-r0b3+db-r0b4+db-r1a+db-r1a2+db-r1a3+db-r1b+db-r1b2+db-fb1+db-r1e1+db-r1e2+db-r1d1+db-r1d1b+db-r1d2+db-uo1+db-uo2) END OF Dashboree.html -->
+<!-- (db-r0a+db-r0b1+db-r0b2+db-r0b3+db-r0b4+db-r1a+db-r1a2+db-r1a3+db-r1b+db-r1b2+db-fb1+db-r1e1+db-r1e2+db-r1d1+db-r1d1b+db-r1d2+db-uo1+db-uo2+db-sel1) END OF Dashboree.html -->
