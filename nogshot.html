@@ -133,6 +133,15 @@
   .ng-go small{font:700 .78rem SPThai,'Fredoka',sans-serif;color:var(--ng-ink);background:rgba(255,253,243,.92);border-radius:10px;padding:1px 10px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;}
   .ng-go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ng-red),0 3px 0 var(--ng-ink) !important;}
   .b3-start .ng-go{min-height:68px;}
+  .b3-start #btn-house{min-width:0;flex:0 0 auto;margin-right:8px;padding-left:12px;padding-right:12px;} .b3-start #btn-house ~ .sp-btn{flex:0 0 auto;min-width:0;width:min(420px,calc(100% - 64px));} .b3-start > #btn-house{width:auto;max-width:none;}   /* 🏠 nog-r3-l: room for the barn door */
+  @media (max-width:520px){ .b3-start #btn-house .tx{display:none;} .b3-start #btn-house{font-size:1.5rem;} }
+  /* 🎒 nog-r3a bag strip (setup): 5 club heads in a row, gold ring = an earned club · 🎁 = waiting to be unwrapped */
+  .ng-bag{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;margin:12px auto 0;padding:6px 12px;max-width:420px;border-radius:16px;background:#5A3418;border:3px solid #2A1A0E;box-shadow:0 3px 0 #2A1A0E;cursor:pointer;color:#FFF4D6;}
+  .ng-bag .bs-t{font:700 .95rem 'Fredoka',sans-serif;margin-right:4px;white-space:nowrap;}
+  .ng-bag .bs-c{position:relative;display:flex;flex-direction:column;align-items:center;width:40px;padding:2px 0 0;border-radius:10px;background:rgba(255,244,214,.12);border:2px solid transparent;}
+  .ng-bag .bs-c.on{border-color:#FFD23F;background:rgba(255,210,63,.2);} .ng-bag .bs-c canvas{width:32px;height:42px;} .ng-bag .bs-c i{font-style:normal;font-size:.8rem;line-height:1;}
+  .ng-bag .bs-g{position:absolute;right:-8px;top:-12px;font-size:1.4rem;animation:bsg 1.2s ease-in-out infinite;} @keyframes bsg{50%{transform:translateY(-4px) rotate(-8deg);}}
+  #btn-house{position:relative;} #btn-house.gift::after{content:'🎁';position:absolute;right:-6px;top:-10px;font-size:1rem;animation:bsg 1.2s ease-in-out infinite;}
   /* 🎬 the cover panel under the meadow (GameFrame markup, this game only) */
   .gf-cover[data-game="nogshot"] .gf-panel{background:linear-gradient(180deg,var(--ng-paper),#F6ECCB);border-top:4px solid var(--ng-ink);box-shadow:inset 0 4px 0 var(--ng-wood);}
   .gf-cover[data-game="nogshot"] .gf-hi{color:var(--ng-ink);}
@@ -305,6 +314,8 @@
 <script src="inc/GaugeKitSkins.js"></script>
 <script src="inc/GaugeKit.js"></script>
 <script src="inc/NogshotEngine.js"></script>
+<script src="inc/NogshotClubs.js"></script>   <!-- 🗂️ nog-r3-l earned clubs + ☄️ trails (data + 2D shapes) -->
+<script src="inc/NogshotClubhouse.js"></script>   <!-- 🏠 nog-r3-l Grandpa Knot's barn = the Club House -->
 <script src="inc/NogshotField.js"></script>
 </head>
 <body ontouchstart="">
@@ -328,7 +339,8 @@
   <div id="players-sec"><div class="section-head" data-n="4">Players</div><div class="opts" id="players-box"></div></div>
   <div class="section-head" data-n="5">Options</div>
   <div class="opts" id="opt-list"></div>
-  <div class="b3-start"><button class="btn sp-btn sp-secondary hidden" id="btn-cont" data-sound="pop" onclick="continueSaved()">⏩ Continue</button><button class="btn sp-btn sp-primary sp-nopuck ng-go" id="btn-start" data-sound="pop" onclick="startSetup()"><b>TEE OFF!</b><small>⛳ One hole</small></button></div>
+  <div class="ng-bag" id="bag-strip" role="button" tabindex="0" data-sound="pop" onclick="openHouse()" aria-label="My bag — open the Club House"></div>
+  <div class="b3-start"><button class="btn sp-btn sp-secondary" id="btn-house" data-sound="pop" onclick="openHouse()" aria-label="Club House">🏠<span class="tx"> Club House</span></button><button class="btn sp-btn sp-secondary hidden" id="btn-cont" data-sound="pop" onclick="continueSaved()">⏩ Continue</button><button class="btn sp-btn sp-primary sp-nopuck ng-go" id="btn-start" data-sound="pop" onclick="startSetup()"><b>TEE OFF!</b><small>⛳ One hole</small></button></div>
 </section>
 
 <section class="hidden" id="scr-play">
@@ -362,6 +374,26 @@ UI.applyTheme(UI.cachedTheme(CURRENT_PLAYER), {kitOnly: true});
 const SESSION_START = Number(''+__SP("sessionStart")+'') || null;
 const DURATION_MIN = Number(''+__SP("durationMin")+'') || null;
 const $ = id => document.getElementById(id);
+/* 🗂️ nog-r3a: owned clubs + progress come from the server (getLevelGameData → nogClubs, worked out from the feats), the 🎒 bag from Settings NogBag_<Name> (saveNogBag).
+   window.NOG_HOUSE_DATA {owned, seen, progress, bag} still overrides for a look test. Offline / no answer yet = the starter set. */
+const NOG0 = () => ({owned: {}, seen: {}, progress: {}, bag: {}});
+function nogOf(name){ name = name || S.player; return window.NOG_HOUSE_DATA || (S.nog && S.nog[name]) || NOG0(); }
+function houseBag(){ const d = nogOf(), b = {}; ['driver', 'wood', 'iron', 'wedge', 'putter'].forEach(k => { const id = d.bag && d.bag[k]; b[k] = id && d.owned && d.owned[id] ? id : ''; }); return b; }
+function openHouse(){ if(!window.NogHouse) return; const d = nogOf(), who = S.player;
+  NogHouse.open({player: who, av: myAvatar(who), owned: d.owned, seen: d.seen, progress: d.progress, bag: Object.assign({}, houseBag()),
+    shelf: [{em: '🏅', name: 'Nogshot badges', on: true}, {em: '🚩', name: 'Meadow Loop', on: !!(d.progress && d.progress.loops)}, {em: '🦅', name: 'Eagle', on: !!(d.progress && d.progress.eagles)}, {em: '🏆', name: 'Cups (later)', on: false}],
+    onSave: (bag, seen) => { const x = nogOf(who); x.bag = Object.assign({}, bag); if(seen) x.seen = Object.assign({}, seen); if(!window.NOG_HOUSE_DATA){ S.nog = S.nog || {}; S.nog[who] = x; } bagStrip();
+      if(window.google && google.script && !window.NOG_HOUSE_DATA) google.script.run.withFailureHandler(() => UI.toast('🎒 Could not save the bag yet — try again later', 'err')).saveNogBag(who, x.bag, x.seen); },
+    onClose: () => bagStrip() }); }
+/* 🎒 the bag strip on setup: your 5 clubs (heads up, like a real bag) · 🎁 = a club Grandpa Knot made you that you haven't unwrapped · tap = the 🏠 Club House */
+function bagStrip(){ const el = $('bag-strip'); if(!el || !window.NogClubs) return; const d = nogOf(), b = houseBag(), C = NogClubs, gift = Object.keys(d.owned || {}).some(id => !(d.seen || {})[id]);
+  el.innerHTML = '<span class="bs-t">🎒 My bag</span>' + C.KINDS.map(k => { const L = C.look(k, b[k]); return `<span class="bs-c${b[k] ? ' on' : ''}" title="${UI.esc(L.name)}"><canvas data-k="${k}"></canvas><i>${L.em}</i></span>`; }).join('') + (gift ? '<b class="bs-g">🎁</b>' : '');
+  $('btn-house') && $('btn-house').classList.toggle('gift', gift);
+  el.querySelectorAll('canvas').forEach(cv => { const k = cv.dataset.k, L = C.look(k, b[k]), dpr = Math.min(2, window.devicePixelRatio || 1), W = 32, H = 42; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const sc = Math.min(W / 0.72, H / 0.62) * 0.86; g.translate(W / 2, H / 2); g.rotate(Math.PI); g.translate(-W / 2, -H / 2); try { C.drawClub(g, k, L, W * 1.12 - (W * 0.05 + sc * 0.44), H * 0.98 - sc * 0.98, sc, {extra: 0, len: false}); } catch(e){} }); }
+/* 🪵 "Grandpa Knot made you a club!" — the clubs this round earned (saveLevelResult answers with the player's clubs) */
+function newClubs(name, fresh){ if(!fresh || !fresh.owned) return []; const old = nogOf(name).owned || {}, got = Object.keys(fresh.owned).filter(id => !old[id]);
+  const keep = nogOf(name); S.nog = S.nog || {}; S.nog[name] = Object.assign({}, fresh, {bag: keep.bag && Object.keys(keep.bag).length ? keep.bag : fresh.bag, seen: Object.assign({}, fresh.seen, keep.seen)}); return got.map(id => window.NogClubs && NogClubs.byId(id)).filter(Boolean); }
 const S = {players: [], progress: {}, settings: {}, avatars: {}, player: '', age: ''};
 const ENG = window.NogshotEngine;   // ③ ENGINE = NogshotEngine.html (pure rules, node-tested: Test Harness/nogshot/nogshot.js)
 let G = null, lockHandle = null, FIELD = null, LINEUP = null;
@@ -423,7 +455,7 @@ function choosePlayer(name){
   const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
   PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.bot = ls.get('bot') === '1' ? 1 : 0; PICK.hand = ls.get('hand') === 'left' ? 'left' : 'right';
   PICK.holes = ['1', '3', '9'].includes(ls.get('holes')) ? ls.get('holes') : '1'; SAVED = {}; readSaves();
-  LINEUP = null; $('who-name').textContent = name; $('m-goal').textContent = NOG_SAY.setup(name); renderSetup(); showScreen('menu');
+  LINEUP = null; bagStrip(); $('who-name').textContent = name; $('m-goal').textContent = NOG_SAY.setup(name); renderSetup(); showScreen('menu');
   if(MODE_LINK === 'hole') startSetup(); else openCover();
   if(UI.guideOnce) UI.guideOnce(GAME_ID, [{icon: GAME_ICON, title: GAME_NAME, text: GAME_GOAL}], {btn: '.gf-cover:not(.gf-hide) .gf-help'});
 }
@@ -503,7 +535,7 @@ function startGame(lvl, resume){
   const L = LEVELS[lvl], my = (G && G.run || 0) + 1, name = human(), kind = resume ? resume.kind : PICK.holes;
   SEED = resume ? resume.seed : (Date.now() % 100000) + my * 37;
   const list = kind === '1' ? [{par: QPAR || [3, 4, 5][SEED % 3], seed: SEED}] : ENG.round(kind, SEED);
-  const players = [{name, em: '🧒', bot: false, look: myAvatar(name), hand: PICK.hand}].concat(PICK.bot ? [{name: BOT.name, em: BOT.em, bot: true, look: BOT.look, seed: BOT.seed + my, hand: 'right'}] : []);
+  const players = [{name, em: '🧒', bot: false, look: myAvatar(name), hand: PICK.hand, bag: houseBag()}].concat(PICK.bot ? [{name: BOT.name, em: BOT.em, bot: true, look: BOT.look, seed: BOT.seed + my, hand: 'right'}] : []);
   let card = resume && resume.card && resume.card.length === players.length ? resume.card : null; if(!card) card = players.map(() => ({s: [], pk: []}));
   G = {run: my, lvl, L, kind, list, i: resume ? Math.min(resume.i | 0, list.length - 1) : 0, card, players, pz: {}, paused: false, over: false, t0: performance.now() - (resume && resume.playSec || 0) * 1000, mood: null,
     perfects: resume && resume.perfects || 0, longPutt: resume && resume.longPutt || 0, pshots: resume && resume.pshots || 0, backG: resume && resume.backG || 0, pts: 0};   /* nog-r2b 🔥 + 🌀 feats */
@@ -651,7 +683,8 @@ function saveWin(name, lvlIdx, extra, tries){
   const p = S.progress[name] || (S.progress[name] = {unlocked: 0, tokens: [], best: []}); if(extra.cleared) p.unlocked = Math.max(p.unlocked, lvlIdx + 1);
   google.script.run.withSuccessHandler(res => {
       const best = (p.best || []).slice(); if(res.best) best[lvlIdx] = res.best; S.progress[name] = {unlocked: res.unlocked, tokens: res.tokens, best}; flushPending();
-      if(!mine) return; const put = () => { const n2 = $('save-note'); if(n2) n2.innerHTML = saveText(res); }; if(!$('save-note')) setTimeout(put, 1500); else put();
+      const got = newClubs(name, res.nogClubs); if(!mine) return; const knot = got.map(c => '<br>🪵 Grandpa Knot made you a club: ' + c.em + ' <b>' + UI.esc(c.name) + '</b>! 🎁 Unwrap it in the 🏠 Club House.').join(''); if(got.length){ bagStrip(); UI.toast('🪵 Grandpa Knot made you a club! ' + got.map(c => c.em).join(' '), 'ok'); }
+      const put = () => { const n2 = $('save-note'); if(n2) n2.innerHTML = saveText(res) + knot; }; if(!$('save-note')) setTimeout(put, 1500); else put();
     }).withFailureHandler(err => {
       if(tries < 1){ setTimeout(() => saveWin(name, lvlIdx, extra, tries + 1), 1200); return; }
       writePending(readPending().concat([{name, lvl: lvlIdx, extra}]));
@@ -672,7 +705,7 @@ function boot(){
   UI.loading(GAME_ID);
   google.script.run.withSuccessHandler(d => {
       UI.loaded();
-      S.players = d.players || []; S.progress = d.progress || {}; S.settings = d.settings || {}; S.avatars = d.avatars || {};
+      S.players = d.players || []; S.progress = d.progress || {}; S.settings = d.settings || {}; S.avatars = d.avatars || {}; S.nog = d.nogClubs || {};   // 🗂️ nog-r3a
       UISound.applySettings(S.settings);
       const lockOn = !(S.settings.ScreenTimeLockEnabled === 'FALSE' || S.settings.ScreenTimeLockEnabled === false);
       lockHandle = UI.screenTimeLock({sessionStart: SESSION_START, durationMin: DURATION_MIN, enabled: lockOn, homeUrl: WEBAPP_URL + '?page=home', onLock: pauseGame});
@@ -685,4 +718,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (nog-r1+nog-r1d-2+nog-r2a+nog-r2b) END OF Nogshot.html -->
+<!-- (nog-r1+nog-r1d-2+nog-r2a+nog-r2b+nog-r3a) END OF Nogshot.html -->
