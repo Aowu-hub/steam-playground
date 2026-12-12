@@ -1224,7 +1224,7 @@ function getLevelGameData(gameId, player) {
   if (gameId === 'soul-bopper') out.bopper = bopperData_(players);
   if (gameId === 'polyplot') out.polyplot = polyplotData_(players);
   if (gameId === 'eyes-brain') out.ebr = ebrData_(players);
-  if (gameId === 'nogshot') { out.nogClubs = nogClubsOwned_(players); try { out.nogDaily = nogDaily_(players); } catch (e) { console.error('nog daily: ' + e.message); } try { out.nogRange = nogRange_(players); } catch (e) { console.error('nog range: ' + e.message); } }   // 🎯 nog-r4a best per basket   // 🌟 nog-r3d today's hole + Knot's board   // ⛳ nog-r3a 🗂️ clubs each player owns + their 🎒 bag (Settings NogBag_<Name>)
+  if (gameId === 'nogshot') { out.nogClubs = nogClubsOwned_(players); try { out.nogDaily = nogDaily_(players); } catch (e) { console.error('nog daily: ' + e.message); } try { out.nogRange = nogRange_(players); } catch (e) { console.error('nog range: ' + e.message); } try { out.nogSwipe = nogSwipe_(players); } catch (e) { console.error('nog swipe: ' + e.message); } }   // 🦝 nog-r5b flags back per player   // 🎯 nog-r4a best per basket   // 🌟 nog-r3d today's hole + Knot's board   // ⛳ nog-r3a 🗂️ clubs each player owns + their 🎒 bag (Settings NogBag_<Name>)
   if (gameId === 'geoscout') out.geoJourney = geoJourneyData_(players);   // 🔢 GeoScout 📖 Journey: chapters done per player (feat journeys)
   if (gameId === 'geoscout' || gameId === 'number-board' || gameId === 'eyes-brain') out.numberSkins = numberSkinsOwned_(players);   // 🎨 number looks each player may use (item line + GeoScout Journey chapters)
   if (gameId === 'wisdeck') { out.wisCards = wisCardRows_(); out.wisDaily = wisDaily_(); const all = activePlayers_(listProfilesFull()); out.wdBack = {}; all.forEach(p => { try { out.wdBack[p.Name] = itemsFor_(p.Name, all).owned.wdback || 0; } catch (e) { out.wdBack[p.Name] = 0; } }); }   // 🃏 sheet-tab cards + 📅 today's family board + 🂠 card backs owned
@@ -2101,6 +2101,25 @@ function saveNogRange(name, rec) {
   const feats = safeRecordFeats_(name, 'nogshot', { rangeBest: Math.round(pts * 10 / size), rangeHearts: hearts, knotCalls: calls });
   return { best: best, isBest: isBest, feats: feats };
 }
+// ⛳ nog-r5b 🦝 Swipe's challenge (pitch "Nogshot — nog-r5p Swipe pitch.md" §4): beat Swipe on his hole (Creek Willow) → he gives a 🚩 flag back (one per Journey world, 7 in all; the Meadow = 'meadow').
+// Settings NogSwipe_<Name> {beaten: [world ids], best (fewest strokes on Creek Willow), wins, plays} · feat nogshot.swipeBeaten (max = flags back). Stays out of Scores.
+const NOG_SWIPE_WORLDS_ = ['meadow'];
+function nogSwipeOf_(st, name) { const d = jsonSetting_(st, 'NogSwipe_' + name, null) || {}, b = (Array.isArray(d.beaten) ? d.beaten : []).filter(w => NOG_SWIPE_WORLDS_.indexOf(w) >= 0);
+  return { beaten: b, best: Math.max(0, Number(d.best) || 0), wins: Math.max(0, Number(d.wins) || 0), plays: Math.max(0, Number(d.plays) || 0) }; }
+function nogSwipe_(players) { const st = getSettings(), out = {};
+  (players || activePlayers_(listProfilesFull())).forEach(p => { const d = nogSwipeOf_(st, p.Name); if (d.plays || d.wins) out[p.Name] = { beaten: d.beaten.length, best: d.best, wins: d.wins }; });
+  return out; }
+function saveNogSwipe(name, rec) {
+  if (!name || !activePlayers_(listProfilesFull()).some(p => p.Name === name)) throw new Error('Pick a player first.');
+  const r = rec || {}, strokes = Math.floor(Number(r.strokes) || 0), won = r.won === true, world = NOG_SWIPE_WORLDS_.indexOf(r.world) >= 0 ? r.world : 'meadow';
+  if (strokes < 1) return { bad: true };
+  const n = Math.min(40, strokes), lock = LockService.getScriptLock(); lock.waitLock(10000); let d, first = false;
+  try { d = nogSwipeOf_(getSettings(), name); d.plays++; if (won) { d.wins++; if (d.beaten.indexOf(world) < 0) { d.beaten.push(world); first = true; } } d.best = d.best ? Math.min(d.best, n) : n;
+    saveSetting('NogSwipe_' + name, JSON.stringify(d)); }
+  finally { lock.releaseLock(); }
+  const feats = won ? safeRecordFeats_(name, 'nogshot', { swipeBeaten: d.beaten.length }) : null;
+  return { swipe: { beaten: d.beaten.length, best: d.best, wins: d.wins }, first: first, feats: feats };
+}
 function saveWisDeck(name, d) {
   if (!name || !activePlayers_(listProfilesFull()).some(p => p.Name === name)) throw new Error('Pick a player first.');
   d = d || {}; const lv = Math.max(0, Math.min(5, Math.floor(Number(d.lv)) || 0)), won = (Array.isArray(d.won) ? d.won : []).slice(0, 60).map(String).filter(id => WD_ID_.test(id));
@@ -2233,7 +2252,7 @@ function nogClubsFor_(name, st) {
   let top = -1; scoreRows_().forEach(r => { if (r.name === name && r.game === 'nogshot' && r.stars >= 2 && /Meadow Loop/.test(r.theme)) top = Math.max(top, r.level); });
   if ((f.loops || 0) >= 1) NOG_SETS_.forEach(s => { if (top >= s.lvl) owned[s.id] = true; });
   progress.loopTop = top;
-  ['holes', 'pars', 'birdies', 'aces', 'bestSwings'].forEach(k => { progress[k] = f[k] || 0; });   // ⛳ nog-r3b 🏆 the Club House shelf reads these + the badges
+  ['holes', 'pars', 'birdies', 'aces', 'bestSwings', 'swipeBeaten'].forEach(k => { progress[k] = f[k] || 0; });   // 🦝 nog-r5b swipeBeaten = Swipe's flags on the shelf   // ⛳ nog-r3b 🏆 the Club House shelf reads these + the badges
   let badges = []; try { badges = featBadges_({ nogshot: f }).filter(x => x.game === 'nogshot' && x.tier).map(x => ({ stat: x.stat, icon: x.icon, name: x.name, tier: x.tier, medal: x.medal })); } catch (e) { badges = []; }
   const d = jsonSetting_(st || getSettings(), 'NogBag_' + name, {}) || {}, b = d.bag || {}, bag = {}, seen = {};
   NOG_KINDS_.forEach(k => { const id = String(b[k] || ''), c = NOG_CLUBS_.find(x => x.id === id), set = NOG_SETS_.some(x => x.id === id); bag[k] = owned[id] && ((c && c.kind === k) || set) ? id : ''; });
@@ -4883,6 +4902,7 @@ const FEAT_DEFS = {
     rangeHearts: { name: 'Golden eggs', icon: '🥚', kind: 'sum', tiers: [5, 30, 120] },   // ⛳ nog-r4a (balls stopped in a ring's ⭐ heart)
     knotCalls: { name: 'Knot’s calls', icon: '🔔', kind: 'sum', tiers: [3, 15, 60] },   // ⛳ nog-r4a (landed in the ring Knot called)
     swipeShoos: { name: 'Swipe shooed', icon: '🐾', kind: 'sum', tiers: [1, 10, 25] },   // ⛳ nog-r5a (tapped 🦝 Swipe off a resting ball, ⚡ Hard+)
+    swipeBeaten: { name: 'Flags back from Swipe', icon: '🚩', kind: 'max', tiers: [1, 4, 7] },   // ⛳ nog-r5b (beat 🦝 Swipe on his hole: one flag per world, 7 in all)
     powerShots: { name: 'Power Shots', icon: '💥', kind: 'sum', tiers: [1, 10, 40] },   // ⛳ nog-r2b (a Perfect release at ≥ 110 % 🔥)
     backspinGreens: { name: 'Backspin stopper', icon: '🌀', kind: 'sum', tiers: [1, 10, 40] },   // ⛳ nog-r2b (⬇️ backspin shot landing on the green)
     powerShots: { name: 'Power Shots', icon: '💥', kind: 'sum', tiers: [1, 10, 40] },   // ⛳ nog-r2b (a Perfect release at ≥ 110 % 🔥)
@@ -8722,6 +8742,7 @@ return {"include": typeof include === 'function' ? include : undefined,
 "saveWisDaily": typeof saveWisDaily === 'function' ? saveWisDaily : undefined,
 "saveNogDaily": typeof saveNogDaily === 'function' ? saveNogDaily : undefined,
 "saveNogRange": typeof saveNogRange === 'function' ? saveNogRange : undefined,
+"saveNogSwipe": typeof saveNogSwipe === 'function' ? saveNogSwipe : undefined,
 "saveWisDeck": typeof saveWisDeck === 'function' ? saveWisDeck : undefined,
 "saveFeats": typeof saveFeats === 'function' ? saveFeats : undefined,
 "savePlayerTitle": typeof savePlayerTitle === 'function' ? savePlayerTitle : undefined,
