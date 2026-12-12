@@ -4802,6 +4802,7 @@ const FEAT_DEFS = {
     rangeBest: { name: 'Range basket', icon: '🎯', kind: 'max', tiers: [150, 300, 500] },   // ⛳ nog-r4a (best points per 10 balls on Knot's hay field)
     rangeHearts: { name: 'Golden eggs', icon: '🥚', kind: 'sum', tiers: [5, 30, 120] },   // ⛳ nog-r4a (balls stopped in a ring's ⭐ heart)
     knotCalls: { name: 'Knot’s calls', icon: '🔔', kind: 'sum', tiers: [3, 15, 60] },   // ⛳ nog-r4a (landed in the ring Knot called)
+    swipeShoos: { name: 'Swipe shooed', icon: '🐾', kind: 'sum', tiers: [1, 10, 25] },   // ⛳ nog-r5a (tapped 🦝 Swipe off a resting ball, ⚡ Hard+)
     powerShots: { name: 'Power Shots', icon: '💥', kind: 'sum', tiers: [1, 10, 40] },   // ⛳ nog-r2b (a Perfect release at ≥ 110 % 🔥)
     backspinGreens: { name: 'Backspin stopper', icon: '🌀', kind: 'sum', tiers: [1, 10, 40] },   // ⛳ nog-r2b (⬇️ backspin shot landing on the green)
     powerShots: { name: 'Power Shots', icon: '💥', kind: 'sum', tiers: [1, 10, 40] },   // ⛳ nog-r2b (a Perfect release at ≥ 110 % 🔥)
@@ -5688,6 +5689,7 @@ const TITLE_DEFS = [
   { id: 'sortopus_hermy', name: 'Hermy\'s Rival', icon: '🐚', hint: 'Beat Hermy 10 times on 🔦 or harder in 🐙 Sortopus', rule: f => featVal_(f, 'sortopus', 'hermyWins') >= 10 },   // sort-b4c
   { id: 'sortopus_tide', name: 'Tide Keeper', icon: '🍾', hint: 'Clear 7 daily bottles on the first try in 🐙 Sortopus', rule: f => featVal_(f, 'sortopus', 'dailies') >= 7 },   // sort-b4c
   { id: 'taglight_star', name: 'Glow Champ', icon: '💡', hint: 'Win 10 matches in 💡 Taglight', rule: f => featVal_(f, 'taglight', 'wins') >= 10 },   // tg-r0
+  { id: 'nogshot_shooer', name: 'Raccoon Shooer', icon: '🐾', hint: 'Shoo 🦝 Swipe off your ball 25 times in ⛳ Nogshot (⚡ Hard)', rule: f => featVal_(f, 'nogshot', 'swipeShoos') >= 25 },   // nog-r5a
   { id: 'nogshot_star', name: 'Nogshot Star', icon: '⛳', hint: 'Make par or better 10 times in ⛳ Nogshot', rule: f => featVal_(f, 'nogshot', 'pars') >= 10 },   // nog-r1
   { id: 'flingdom_star', name: 'Far Flinger', icon: '🗡️', hint: 'Throw the javelin 32 m in 🎯 Flingdom', rule: f => featVal_(f, 'flingdom', 'javBest') >= 32 },   // fl-c2
   { id: 'dashboree_star', name: 'Party Star', icon: '🎉', hint: 'Win 3 party runs in 🎉 Dashboree', rule: f => featVal_(f, 'dashboree', 'runsWon') >= 3 },   // db-r0a
