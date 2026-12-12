@@ -298,6 +298,13 @@ body.bx-story .result-card .bx-diary{box-shadow:inset 0 0 0 3px rgba(255,255,255
 <script src="inc/Cover_gridrone.js"></script>   <!-- 🧱 🎬 cover + 🏁 result card (GameFrame + GameCovers + CardArt + GameLogos) -->
 <script src="inc/ThreeKit.js"></script>
 <script src="inc/ThreeChibi.js"></script>
+<script src="inc/ThreeProps.js"></script>
+<script src="inc/ThreeProps_fm.js"></script>
+<script src="inc/ThreeProps_db.js"></script>
+<script src="inc/ThreeProps_pp.js"></script>
+<script src="inc/ThreeProps_fl.js"></script>
+<script src="inc/ThreeProps_gf.js"></script>
+<script src="inc/ThreeProps_sp.js"></script>
 <script src="inc/BoxsteryEngine.js"></script>
 <script src="inc/BoxsteryParts.js"></script>   <!-- pb-r1d-a: the lock builders + 🔬 Secret Sight -->
 <script src="inc/BoxsteryZoo.js"></script>   <!-- 🦓 pb-zoo1: the Puzzle Zoo (🧩 tiles · 🔄 rings · 💡 lamps · 🕰️ clock · ⚖️ scale · 🧲 magnet) -->
@@ -506,6 +513,7 @@ function buildWorld(){
   const cu = new Bld(); cu.add(GE.oct, '#7FE3FF', MX(0, 0, 0, 0, 0, 0, 0.5, 0.7, 0.5)); cu.add(GE.oct, '#E3B54A', MX(0, 0, 0, 0, 0.785, 0, 0.62, 0.32, 0.62));
   W.curio = cu.mesh(); W.curio.visible = false; [W.glow, W.inner, W.beam, W.curio, W.beads].forEach(o => { if(o) o.traverse(x => x.userData.keepGeo = true); });
   // 🧑 the player's chibi, sitting on the table next to the box (never on it)
+  W.PR = window.ThreeProps ? ThreeProps.make(K) : null;   /* ✨ pb-q1a: the pool's helpers (lathe · rod · tone) for the quality parts */
   W.CH = ThreeChibi.make(K);
   W.chibiAt = (av) => { if(W.chibi){ scene.remove(W.chibi.root); W.CH.disposeTree && W.CH.disposeTree(W.chibi.root); }
     const look = W.CH.lookOf(av); look.item = null;   /* 🧊 the kit's avatar (ThreeChibi — 3d-a1 brings the new STEAM Anime Soft body); no sword at a puzzle box */
@@ -518,6 +526,54 @@ function buildWorld(){
   bindInput();
 }
 
+
+/* ---------- ✨ pb-q1a QUALITY (Aowu 2026-12-12 "ok" on the pb-q1p look): Tock's workshop materials — walnut · ebony · brass that fingers polish · a little verdigris in the low spots — painted per vertex (no textures), soft bevels, lathe-turned round parts, screws / rivets / hinges.
+   🪶 Low look (weak devices) and ?bxq=0 keep the old simple parts. Pool: the small parts go to 🧊 3DKit as a `bx-` family (📨), these helpers then swap to PR.make. ---------- */
+const BQ = {on: false};
+function bqOn(){ return !!(W.PR && !/[?&]bxq=0/.test(location.search) && !(K.LOOK && K.LOOK.preset === 'low')); }
+function bqHash(x, y, z){ const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return s - Math.floor(s); }
+/* 🟡 brass: bright where fingers rub (faces that look out), darker down the sides, soft verdigris specks low down · o.n = outward direction in the builder (default: away from the box centre) · o.rub(x,y,z) = extra polish 0…1 · o.pat = speck threshold (0 = none) */
+function bqBrass(hex, o){ o = o || {}; const T = K.T, base = new T.Color(hex || WOOD.brass), HI = new T.Color('#F3D88A'), LO = new T.Color('#8A5E1A'), PAT = new T.Color('#7C9A82'), c = new T.Color(), v = new T.Vector3();
+  return (x, y, z, nx, ny, nz) => { c.copy(base); let out; if(o.n) out = nx * o.n[0] + ny * o.n[1] + nz * o.n[2]; else { v.set(x, y, z).normalize(); out = nx * v.x + ny * v.y + nz * v.z; }
+    if(out > 0.6) c.lerp(HI, Math.min(0.6, (out - 0.6) * 1.4 + (o.rub ? o.rub(x, y, z) * 0.35 : 0)));
+    else if(out < 0.25) c.lerp(LO, 0.42 * (0.25 - Math.max(-0.5, out)) / 0.75);
+    if(o.pat !== 0 && out < 0.55 && bqHash(Math.round(x * 40), Math.round(y * 40), Math.round(z * 40)) > (o.pat || 0.86)) c.lerp(PAT, 0.5);
+    c.offsetHSL(0, 0, (bqHash(Math.round(x * 25), Math.round(y * 25), Math.round(z * 25)) - 0.5) * 0.05); return c; }; }
+/* 🎨 enamel / paint (red button, cream dots): a soft sheen on the top, a touch darker on the sides */
+function bqEnamel(hex){ const T = K.T, base = new T.Color(hex), HI = new T.Color('#FFF1E2'), LO = new T.Color('#2A1810'), c = new T.Color();
+  return (x, y, z, nx, ny, nz) => { c.copy(base); if(nz > 0.7) c.lerp(HI, 0.22 * (nz - 0.7) / 0.3); else if(nz < 0.3) c.lerp(LO, 0.18); return c; }; }
+/* 🪵 wood: the box's foot darker (set down on the bench a thousand times), tops sun-faded under the attic window, speck noise = grain */
+function bqWood(hex, o){ o = o || {}; const T = K.T, base = new T.Color(hex), DAMP = new T.Color('#2A1A10'), SUN = new T.Color('#E9CFA0'), c = new T.Color();
+  return (x, y, z, nx, ny, nz) => { c.copy(base); if(y < -0.7) c.lerp(DAMP, 0.4 * Math.min(1, (-0.7 - y) / 0.3)); if(ny > 0.6 && y > 0.85) c.lerp(SUN, o.sun == null ? 0.16 : o.sun);
+    c.offsetHSL(0, 0, (bqHash(Math.round(x * 18 + z * 3), Math.round(y * 60), Math.round(z * 18 + x * 3)) - 0.5) * 0.07); return c; }; }
+/* 🪚 soft-bevel block, phone-cheap (PR.bev's look with one bevel step ≈ 60 △) */
+function bqBev(w, h, d, r){ const T = K.T; r = Math.min(r, w / 2 - 0.002, h / 2 - 0.002, d / 2 - 0.002); const b = r * 0.6, a = w / 2 - b, c = h / 2 - b, s = new T.Shape();
+  s.moveTo(-a, -c); s.lineTo(a, -c); s.lineTo(a, c); s.lineTo(-a, c); s.lineTo(-a, -c);
+  const g = new T.ExtrudeGeometry(s, {depth: Math.max(0.002, d - 2 * b), bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 1, curveSegments: 1}); g.translate(0, 0, -(d - 2 * b) / 2); return g; }
+/* 🔩 lathe pieces pointing +z (round head · ring · domed cap): prof = [[radius, height]…] */
+function bqTurn(prof, seg){ const g = W.PR.lathe(prof, seg || 8, 1); g.rotateX(Math.PI / 2); return g; }
+function bqHead(s){ return bqTurn([[0, 0], [s * 0.5, 0], [s * 0.42, s * 0.28], [0, s * 0.38]], 6); }
+function bqScrew(B, x, y, z, s, slot){ const {G: GE, M: MX} = K; s = s || 0.05;
+  B.paintV(bqHead(s), bqBrass(WOOD.brassD, {n: [0, 0, 1], pat: 0}), MX(x, y, z));
+  if(slot !== false) B.add(GE.box, '#3A2410', MX(x, y, z + s * 0.36, 0, 0, slot || 0.6, s * 0.78, s * 0.12, s * 0.05)); }
+/* ✨ shell: soft-bevel ebony edge bars · rounded brass corner caps with 3 nail heads each · 2 brass hinges on the back (barrel on the lid's real swing line) */
+function bqShell(core, lidB, E){ const {M: MX} = K, PR = W.PR, bar = (b, x, y, z, L, ax) => b.paintV(bqBev(ax === 'x' ? L : E, ax === 'y' ? L : E, ax === 'z' ? L : E, 0.035), bqWood(WOOD.ebony, {sun: 0.1}), MX(x, y, z));
+  [-1, 1].forEach(a => { bar(core, a, 0, 1, 1.8, 'y'); bar(core, a, 0, -1, 1.8, 'y'); bar(core, a, -1, 0, 1.8, 'z'); bar(core, 0, -1, a, 1.8, 'x'); bar(lidB, a, 1, 0, 1.8, 'z'); bar(lidB, 0, 1, a, 1.8, 'x'); });
+  const cap = bqBev(0.22, 0.22, 0.22, 0.06), nail = bqHead(0.052); nail.rotateX(-Math.PI / 2);   /* nail: lathe axis back to +y, then turned per face */
+  [-1, 1].forEach(x => [-1, 1].forEach(z => [-1, 1].forEach(y => { const b = y > 0 ? lidB : core; b.paintV(cap, bqBrass(WOOD.brass), MX(x, y, z));
+    [[x * 0.112, 0, 0, 0, 0, -x * Math.PI / 2], [0, y * 0.112, 0, y > 0 ? 0 : Math.PI, 0, 0], [0, 0, z * 0.112, z * Math.PI / 2, 0, 0]].forEach(([dx, dy, dz, rx, ry, rz]) =>
+      b.paintV(nail, bqBrass(WOOD.brassD, {pat: 0}), MX(x + dx, y + dy, z + dz, rx, ry, rz))); })));
+  [-0.5, 0.5].forEach(hx => { core.paintV(PR.rod(0.3, 0.055, 8), bqBrass(WOOD.brass, {n: [0, 0, -1]}), MX(hx - 0.15, 1, -1.03, 0, 0, -Math.PI / 2));   // hinge barrel
+    core.paintV(bqBev(0.3, 0.2, 0.03, 0.01), bqBrass(WOOD.brass, {n: [0, 0, -1]}), MX(hx, 0.88, -1.0));   // leaf on the back
+    lidB.paintV(bqBev(0.3, 0.03, 0.18, 0.01), bqBrass(WOOD.brass, {n: [0, 1, 0]}), MX(hx, 1.0, -0.9));   // leaf on the lid
+    [-0.09, 0.09].forEach(sx => core.paintV(bqHead(0.048), bqBrass(WOOD.brassD, {pat: 0, n: [0, 0, -1]}), MX(hx + sx, 0.86, -1.017, 0, Math.PI, 0))); }); }
+/* ✨ pod: deep recess · soft-bevel brass frame (polished face, dark sides) · 4 domed rivets */
+function bqPod(B, p){ const {M: MX, G: GE} = K, r = p.r, n = ENG.FACES[p.f].n;
+  B.add(GE.box, '#1E100A', onFace(p.f, MX(p.u, p.v, 0.004, 0, 0, 0, r * 2 + 0.12, r * 2 + 0.12, 0.02)));
+  [[0, r + 0.055, r * 2 + 0.2, 0.065], [0, -r - 0.055, r * 2 + 0.2, 0.065], [r + 0.055, 0, 0.065, r * 2 + 0.05], [-r - 0.055, 0, 0.065, r * 2 + 0.05]].forEach(([dx, dy, sx, sy]) =>
+    B.paintV(bqBev(sx, sy, 0.06, 0.018), bqBrass(WOOD.brass, {n}), onFace(p.f, MX(p.u + dx, p.v + dy, 0.035))));
+  [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b]) => B.paintV(bqHead(0.062), bqBrass(WOOD.brassD, {n, pat: 0}), onFace(p.f, MX(p.u + a * (r + 0.055), p.v + b * (r + 0.055), 0.065)))); }
+
 /* ---------- 🧰 the box: shell (core + yosegi mosaic + edges + brass corners) · lid (the top side, it opens at the end) · locks ---------- */
 function faceBasis(fi){ const {T} = K, f = ENG.FACES[fi], u = new T.Vector3(...f.u), v = new T.Vector3(...f.v), n = new T.Vector3(...f.n);
   return new T.Matrix4().makeBasis(u, v, n).setPosition(n.clone()); }
@@ -527,24 +583,26 @@ function buildBox(M){
   W.parts = [];   // 🐞 pb-r0: the old box's locks stayed touchable after Again / Next level (a raycast also hits things off the scene)
   if(W.box){ W.pivot.remove(W.box); W.box.traverse(o => { if(o.geometry && !o.userData.keepGeo) o.geometry.dispose(); if(o.material && o.material.map && o.userData.part === 'cover') o.material.map.dispose(); }); }
   const box = new T.Group(), lidHinge = new T.Group(), lid = new T.Group(); lidHinge.position.set(0, 1, -1); lid.position.set(0, -1, 1); lidHinge.add(lid); box.add(lidHinge);
-  const core = new Bld(), lidB = new Bld(), mos = new Bld(), lidMos = new Bld();
-  core.add(GE.box, WOOD.walnut, MX(0, -0.02, 0, 0, 0, 0, 1.97, 1.95, 1.97));
+  const core = new Bld(), lidB = new Bld(), mos = new Bld(), lidMos = new Bld(); BQ.on = bqOn();
+  if(BQ.on) core.paintV(GE.box, bqWood(WOOD.walnut), MX(0, -0.02, 0, 0, 0, 0, 1.97, 1.95, 1.97)); else core.add(GE.box, WOOD.walnut, MX(0, -0.02, 0, 0, 0, 0, 1.97, 1.95, 1.97));
   // 12 edge bars (ebony) + 8 brass corner caps — the top 4 + top corners ride with the lid
   const E = 0.13, ed = (b, x, y, z, sx, sy, sz) => b.add(GE.box, WOOD.ebony, MX(x, y, z, 0, 0, 0, sx, sy, sz), 0.04);
+  if(BQ.on) bqShell(core, lidB, E); else {
   [-1, 1].forEach(a => { ed(core, a, 0, 1, E, 2, E); ed(core, a, 0, -1, E, 2, E); ed(core, a, -1, 0, E, E, 2); ed(core, 0, -1, a, 2, E, E); ed(lidB, a, 1, 0, E, E, 2); ed(lidB, 0, 1, a, 2, E, E); });
-  [-1, 1].forEach(x => [-1, 1].forEach(z => { core.add(GE.box, WOOD.brass, MX(x, -1, z, 0, 0, 0, 0.2, 0.2, 0.2)); lidB.add(GE.box, WOOD.brass, MX(x, 1, z, 0, 0, 0, 0.2, 0.2, 0.2)); }));
+  [-1, 1].forEach(x => [-1, 1].forEach(z => { core.add(GE.box, WOOD.brass, MX(x, -1, z, 0, 0, 0, 0.2, 0.2, 0.2)); lidB.add(GE.box, WOOD.brass, MX(x, 1, z, 0, 0, 0, 0.2, 0.2, 0.2)); })); }
   lidB.add(GE.box, WOOD.walnut, MX(0, 0.985, 0, 0, 0, 0, 1.96, 0.03, 1.96));
   // where the lock pods sit (no mosaic there)
   const pods = M.locks.map(l => ({f: l.face, u: l.u, v: l.v, r: l.r}));
   for(let fi = 0; fi < 6; fi++){ const pal = FACE_PAL[fi], N = 8, s = 1.9 / N, B = fi === 4 ? lidMos : mos;
     for(let i = 0; i < N; i++) for(let j = 0; j < N; j++){ const x = -0.95 + s * (i + 0.5), y = -0.95 + s * (j + 0.5);
       if(pods.some(p => p.f === fi && Math.abs(x - p.u) < p.r + 0.1 && Math.abs(y - p.v) < p.r + 0.1)) continue;
-      const d = Math.abs(i - 3.5) + Math.abs(j - 3.5), col = pal[Math.floor(d) % 3];   // concentric diamonds (a yosegi pattern)
+      const d = Math.abs(i - 3.5) + Math.abs(j - 3.5), col = BQ.on ? W.PR.tone(pal[Math.floor(d) % 3], (bqHash(i, j, fi) - 0.5) * 0.08) : pal[Math.floor(d) % 3];   /* ✨ pb-q1a: every inlay piece its own tone (cut from a different stick) */   // concentric diamonds (a yosegi pattern)
       B.add(GE.box, col, onFace(fi, MX(x, y, 0.012, 0, 0, 0, s * 0.94, s * 0.94, 0.03)), 0.06); }
     // the side's glyph in its top-left corner (same glyph on the 🧊 mini cube)
     glyph(fi === 4 ? lidB : core, fi, -0.7, 0.7);
   }
   pods.forEach(p => { const B = p.f === 4 ? lidB : core, r = p.r;   // the pod: dark recess + brass frame
+    if(BQ.on){ bqPod(B, p); return; }   // ✨ pb-q1a
     B.add(GE.box, '#24140C', onFace(p.f, MX(p.u, p.v, 0.004, 0, 0, 0, r * 2 + 0.12, r * 2 + 0.12, 0.02)));
     [[0, r + 0.05, r * 2 + 0.16, 0.055], [0, -r - 0.05, r * 2 + 0.16, 0.055], [r + 0.05, 0, 0.055, r * 2 + 0.06], [-r - 0.05, 0, 0.055, r * 2 + 0.06]].forEach(([dx, dy, sx, sy]) =>
       B.add(GE.box, WOOD.brass, onFace(p.f, MX(p.u + dx, p.v + dy, 0.03, 0, 0, 0, sx, sy, 0.06)))); });
