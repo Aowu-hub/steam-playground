@@ -2042,6 +2042,8 @@ function getWisCardsData() {   // 📦 size-1: each part = its code (offline app
   return { a: remoteBody_('WisCards'), b: remoteBody_('WisCards2'), c: remoteBody_('WisCards3'), rows: wisCardRows_() };
 }
 // 🎨 WisDeck drawn pictures, one part at a time ('' when there is no part i) — the page shows emoji until they arrive (wd-13)
+// ✏️ iw-r15: ImaWord word stickers (Aowu's Gemini sheets), one sheet part at a time ('' when there is no part i) — the Ta-da card draws the mash until they arrive
+function getImaWordStickers(i) { return remoteBody_('IwStick' + Math.max(1, Math.floor(Number(i) || 1))); }
 function getWisArt(i) {
   const n = 'WisArt' + Math.max(1, Math.floor(Number(i) || 1));
   return remoteBody_(n);   // 📦 size-1: code (offline app) or {src, alt} (online); '' when there is no part i
@@ -8769,6 +8771,7 @@ return {"include": typeof include === 'function' ? include : undefined,
 "saveMiniResult": typeof saveMiniResult === 'function' ? saveMiniResult : undefined,
 "styleFeatsSheet": typeof styleFeatsSheet === 'function' ? styleFeatsSheet : undefined,
 "getWisCardsData": typeof getWisCardsData === 'function' ? getWisCardsData : undefined,
+"getImaWordStickers": typeof getImaWordStickers === 'function' ? getImaWordStickers : undefined,
 "getWisArt": typeof getWisArt === 'function' ? getWisArt : undefined,
 "saveWisDaily": typeof saveWisDaily === 'function' ? saveWisDaily : undefined,
 "saveNogDaily": typeof saveNogDaily === 'function' ? saveNogDaily : undefined,
