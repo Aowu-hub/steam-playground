@@ -3828,20 +3828,23 @@ function cwDaily_(name, stats) {
 // 🛸 gd-r3a Gridrone 🗺️ Treasure Trail + 🔗 Chain Hunt — the saved hunt (Settings GridroneHunt_<Name>) + 🔒 game seals read from the Scores tab ONLY
 // (a seal opens on the first win — stars ≥ 1 — at level ≥ min in that game since the seal was shown; no other game changes, pitch gd-r3p §5).
 const GRIDRONE_SEAL_GAMES_ = ['nogshot', 'sortopus', 'typonster', 'paintpult'];
+const GRIDRONE_SEAL_LINE_ = { sig: '📡' };   // 📇 gd-r7c a seal on one line of a game: 👾 Typonster's 📡 Signal Line wins (their Scores theme starts with 📡)
 function gridroneTrailData(name, asks) {
   name = String(name || '').slice(0, 40);
   try { checkPlayer_(name); } catch (e) { return { ok: false }; }
   let hunt = null; try { hunt = JSON.parse(getSettings()['GridroneHunt_' + name] || 'null'); } catch (e) {}
   const best = {}, names = {}, rows = scoreRows_(), tz = Session.getScriptTimeZone();
   GRIDRONE_SEAL_GAMES_.forEach(g => { best[g] = -1; names[g] = {}; });
-  rows.forEach(r => { if (r.name !== name || !(r.game in best)) return; if (r.levelName) names[r.game][r.level] = r.levelName; if (r.stars >= 1 && r.level > best[r.game]) best[r.game] = r.level; });
+  const bestLine = { typonster: -1 };   // 📇 gd-r7c best 📡 Signal Line level (the seal asks one level below it)
+  rows.forEach(r => { if (r.name !== name || !(r.game in best)) return; if (r.levelName) names[r.game][r.level] = r.levelName; if (r.stars >= 1 && r.level > best[r.game]) best[r.game] = r.level; if (r.game === 'typonster' && r.stars >= 1 && String(r.theme).indexOf('📡') === 0 && r.level > bestLine.typonster) bestLine.typonster = r.level; });
   const seals = (Array.isArray(asks) ? asks : []).slice(0, 6).map(a => {
     const g = String((a || {}).game || ''); if (!(g in best)) return { game: g, won: null };
     const since = Utilities.formatDate(new Date(Number(a.since) || 0), tz, 'yyyy-MM-dd HH:mm'), min = Math.max(0, Math.floor(Number(a.min) || 0));
-    const w = rows.find(r => r.name === name && r.game === g && r.stars >= 1 && r.level >= min && r.date >= since);
+    const pre = GRIDRONE_SEAL_LINE_[String((a || {}).line || '')] || '';   // gd-r7c
+    const w = rows.find(r => r.name === name && r.game === g && r.stars >= 1 && r.level >= min && r.date >= since && (!pre || String(r.theme).indexOf(pre) === 0));
     return { game: g, won: w ? { level: w.level, levelName: w.levelName, date: w.date, stars: w.stars } : null };
   });
-  return { ok: true, hunt, best, names, seals };
+  return { ok: true, hunt, best, bestLine, names, seals };
 }
 function gridroneSaveHunt(name, json) {
   name = String(name || '').slice(0, 40);
@@ -3852,13 +3855,13 @@ function gridroneSaveHunt(name, json) {
   const ints = (a, hi) => (Array.isArray(a) ? a : []).slice(0, 8).map(v => num(v, 0, hi));
   const hunt = h => { if (!h || typeof h !== 'object') return null; const out = { v: 1, mode: h.mode === 'chain' ? 'chain' : 'trail', lvl: num(h.lvl, 0, 4), world: String(h.world || 'play').replace(/[^a-z]/g, '').slice(0, 12) || 'play',
       seed: num(h.seed, 0, 1e7), n: num(h.n, 1, 8), i: num(h.i, 0, 8), wait: Number(h.wait) >= 0 ? num(h.wait, 0, 8) : -1, opened: ints(h.opened, 8), swapped: ints(h.swapped, 8), swaps: num(h.swaps, 0, 1),
-      wrong: num(h.wrong, 0, 999), t0: num(h.t0, 0, 9e15), snatch: Number(h.snatch) >= 0 ? num(h.snatch, 0, 8) : -1, snatchDone: !!h.snatchDone, sealed: {}, min: {} };
+      wrong: num(h.wrong, 0, 999), t0: num(h.t0, 0, 9e15), snatch: Number(h.snatch) >= 0 ? num(h.snatch, 0, 8) : -1, snatchDone: !!h.snatchDone, dots: typeof h.dots === 'number' && h.dots >= 0 ? num(h.dots, 0, 8) : -1, sealed: {}, min: {} };   // 📇 gd-r7c dots = the first note in Morse
     Object.keys(h.sealed || {}).slice(0, 4).forEach(k => { out.sealed[num(k, 0, 8)] = num(h.sealed[k], 0, 9e15); });
     Object.keys(h.min || {}).slice(0, 4).forEach(k => { out.min[num(k, 0, 8)] = num(h.min[k], 0, 5); }); return out; };
   // 🧭 gd-r3b1: the Expedition's logbook (GridronePlaces) — which pages are VISITED, so ▶ Continue works on any device
   const exp = e => (!e || typeof e !== 'object') ? null : { v: 1, lvl: num(e.lvl, 0, 4), world: String(e.world || 'play').replace(/[^a-z]/g, '').slice(0, 12) || 'play', seed: num(e.seed, 0, 1e7),
       n: num(e.n, 1, 8), i: num(e.i, 0, 8), wrong: num(e.wrong, 0, 999), ord: num(e.ord, 0, 999), bonks: num(e.bonks, 0, 999), t0: num(e.t0, 0, 9e15) };
-  const rec = { trail: hunt(p.trail), chain: hunt(p.chain), done: num(p.done, 0, 9999), paint: String(p.paint || '').replace(/[^a-z]/g, '').slice(0, 10), exp: exp(p.exp), at: num(p.at, 0, 9e15) };
+  const rec = { trail: hunt(p.trail), chain: hunt(p.chain), done: num(p.done, 0, 9999), paint: String(p.paint || '').replace(/[^a-z]/g, '').slice(0, 10), exp: exp(p.exp), mkey: p.mkey ? 1 : 0, at: num(p.at, 0, 9e15) };   // 📇 gd-r7c mkey = Mira's key card earned
   const key = 'GridroneHunt_' + name; let old = null; try { old = JSON.parse(getSettings()[key] || 'null'); } catch (e) {}
   if (old && Number(old.at) > rec.at) return { ok: true, kept: 'newer' };
   saveSetting(key, JSON.stringify(rec));
