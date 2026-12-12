@@ -969,14 +969,15 @@ function teaseTarget(){ const list = DBE.teaseTargets(G.S, G.me); if(!list.lengt
 function actPress(){ if(!G || G.paused) return; const r = G.R[G.me], now = performance.now() / 1000;
   if(teaseMine()){ const q = DBE.tease(G.S, G.me, teaseTarget()); if(!q){ UISound.play('error'); if(G.S.tcd[G.me] > 0) UI.toast('🎈 Ready again in ' + Math.ceil(G.S.tcd[G.me]) + ' s'); } return; }
   if(G.ph === 'play' && cur().st === 'target'){ DBE.ST.target.input(G.S, G.me, {act: true}); return; }
-  if(G.ph === 'play' && cur().st === 'tower' && G.S){ DBE.ST.tower.input(G.S, G.me, {act: true}); return; }   /* 📦 lift · set · 🙋 hold one end · 🤝 join · 🔁 turn together · 🧷 let go */
+  if(G.ph === 'play' && cur().st === 'tower' && G.S){ const E = DBE.ST.tower, P = G.S.run[G.me];   /* 👋 db-t1 (Aowu 12:34 "the Hi button isn't working"): nothing to lift / set / ask = a real wave, not a silent press */
+    if(!P || P.carry >= 0 || P.hold >= 0 || E.canGrab(G.S, G.me) >= 0 || E.hintFor(G.S, G.me) === 'ask'){ E.input(G.S, G.me, {act: true}); return; } }   /* 📦 lift · set · 🙋 hold one end · 🤝 join · 🔁 turn together · 🧷 let go */
   { const lk = mazeLock(); if(lk >= 0){ puzOpen(lk); return; } }   /* 🔓 a flower lock right here */
   if(grabHold(true)) return;
   if(dodgeAim(true)) return;   /* 🎯 hold = aim · let go (actRelease) = throw */
   if(G.ph === 'hop' && !G.meReady){ const h = G.host.position, d = Math.hypot(h.x - r.x, h.z - r.z), s = G.mySpot;
     if(d < 3.2){ G.tip = ((G.tip || 0) + 1) % DASH_TIPS.length; banner(DASH_TIPS[G.tip]); G.tags.float(G.me, '💬', 1.2, now); D3.K.tone(880, 0.08, {type: 'square'}); G.hostHop = 0.6; return; }
     if(Math.hypot(s[0] - r.x, s[2] - r.z) < 3.0){ r.set(s[0], s[1], s[2], 0); G.meReady = true; UISound.play('pop'); return; } }
-  if(G.mv){ G.mv.wave = 0.9; } G.tags.float(G.me, '👋', 1.2, now); }
+  if(G.mv){ G.mv.wave = 0.9; } if(G.ph === 'play' && G.act) G.act[G.me] = 0.9; G.tags.float(G.me, '👋', 1.2, now); D3.K.tone(660, 0.06, {type: 'triangle', gain: 0.12}); }   /* 👋 db-t1: in a station the runner waves too (poseStation reads G.act) + a tiny chime */
 function actLabel(){ const st = G && G.ph !== 'hop' && cur() ? cur().st : '', dodge = st === 'dodge', tg = st === 'target', b = $('b-act');
   if(teaseMine()){ const left = G.S.tcd[G.me] || 0, cd = Math.ceil(left), key = 'tease' + cd; try { if(UI.pad.cool) UI.pad.cool(b, left / DBE.TEASE.CD); } catch(x){}
     if(b.dataset.lb !== key){ b.dataset.lb = key; try { UI.pad.dress(b, '🎈', cd > 0 ? cd + ' s' : 'Tease', '#FF5DA2'); } catch(x){ b.textContent = '🎈'; } padsFit(); } return; }   /* 🎈 the sitter's button: a cooldown sweep + seconds left */
@@ -1252,7 +1253,7 @@ function towerEvent(e, mine){ const K = D3.K, S0 = G.S, nm = i => (G.R[i] && G.R
   if((e.type === 'step' || e.type === 'ladder') && mine) K.tone(e.type === 'ladder' ? 520 : 440, 0.05, {type: 'sine', gain: 0.15});
   if(e.type === 'raise'){ big(e.i === G.me ? '🚩 You raised the flag!' : '🚩 ' + nm(e.i) + ' raised the flag!'); K.tone(1047, 0.3, {type: 'triangle', gain: 0.25}); }
   /* db-r2c2: ⚖️ balance · 💨 gusts · 🐙 Wobbles · 💀 plan memory */
-  if(e.type === 'tilt'){ K.tone(240, 0.25, {type: 'sine', gain: 0.22}); big('⚖️ It tips!'); banner(once('tilt') ? '⚖️ The top leans! Put a piece on the OTHER side (the 💗 pink spot) within 3 s — or it slides off' : '⚖️ Other side — quick!'); }
+  if(e.type === 'tilt'){ K.tone(240, 0.25, {type: 'sine', gain: 0.22}); big('⚖️ It tips!'); banner(once('tilt') ? '⚖️ The top leans! Put a piece on the OTHER side (the 💗 pink spot) within ' + (S0.tiltT || DBE.ST.tower.TILTT) + ' s — or it slides off' : '⚖️ Other side — quick!'); }
   if(e.type === 'level'){ K.tone(784, 0.12, {type: 'triangle', gain: 0.22}); if(me2(e.by)){ UISound.play('success'); big('⚖️ Balanced!'); } }
   if(e.type === 'tip'){ UISound.play('error'); banner('⚖️ Too heavy on one side — it slid off. Bring pieces for BOTH sides together'); }
   if(e.type === 'gust'){ K.tone(150, 0.4, {type: 'sine', gain: 0.12}); if(once('gust')) banner('💨 A sea gust! It pushes the top — keep both sides even'); }
@@ -1263,7 +1264,7 @@ function towerEvent(e, mine){ const K = D3.K, S0 = G.S, nm = i => (G.R[i] && G.R
   if(e.type === 'finish' && mine && e.rank > 0) UISound.play('success'); }
 function towerPill(){ const S0 = G.S, el = $('db-goal'); if(!S0 || !el || el.classList.contains('hidden')) return; const E = DBE.ST.tower, h = E.hintFor(S0, G.me);
   const HINT = {turn: '🔁 Turn it to fit', under: '🧱 Fill below first', roll: '🛢️ Fill its sides first', hold: '🧷 Set + hold it up', holding: '🧷 Hold it…', brace: '🙋 Need a friend', tips: '⚖️ One side tips it', ask: '🐙 Ask Wobbles'};
-  const txt = S0.ph === 'climb' || S0.ph === 'flag' ? '🧗 Race to the 🚩!' : S0.ph === 'gulls' ? '🐦 The gulls help!' : S0.tip ? '⚖️ Other side! ' + Math.max(0, Math.ceil(E.TILTT - S0.tip.acc)) + ' s' : S0.memo && S0.t < S0.memoT ? '💀 Remember it! ' + Math.ceil(S0.memoT - S0.t) + ' s' : HINT[h] ? HINT[h] + ' · ' + S0.nDone + '/' + S0.NT : E.SHAPES[S0.shape].name + ' ' + S0.nDone + '/' + S0.NT + ' · 🌊 ' + Math.max(0, Math.ceil(S0.tide - S0.t)) + ' s';
+  const txt = S0.ph === 'climb' || S0.ph === 'flag' ? '🧗 Race to the 🚩!' : S0.ph === 'gulls' ? '🐦 The gulls help!' : S0.tip ? '⚖️ Other side! ' + Math.max(0, Math.ceil((S0.tiltT || E.TILTT) - S0.tip.acc)) + ' s' : S0.memo && S0.t < S0.memoT ? '💀 Remember it! ' + Math.ceil(S0.memoT - S0.t) + ' s' : HINT[h] ? HINT[h] + ' · ' + S0.nDone + '/' + S0.NT : E.SHAPES[S0.shape].name + ' ' + S0.nDone + '/' + S0.NT + ' · 🌊 ' + Math.max(0, Math.ceil(S0.tide - S0.t)) + ' s';
   const gt = el.querySelector('.gt'); if(gt && gt.textContent !== txt) gt.textContent = txt; }
 
 /* 🎩 Magic Cups: Wobbles talks · 3-2-1 · right / wrong */
@@ -1614,4 +1615,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (db-r0a+db-r0b1+db-r0b2+db-r0b3+db-r0b4+db-r1a+db-r1a2+db-r1a3+db-r1b+db-r1b2+db-fb1+db-r1e1+db-r1e2+db-r1d1+db-r1d1b+db-r1d2+db-uo1+db-uo2+db-sel1+db-sel2+db-gd1+db-sc1+db-r2c3+3d-pr7) END OF Dashboree.html -->
+<!-- (db-r0a+db-r0b1+db-r0b2+db-r0b3+db-r0b4+db-r1a+db-r1a2+db-r1a3+db-r1b+db-r1b2+db-fb1+db-r1e1+db-r1e2+db-r1d1+db-r1d1b+db-r1d2+db-uo1+db-uo2+db-sel1+db-sel2+db-gd1+db-sc1+db-r2c3+3d-pr7+db-t1) END OF Dashboree.html -->
