@@ -4820,7 +4820,7 @@ const FEAT_DEFS = {
     bestStreak: { name: 'Right calls in a row', icon: '🔥', kind: 'max', tiers: [5, 10, 20] },
     mapsDone: { name: 'Chart pieces drawn', icon: '🗺️', kind: 'sum', tiers: [3, 15, 50] },
     sosSaved: { name: 'Rafts saved before the rocks', icon: '🆘', kind: 'sum', tiers: [3, 25, 100] },   // gd-r2
-    rescues: { name: 'Sea rescues radioed', icon: '🛟', kind: 'sum', tiers: [3, 25, 100] },   // gd-r5a 🛟
+    rescues: { name: 'Rescues radioed', icon: '🛟', kind: 'sum', tiers: [3, 25, 100] },   // gd-r5a 🛟 · gd-r5b ⛰️ ⛏️ land + underground too
     notesFound: { name: 'Bottle notes found', icon: '📜', kind: 'sum', tiers: [10, 100, 500] },   // gd-r3a
     huntsDone: { name: "Mira's chests opened", icon: '🎁', kind: 'sum', tiers: [1, 10, 50] },   // gd-r3a
     sealsOpened: { name: 'Game seals cracked', icon: '🔒', kind: 'sum', tiers: [1, 10, 40] },   // gd-r3a
