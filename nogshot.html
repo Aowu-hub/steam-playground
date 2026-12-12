@@ -310,6 +310,7 @@
 <script src="inc/Cover_gridrone.js"></script>   <!-- 🧱 🎬 cover + 🏁 result card + 💾 saves (GameFrame + GameCovers + CardArt + GameLogos) -->
 <script src="inc/ThreeKit.js"></script>
 <script src="inc/ThreeChibi.js"></script>
+<script src="inc/MotionNogshot.js"></script>   <!-- 🎬 mo-53 🥏 disc + ⚽ kick acts on the 3D golfer (wraps ThreeChibi.make) -->
 <script src="inc/ThreeProps.js"></script>
 <script src="inc/ThreeProps_fm.js"></script>
 <script src="inc/ThreeProps_db.js"></script>
@@ -327,6 +328,8 @@
 <script src="inc/NogshotDaily.js"></script>   <!-- 🌟 nog-r3d Grandpa Knot's barn-door chalkboard = the Daily hole -->
 <script src="inc/NogshotRange.js"></script>   <!-- 🎯 nog-r4-l Grandpa Knot's hay-field Range (rings · egg basket · bell · egg chart) -->
 <script src="inc/NogshotSwipe.js"></script>   <!-- 🦝 nog-r5-l Swipe the raccoon (raids · Swipe's hour · challenge card) -->
+<script src="inc/NogshotDisc.js"></script>   <!-- 🥏 nog-r6-l Knot's Orchard Nine (pie tins · tilt · chain catchers · pie card) -->
+<script src="inc/NogshotKick.js"></script>   <!-- ⚽ nog-r6-l Sports Day Kick (patched ball · ball-side tap · barrel cups · rosette board) -->
 <script src="inc/NogshotField.js"></script>
 </head>
 <body ontouchstart="">
@@ -433,8 +436,8 @@ const MODE_GROUPS = [{k: 'golf', icon: '⛳', en: 'Golf', th: 'กอล์ฟ',
 const MODES = [{k: 'hole', g: 'golf', icon: '⛳', name: 'One hole', sub: 'Tee off → green → cup', live: true},
   {k: 'range', g: 'golf', icon: '🎯', name: 'Range', sub: 'Knot’s hay field · hit the rings', live: true}, {k: 'daily', g: 'golf', icon: '🌟', name: 'Daily hole', sub: 'Same hole for everyone today', live: true},
   {k: 'swipe', g: 'golf', icon: '🦝', name: 'Swipe’s challenge', sub: 'Beat Swipe on his hole', live: true},   /* 🦝 nog-r5b: Creek Willow, you vs Swipe */
-  {k: 'disc', g: 'more', icon: '🥏', name: 'Disc golf', sub: '🔜 Throw a disc to the basket'}, {k: 'soccer', g: 'more', icon: '⚽', name: 'Soccer golf', sub: '🔜 Kick it into the cup'}].map(m => Object.assign(m, {soon: !m.live}));
-window.MODE_TYPE = {hole: 'A golf game', daily: 'Knot’s hole of the day', range: 'Knot’s hay-field range', swipe: 'A raccoon’s dare at the creek'};
+  {k: 'disc', g: 'more', icon: '🥏', name: 'Disc golf', sub: 'Knot’s orchard · pie tins + chains', live: !!window.NogDisc}, {k: 'soccer', g: 'more', icon: '⚽', name: 'Soccer golf', sub: 'Sports Day · kick it in the barrel', live: !!window.NogKick}]   /* 🥏⚽ nog-r6-l */.map(m => Object.assign(m, {soon: !m.live}));
+window.MODE_TYPE = {hole: 'A golf game', daily: 'Knot’s hole of the day', range: 'Knot’s hay-field range', swipe: 'A raccoon’s dare at the creek', disc: 'Pie tins through Knot’s orchard', soccer: 'Knot’s Sports Day kick'};
 const NR = () => window.NogRange;   /* 🎯 nog-r4-l */
 /* 🌟 nog-r3d Daily hole (pitch nog-r3dp): Grandpa Knot chalks ONE hole a day on his barn door — the server day (getLevelGameData → nogDaily {date, seed, par, board, streaks}) ·
    the same hole + wind for everyone (drawn at 🐣) · each player keeps their own help (🌱 keeps the big cup) · first finished try goes on the board, later tries = 🏋️ practice · no 🤖 */
@@ -494,13 +497,14 @@ const human = () => (LINEUP && LINEUP[0] && LINEUP[0].name) || S.player || 'You'
 function renderSetup(){
   storyLook();
   // 🎮 1. modes
-  const daily = PICK.mode === 'daily' && !!ND(), range = PICK.mode === 'range' && !!NR(), swc = PICK.mode === 'swipe' && !!SWM();
+  const daily = PICK.mode === 'daily' && !!ND(), range = PICK.mode === 'range' && !!NR(), swc = PICK.mode === 'swipe' && !!SWM(), disc = PICK.mode === 'disc' && !!window.NogDisc;
   UI.modeGroups($('mode-box'), MODE_GROUPS, MODES.map(m => Object.assign({}, m, {on: m.k === PICK.mode}, m.k === 'daily' && ND() ? {sub: dailySub()} : {}, m.k === 'swipe' && SWM() ? {sub: SWM().sub(swOf().beaten)} : {})), {onPick: k => { const m = MODES.find(x => x.k === k);
     if(!m || m.soon){ UISound.play('error'); UI.toast('🔜 ' + (m ? m.icon + ' ' + m.name : 'This one') + ' is coming soon — ⛳ One hole is open now!'); return 'stop'; } PICK.mode = k; renderSetup(); return false; }});
   // 🗺️ 2. holes
-  const mb = $('map-list'); mb.innerHTML = ''; $('map-head').lastChild.textContent = daily ? 'Knot’s board' : range ? 'Egg basket' : swc ? 'Swipe’s hole' : 'Hole'; mb.classList.toggle('nd-on', daily || range || swc); $('players-sec').classList.toggle('hidden', daily || swc);
+  const mb = $('map-list'); mb.innerHTML = ''; $('map-head').lastChild.textContent = daily ? 'Knot’s board' : range ? 'Egg basket' : swc ? 'Swipe’s hole' : disc ? 'Pie slices' : 'Hole'; mb.classList.toggle('nd-on', daily || range || swc || disc); $('players-sec').classList.toggle('hidden', daily || swc);
   if(daily){ const D = today(), mine = D.board && D.board[S.player]; mb.innerHTML = dailyBoard({knot: {m: mine ? 'wink' : 'smile', t: mine ? 'You’re on the board! Play again to practice — the board keeps your first one.' : 'Today’s hole is chalked up, ' + S.player + '! Your first finished try goes on the board.'}}); }
   else if(swc){ mb.innerHTML = SWM().panel({beaten: swOf().beaten}); }   /* 🦝 nog-r5b: Swipe's hollow willow log (no 🤖: Swipe IS the other golfer) */
+  else if(disc){ mb.innerHTML = NogDisc.sizes(PICK.holes, ((S.ways || {})[S.player] || {}).disc); mb.querySelectorAll('.map').forEach(b => b.onclick = () => { UISound.play('pop'); PICK.holes = b.dataset.k; ls.set('holes', b.dataset.k); markPicks(); }); }   /* 🥏 nog-r6a: Knot's gingham picnic cloth · 1 · 3 · 9 pie slices */
   else if(range){ mb.innerHTML = NR().picks(PICK.basket, S.rangeBest && S.rangeBest[S.player]); mb.querySelectorAll('.nr-pick').forEach(b => b.onclick = () => { UISound.play('pop'); PICK.basket = b.dataset.k; ls.set('basket', b.dataset.k); renderSetup(); }); }
   else HOLES.forEach(m => { const b = document.createElement('button'); b.className = 'pick card map' + (m.live ? '' : ' locked'); b.dataset.k = m.k; b.setAttribute('data-sound', m.live ? 'pop' : 'none');
     const fl = m.n === 9 ? m.icon : Array.from({length: m.n}, (_, j) => ART().FLAG1(j + 1)).join('');   /* ⛳ r1d-2: the hole's red flags */
@@ -531,8 +535,8 @@ function markPicks(){
   document.querySelectorAll('#players-box .bot-pick').forEach(b => gfPick(b, Number(b.dataset.k) === PICK.bot));
   document.querySelectorAll('#opt-list .hand-pick').forEach(b => gfPick(b, b.dataset.k === PICK.hand));
   const L = LEVELS[PICK.lvl], M = MODES.find(m => m.k === PICK.mode), Hk = HOLES.find(h => h.k === PICK.holes) || HOLES[0];
-  const dl = PICK.mode === 'daily' && ND(), played = dl && today().board && today().board[S.player], rg = PICK.mode === 'range' && NR(), sc = PICK.mode === 'swipe' && SWM();
-  $('btn-start').innerHTML = '<b>TEE OFF!</b><small>' + UI.esc(sc ? '🦝 Creek Willow · par 4 · vs Swipe · ' + L.emoji + ' ' + L.name : rg ? '🎯 Range · 🧺 ' + PICK.basket + ' balls · ' + L.emoji + ' ' + L.name + (PICK.bot ? ' · 🤖' : '') : dl ? (played ? '🏋️ Practice' : '🌟 Today’s hole') + ' · par ' + today().par + ' · ' + L.emoji + ' ' + L.name : (Hk.n > 1 ? Hk.icon + ' ' + Hk.name : M.icon + ' ' + M.name) + ' · ' + L.emoji + ' ' + L.name + (PICK.bot ? ' · 🤖' : '')) + '</small>';
+  const dl = PICK.mode === 'daily' && ND(), played = dl && today().board && today().board[S.player], rg = PICK.mode === 'range' && NR(), sc = PICK.mode === 'swipe' && SWM(), dg = PICK.mode === 'disc' && window.NogDisc;
+  $('btn-start').innerHTML = '<b>' + (dg ? 'THROW!' : 'TEE OFF!') + '</b><small>' + UI.esc(dg ? '🥏 ' + NogDisc.sizeName(PICK.holes) + ' · ' + L.emoji + ' ' + L.name + (PICK.bot ? ' · 🤖' : '') : sc ? '🦝 Creek Willow · par 4 · vs Swipe · ' + L.emoji + ' ' + L.name : rg ? '🎯 Range · 🧺 ' + PICK.basket + ' balls · ' + L.emoji + ' ' + L.name + (PICK.bot ? ' · 🤖' : '') : dl ? (played ? '🏋️ Practice' : '🌟 Today’s hole') + ' · par ' + today().par + ' · ' + L.emoji + ' ' + L.name : (Hk.n > 1 ? Hk.icon + ' ' + Hk.name : M.icon + ' ' + M.name) + ' · ' + L.emoji + ' ' + L.name + (PICK.bot ? ' · 🤖' : '')) + '</small>';
   contButton();   /* ⛳ r1d-2: the SWING!-style start */
 }
 function startSetup(){ if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; } startGame(PICK.lvl); }
@@ -562,11 +566,12 @@ function startGame(lvl, resume){
   if(!resume && PICK.mode === 'swipe' && SWM()) return startSwipe(lvl);
   const dl = !resume && PICK.mode === 'daily' && !!ND(), L = LEVELS[lvl], my = (G && G.run || 0) + 1, name = human(), kind = resume ? resume.kind : dl ? 'daily' : PICK.holes;
   SEED = resume ? resume.seed : dl ? today().seed : (Date.now() % 100000) + my * 37;
-  const list = dl ? [{par: today().par, seed: SEED, daily: true}] : kind === '1' ? [{par: QPAR || [3, 4, 5][SEED % 3], seed: SEED}] : ENG.round(kind, SEED);
+  const way = !resume && !dl ? (PICK.mode === 'disc' ? window.NogDisc : PICK.mode === 'soccer' ? window.NogKick : null) || null : null;   /* 🥏⚽ nog-r6-l */
+  let list = dl ? [{par: today().par, seed: SEED, daily: true}] : kind === '1' ? [{par: QPAR || [3, 4, 5][SEED % 3], seed: SEED}] : ENG.round(kind, SEED); if(way && way.k === 'disc') list = list.map(h => Object.assign({}, h, {par: Math.min(4, h.par)}));
   const players = [{name, em: '🧒', bot: false, look: myAvatar(name), hand: PICK.hand, bag: houseBag()}].concat(PICK.bot && !dl ? [{name: BOT.name, em: BOT.em, bot: true, look: BOT.look, seed: BOT.seed + my, hand: 'right'}] : []);
   let card = resume && resume.card && resume.card.length === players.length ? resume.card : null; if(!card) card = players.map(() => ({s: [], pk: []}));
   G = {run: my, lvl, L, kind, list, i: resume ? Math.min(resume.i | 0, list.length - 1) : 0, card, players, pz: {}, paused: false, over: false, t0: performance.now() - (resume && resume.playSec || 0) * 1000, mood: null,
-    perfects: resume && resume.perfects || 0, longPutt: resume && resume.longPutt || 0, pshots: resume && resume.pshots || 0, backG: resume && resume.backG || 0, pts: 0};   /* nog-r2b 🔥 + 🌀 feats */
+    perfects: resume && resume.perfects || 0, longPutt: resume && resume.longPutt || 0, pshots: resume && resume.pshots || 0, backG: resume && resume.backG || 0, pts: 0, way};   /* nog-r2b 🔥 + 🌀 feats */
   G.pts = G.card[0].s.reduce((a, n, i) => a + ENG.score(n, list[i].par, L.k), 0);
   BAR.score(G.pts); BAR.count('stroke', '🏌️', '0', 'Strokes'); standings();
   showScreen('play'); BAR.fit();
@@ -575,15 +580,15 @@ function startGame(lvl, resume){
 /* 🦝 nog-r5-l: Swipe raids + Swipe's hour on ⚡ Hard+ holes (never 🌟 Daily / 🎯 Range) · ?swipe=1 = on any level, ?swipe=force = a raid every hole (look test) */
 const SWQ = new URLSearchParams(location.search).get('swipe');
 function swipeOpt(L, h){ if(!window.NogSwipe || h.daily) return null; const on = !!NogSwipe.CH[L.k] || !!SWQ; if(!on) return null; G.swT = G.swT || {shoo: 0, grab: 0}; return {hour: true, force: SWQ === 'force', T: G.swT}; }
-function playHoleN(my){ if(!G || G.run !== my) return; const F = FIELD, L = G.L, h = G.list[G.i], hole = h.daily ? dailyHole(L) : ENG.makeHole(h.seed, L.k, h.par), multi = G.list.length > 1;
+function playHoleN(my){ if(!G || G.run !== my) return; const F = FIELD, L = G.L, h = G.list[G.i], hole = h.daily ? dailyHole(L) : G.way ? G.way.makeHole(ENG, h.seed, L.k, h.par) : ENG.makeHole(h.seed, L.k, h.par), multi = G.list.length > 1;
   G.hole = hole; G.over = false; G.between = false;
   BAR.level(L.emoji + ' ' + L.name + ' · ' + (multi ? '🚩 ' + (G.i + 1) + '/' + G.list.length + ' · ' : '') + '⛳ Par ' + hole.par, L.hardcore ? 'hc' : ''); BAR.count('stroke', '🏌️', '0', 'Strokes');
   UI.banner && UI.banner(h.daily ? '🌟 Today’s hole · ⛳ Par ' + hole.par + ' · ' + hole.len + ' m' + (today().board && today().board[S.player] ? ' · 🏋️ practice' : ' — your first try goes on the board!') : L.guided && G.i === 0 ? '👆 Tap to lock the target, then pull back to swing!' : (multi ? 'Hole ' + (G.i + 1) + ' · ' : '') + '⛳ Par ' + hole.par + ' · ' + hole.len + ' m — get it in the cup!', {icon: GAME_ICON});
-  F.hole({hole, players: G.players, level: L.k, holeNo: G.i + 1, swipe: swipeOpt(L, h), on: (type, d) => onField(type, d, my)}).then(ps => { if(!G || G.run !== my || !ps) return;
-    ps.forEach((p, k) => { if(G.card[k]){ G.card[k].s[G.i] = p.strokes; G.card[k].pk[G.i] = !!p.picked; } });
+  F.hole({hole, players: G.players, level: L.k, holeNo: G.i + 1, swipe: G.way && G.way.k !== 'disc' ? null : swipeOpt(L, h), way: G.way,   /* 🥏 nog-r6a ⭐ pick 6: Swipe can't resist a shiny resting pie tin (⚡ Hard+) */ on: (type, d) => onField(type, d, my)}).then(ps => { if(!G || G.run !== my || !ps) return;
+    ps.forEach((p, k) => { if(G.card[k]){ G.card[k].s[G.i] = p.strokes; G.card[k].pk[G.i] = !!p.picked; if(G.way){ (G.card[k].cu = G.card[k].cu || [])[G.i] = p.curl || 0; } } });
     const me = ps.find(p => !p.bot) || ps[0]; G.perfects += me.perfects || 0; G.pshots += me.pshots || 0; G.backG += me.backG || 0; G.longPutt = Math.max(G.longPutt, me.longPutt || 0); G.result = ps;
-    if(G.i + 1 < G.list.length){ G.i++; G.between = true; G.over = true; keepRound(true); setTimeout(() => showBetween(my), 300); }
-    else { G.over = true; dropRound(G.kind); setTimeout(() => finishGame(), 300); } });
+    if(G.i + 1 < G.list.length){ G.i++; G.between = true; G.over = true; if(!G.way) keepRound(true); setTimeout(() => showBetween(my), 300); }
+    else { G.over = true; if(!G.way) dropRound(G.kind); setTimeout(() => finishGame(), 300); } });
 }
 /* 🗺️ the round scorecard: Hole 1…n + TOT · Par row · a row per player (scorecard marks) · upto = holes played · now = the next hole column */
 function roundTable(list, card, players, upto, now){ const par = ENG.roundPar(list), mark = (n, p, pk) => '<span class="sc-n ' + (pk ? 'pk' : n === 1 || n <= p - 2 ? 'e' : n < p ? 'b' : n === p + 1 ? 'bo' : n > p + 1 ? 'db' : '') + '">' + n + '</span>';
@@ -593,15 +598,16 @@ function roundTable(list, card, players, upto, now){ const par = ENG.roundPar(li
     h += '<tr class="' + (p.bot ? 'bot' : 'me') + '"><th class="scw" title="' + UI.esc(p.name) + '">' + p.em + '</th>' + list.map((x, i) => { if(i < upto && c.s[i] != null){ n += c.s[i]; pp += x.par; return '<td>' + mark(c.s[i], x.par, c.pk && c.pk[i]) + '</td>'; }
       return '<td class="' + (i === now ? 'next now' : 'next') + '"></td>'; }).join('') + '<td class="tot"><b>' + n + '</b><small>' + (n - pp > 0 ? '+' + (n - pp) : n - pp < 0 ? '−' + (pp - n) : 'E') + '</small></td></tr>'; });
   return h + '</table>'; }
-const ROUND_NAME = k => k === '9' ? '🌳 MEADOW LOOP' : k === '3' ? '⚡ 3 HOLES' : '🌳 MEADOW';
+const ROUND_NAME = k => G && G.way && G.way.k === 'disc' ? (k === '9' ? '🥧 ORCHARD NINE' : '🥧 ' + k + ' ROWS') : k === '9' ? '🌳 MEADOW LOOP' : k === '3' ? '⚡ 3 HOLES' : '🌳 MEADOW';
 function showBetween(my){ if(!G || G.run !== my) return; const A = ART(), done = G.i, me = G.card[0], played = G.list.slice(0, done), n = me.s.slice(0, done).reduce((a, b) => a + b, 0), d = n - ENG.roundPar(played);
   const last = me.s[done - 1], lp = G.list[done - 1].par, nx = G.list[done], st = ENG.sticker(last, lp);
   const flags = '<div class="nb-flags" aria-label="flags back">' + G.list.map((x, i) => '<span class="' + (i < done ? 'on' : '') + '">' + A.FLAG1(i + 1) + '</span>').join('') + '</div>';
-  const say = (me.pk[done - 1] ? NOG_SAY.picked : (NOG_SAY[st.name] || NOG_SAY.more)) + ' ' + (d < 0 ? 'You are ' + (-d) + ' under par!' : d === 0 ? 'Level par so far!' : 'Next one is a fresh start!');
-  $('nb-card').innerHTML = '<div class="sc-wrap"><span class="sc-stick ng-word">' + st.em + ' ' + UI.esc(st.name.toUpperCase()) + '</span><div class="sc-head">' + A.FLAG1(done) + '<b>HOLE ' + done + ' DONE</b> · ' + ROUND_NAME(G.kind) + '<i>' + (d > 0 ? '+' + d : d < 0 ? '−' + (-d) : 'E') + ' · ' + n + ' strokes</i></div>' +
+  const dg = G.way && G.way.k === 'disc', noon = dg && G.list.length === 9 && done === 4, unit = dg ? ' throws' : ' strokes';   /* 🥏 nog-r6a: the noon pie break = halfway round Knot's Orchard Nine */
+  const say = noon ? NogDisc.noon(d) : (me.pk[done - 1] ? NOG_SAY.picked : (NOG_SAY[st.name] || NOG_SAY.more)) + ' ' + (d < 0 ? 'You are ' + (-d) + ' under par!' : d === 0 ? 'Level par so far!' : 'Next one is a fresh start!');
+  $('nb-card').innerHTML = '<div class="sc-wrap"><span class="sc-stick ng-word">' + st.em + ' ' + UI.esc(st.name.toUpperCase()) + '</span><div class="sc-head">' + A.FLAG1(done) + '<b>' + (dg ? 'ROW ' : 'HOLE ') + done + ' DONE</b> · ' + ROUND_NAME(G.kind) + '<i>' + (d > 0 ? '+' + d : d < 0 ? '−' + (-d) : 'E') + ' · ' + n + unit + '</i></div>' +
     roundTable(G.list, G.card, G.players, done, done) + '</div>' + flags +
-    '<div class="nb-say">' + A.NOGFACE + '<span><b>Noggy:</b> ' + UI.esc(say) + '</span></div>' +
-    '<button class="btn sp-btn sp-primary sp-nopuck ng-go" id="btn-nexthole" data-sound="pop"><b>NEXT HOLE ▶</b><small>Hole ' + (done + 1) + ' · par ' + nx.par + (G.kind === '9' ? ' · saved ✓' : '') + '</small></button>';
+    (noon ? NogDisc.noonArt() : '') + '<div class="nb-say">' + A.NOGFACE + '<span><b>' + (noon ? '🪵 Knot' : 'Noggy') + ':</b> ' + UI.esc(say) + '</span></div>' +
+    '<button class="btn sp-btn sp-primary sp-nopuck ng-go" id="btn-nexthole" data-sound="pop"><b>' + (dg ? 'NEXT ROW ▶' : 'NEXT HOLE ▶') + '</b><small>' + (dg ? 'Row ' : 'Hole ') + (done + 1) + ' · par ' + nx.par + (G.kind === '9' && !G.way ? ' · saved ✓' : '') + '</small></button>';
   $('ng-between').classList.remove('hidden'); try{ if(window.GF && GF.arrows) GF.arrows($('nb-card')); }catch(e){}
   const go = () => { if(!G || G.run !== my || !G.between) return; hideBetween(); playHoleN(my); };
   $('btn-nexthole').onclick = go; if((window.NOG_AUTO || G.players.every(p => p.bot)) && !window.NOG_STAY) setTimeout(go, 1500 / (window.NOG_FAST || 1)); }   /* tests: NOG_STAY keeps the card up */
@@ -656,6 +662,7 @@ function finishGame(){
   const meP = ps.find(p => !p.bot) || ps[0], secs = Math.max(1, Math.round((performance.now() - G.t0) / 1000));
   stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){}
   if(!meP){ backToMenu(); return; }
+  if(G.way) return finishWay(thisGame, meP, secs);   /* 🥏⚽ nog-r6-l */
   if(G.list && G.list.length > 1) return finishRound(thisGame, ps, meP, secs);
   if(G.kind === 'daily') return finishDaily(thisGame, meP, secs);
   if(G.kind === 'range') return finishRange(thisGame, meP, secs);
@@ -798,6 +805,20 @@ function finishSwipe(thisGame, meP, secs){ const ps = G.result || [], sp = ps.fi
     const rc = $('result-card'); if(rc && !rc.querySelector('.sw-res')){ const h = rc.querySelector('.gf-r-top') || rc.querySelector('h2,h3'); (h || rc.firstChild).insertAdjacentHTML('afterend', card); }
   }, 200);
 }
+/* 🥏⚽ nog-r6a: Knot's pie (disc) · the rosette board (soccer) → saveNogWay (own bests NogWays_<Name>, feats discAces) · stays out of golf Scores / levels (pitch ⭐ pick 5) */
+function finishWay(thisGame, meP, secs){ const W = G.way, me = meP.name, c = G.card[0] || {s: []}, rows = G.list.map((h, i) => ({s: c.s[i], par: h.par, ace: c.s[i] === 1, curl: (c.cu && c.cu[i]) || 0})).filter(q => q.s != null);
+  const tot = rows.reduce((a, q) => a + q.s, 0), par = rows.reduce((a, q) => a + q.par, 0), disc = W.k === 'disc', aces = rows.filter(q => q.ace).length, curls = rows.reduce((a, q) => a + (q.curl || 0), 0), n = rows.length;
+  const wk = disc ? 'disc' : 'kick', mine = (((S.ways || {})[me] || {})[wk] || {}), oldBest = (mine.best || {})[n] || 0, newBest = n === G.list.length && (!oldBest || tot < oldBest); thisGame.my = {n: tot, par};
+  if(n === G.list.length) saveWay(me, {way: wk, holes: n, strokes: tot, par, aces, curls});
+  setTimeout(() => { if(G !== thisGame) return;
+    GF.result({wrap: $('result'), card: $('result-card'), win: tot <= par, icon: disc ? '🥧' : '🎀', title: disc ? (tot <= par ? 'A prize pie!' : 'Pie’s out of the oven!') : (tot <= par ? 'Champion kicker!' : 'Sports Day done!'),
+      sub: tot + (disc ? ' throw' : ' kick') + (tot === 1 ? '' : 's') + ' · par ' + par + (newBest && oldBest ? ' · 🏅 new best!' : ''), stars: null, steps: GAME_STEPS, misses: 0, first: false, score: null,
+      stats: [[disc ? '🥏' : '⚽', tot + (disc ? ' throws' : ' kicks')], ['⛳', 'par ' + par], disc ? ['🍒', aces + ' ace' + (aces === 1 ? '' : 's')] : ['🌀', curls + ' curl' + (curls === 1 ? '' : 's')], ['🏅', 'best ' + (newBest ? tot : oldBest || tot)]], save: 'Saving…', buddy: {name: S.player, av: myAvatar()},
+      levels: () => backToMenu(), again: () => startGame(G.lvl), againText: disc ? '🥏 Throw again' : '⚽ Kick again'});
+    const rc = $('result-card'); if(rc && !rc.querySelector('.dg-card,.kg-card')){ const h = rc.querySelector('.gf-r-top') || rc.querySelector('h2,h3'); (h || rc.firstChild).insertAdjacentHTML('afterend', W.card({name: me, rows})); }
+  }, 200); }
+function saveWay(name, rec){ try{ google.script.run.withSuccessHandler(r => { if(r && r.rec){ S.ways = S.ways || {}; S.ways[name] = Object.assign({}, S.ways[name], {[r.way]: r.rec}); }
+    const n2 = $('save-note'); if(n2 && r) n2.innerHTML = (r.isBest ? '🏅 New best — Knot pins it on the barn door!' : '✅ Saved') + (r.feats ? '<br>' + saveText({feats: r.feats}) : ''); }).withFailureHandler(() => {}).saveNogWay(name, rec); }catch(e){} }   /* 🥏⚽ nog-r6a */
 function saveSwipe(name, rec){ try{ google.script.run.withSuccessHandler(r => { if(r && r.swipe){ S.swipe = S.swipe || {}; S.swipe[name] = r.swipe; }
     const n2 = $('save-note'); if(n2 && r) n2.innerHTML = r.first ? '🚩 Flag back! Swipe kept his word.' + (r.feats ? '<br>' + saveText({feats: r.feats}) : '') : '✅ Saved'; }).withFailureHandler(() => {}).saveNogSwipe(name, rec); }catch(e){} }
 
@@ -835,6 +856,7 @@ function boot(){
       S.players = d.players || []; S.progress = d.progress || {}; S.settings = d.settings || {}; S.avatars = d.avatars || {}; S.nog = d.nogClubs || {};   // 🗂️ nog-r3a
       S.daily = window.NOG_DAILY_DATA || d.nogDaily || null;   // 🌟 nog-r3d (NOG_DAILY_DATA = look-test hook)
       S.rangeBest = d.nogRange || {};
+      S.ways = d.nogWays || {};   // 🥏⚽ nog-r6a {Name: {disc: {best: {1,3,9}, under, plays, aces}, kick}}
       S.swipe = d.nogSwipe || {};   // 🦝 nog-r5b Swipe's challenge {Name: {beaten, best, wins}}   // 🎯 nog-r4a best per egg basket {Name: {10, 20, 30}}
       UISound.applySettings(S.settings);
       const lockOn = !(S.settings.ScreenTimeLockEnabled === 'FALSE' || S.settings.ScreenTimeLockEnabled === false);
