@@ -1241,6 +1241,7 @@ function getLevelGameData(gameId, player) {
   if (gameId === 'georead' || gameId === 'word-board' || gameId === 'eyes-brain' || gameId === 'imaword' || gameId === 'spellspin' || gameId === 'crackaword') out.letterSkins = letterSkinsOwned_(players);   // 🎨 extra letter looks each player may use (item line + Alphabet Road chapters)
   if (gameId === 'number-grid') { out.progressSpots = {}; players.forEach(p => { out.progressSpots[p.Name] = levelProgressFor_(p.Name, 'picnic-spots'); }); out.spots = spotsData_(players); }   // 🧺 dg-3c: the Picnic Spots board + 🌟 today's picnic
   if (gameId === 'dashboree') out.dashDaily = dashDaily_();   // 🌟 db-r1d2: Today's Party family board
+  if (gameId === 'gridrone') out.gdDaily = gridroneDaily_(players);   // 📡 gd-r4d: today's Daily signal + who found it + days in a row + stamp days
   if (gameId === 'closecret') out.cc = ccData_(players);   // 🌡️ cc-r5 🌟 Daily Secret day + family line + streaks · ⚡ best counts
   if (gameId === 'imaword' || gameId === 'paintpult') out.today = today_();   // 🌟 iw-r3: the Daily ImaWord day = the SERVER's day (one family board, whatever the device clock says)
   if (gameId === 'georead') { const st = out.settings; out.journey = {}; players.forEach(p => { try { out.journey[p.Name] = JSON.parse(st['GeoJourney_' + p.Name] || '{}') || {}; } catch (e) { out.journey[p.Name] = {}; } }); }   // 🗺️ Alphabet Road progress
@@ -3863,6 +3864,38 @@ function gridroneMail(name, foundId) {
     if (hit && (hit.to === name || (hit.to === '*' && hit.from !== name)) && !(hit.found || {})[name]) { hit.found = hit.found || {}; hit.found[name] = now; saveSetting('GridronePost', JSON.stringify(list)); } else hit = null;
   } finally { lock.releaseLock(); }
   return Object.assign(gridroneMail_(name, list), { marked: !!hit });
+}
+// 📡 gd-r4d Gridrone Daily signal: ONE signal a day for the whole family (the SERVER's day; the page's GridroneDaily.dailyClue(today) picks the sheet + spot + 📮 stamp).
+// The page saves a "📡 Daily signal <day> · <tier>" Scores row (cleared: false — never unlocks a level, never names the place) on its first find of the day.
+// gridroneDaily_(players) → {today, n, sheet, fam [{name, t 'HH:mm', tier}] (today, first find each), runs {name: days in a row ending today or yesterday}, days {name: [found days, newest 60]}}
+// gridroneDaily(name) = that + dash (the 🏠 Dashboard line for 🎴 Gameroom: Landing can also include('GridroneDaily') and GridroneDaily.mount(host, {day: today, me, fam, runs, days}) for the real telegram card).
+const GRIDRONE_DAILY_THEME_ = '📡 Daily signal';
+function gridroneDayNum_(day) { const m = String(day || '').match(/^(\d{4})-(\d\d)-(\d\d)/); return m ? Math.round((Date.UTC(+m[1], +m[2] - 1, +m[3]) - Date.UTC(2026, 0, 1)) / 864e5) : 0; }
+function gridroneDaily_(players) {
+  const day = today_(), n = gridroneDayNum_(day), out = { today: day, n: n, sheet: ['real', 'play', 'avateer'][((n % 3) + 3) % 3], fam: [], runs: {}, days: {} }, fam = {}, days = {};
+  try {
+    scoreRows_().forEach(r => {
+      if (r.game !== 'gridrone' || String(r.theme).indexOf(GRIDRONE_DAILY_THEME_) !== 0 || !(r.stars > 0)) return;
+      const m = String(r.theme).match(/(\d{4}-\d{2}-\d{2})(?:\s*·\s*(sq|xy|riddle))?/); if (!m) return;
+      (days[r.name] = days[r.name] || {})[m[1]] = 1;
+      if (m[1] === day && !fam[r.name]) fam[r.name] = { name: r.name, t: String(r.date).slice(11, 16), tier: m[2] || 'xy' };
+    });
+    out.fam = Object.keys(fam).map(k => fam[k]).sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : 0);
+    (players || []).forEach(p => {
+      const ds = days[p.Name] || {}; let d = ds[day] ? day : cwDayBefore_(day), run = 0;
+      while (ds[d] && run < 400) { run++; d = cwDayBefore_(d); }
+      if (run) out.runs[p.Name] = run;
+      const list = Object.keys(ds).sort().slice(-60); if (list.length) out.days[p.Name] = list;
+    });
+  } catch (e) { console.error('gridroneDaily_: ' + e.message); }
+  return out;
+}
+function gridroneDaily(name) {
+  name = String(name || '').slice(0, 40); const players = activePlayers_(listProfilesFull()), d = gridroneDaily_(players);
+  const map = { real: '🌍 Real World', play: '🎮 Playground', avateer: '🧳 Avateer World' }[d.sheet], me = d.fam.find(f => f.name === name);
+  const who = d.fam.map(f => '✅ ' + f.name + ' ' + f.t).concat(players.filter(p => !d.fam.some(f => f.name === p.Name)).map(p => '⏳ ' + p.Name)).slice(0, 6).join(' · ');
+  const dash = ['📡 Pip caught a signal on the ' + map + ' map — ' + (me ? 'you found it at ' + me.t + '!' : 'fly there before the others!'), who];
+  return Object.assign({ ok: true, dash: dash, mine: me || null, run: d.runs[name] || 0 }, d);
 }
 
 // 🌡️ cc-r5 Closecret 🌟 Daily Secret (+ ⚡ Fewest Guesses best): the page saves "🌟 Daily Secret · <words used | 🏳️>" Scores rows (theme), never the word.
@@ -8757,6 +8790,7 @@ return {"include": typeof include === 'function' ? include : undefined,
 "gridroneSaveHunt": typeof gridroneSaveHunt === 'function' ? gridroneSaveHunt : undefined,
 "gridronePost": typeof gridronePost === 'function' ? gridronePost : undefined,
 "gridroneMail": typeof gridroneMail === 'function' ? gridroneMail : undefined,
+"gridroneDaily": typeof gridroneDaily === 'function' ? gridroneDaily : undefined,
 "saveCrackaword": typeof saveCrackaword === 'function' ? saveCrackaword : undefined,
 "saveBestiary": typeof saveBestiary === 'function' ? saveBestiary : undefined,
 "getBestiary": typeof getBestiary === 'function' ? getBestiary : undefined,
