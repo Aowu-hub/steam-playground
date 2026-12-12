@@ -254,6 +254,7 @@
   .ebr-daily .eh{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap;} .ebr-daily .eh b{font-family:SPThai,var(--font-display,'Fredoka',sans-serif);font-size:0.95rem;}
   .ebr-daily .eh button{min-height:38px;padding:6px 14px;font-family:SPThai,var(--font-display,'Fredoka',sans-serif);font-weight:700;}   /* 🔘 24g-3: look = UiKit BUTTONS v2 (sp-go, its own pink → violet pair) */
   .ebr-daily .eb{display:flex;flex-wrap:wrap;gap:5px;} .ebr-daily .eb span{background:var(--card);color:var(--ink);border-radius:9px;padding:2px 8px;font-weight:800;font-size:0.76rem;}
+  .gd-daily{margin-top:10px;min-width:0;} .gd-daily.hidden{display:none;} .gd-post{display:flex;flex-direction:column;gap:4px;margin-top:6px;} .gd-post span{background:#FFF6E0;color:#4a3a26;border:2px dashed #c9a46a;border-radius:10px;padding:3px 10px;font-weight:800;font-size:0.78rem;}   /* 🎴 gr-30: Family Post lines = Mira's bottle notes (paper, not chips) */
   .ebr-daily .eb.brain span{background:#FFF1BF;color:#3A2500;}
   .tr-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
   .tr{background:var(--panel);border-radius:18px;padding:8px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;min-width:0;position:relative;}
@@ -477,6 +478,7 @@
 <script src="inc/IsoLook_jungle.js"></script>
 <script src="inc/IsoLook_lava.js"></script>
 <script src="inc/IsoLook_desert.js"></script>
+<script src="inc/GridroneDaily.js"></script>   <!-- 🎴 gr-30: 📡 Pip's telegram slip (Gridrone Daily signal) on the Dashboard -->
 </head>
 <!-- ontouchstart="" is a deliberate no-op: iOS only shows :active press
      effects when some ancestor has a touch listener. -->
@@ -547,6 +549,7 @@
       <div class="tr-list" id="tr-list"><div class="tr-hint"><div class="boxes"><span>🎁</span><span>🎁</span><span>🎁</span></div><b>👆 Pick a player above</b><span>to open today's 3 treasures and see the goal for each one</span></div></div>
       <div class="ebr-daily hidden" id="ebr-daily"></div>
       <div class="ebr-daily hidden" id="wd-daily"></div>
+      <div class="gd-daily hidden" id="gd-daily"></div>   <!-- 🎴 gr-30 -->
     </section>
 
     <section class="panel t-card top-panel">
@@ -902,6 +905,7 @@ function applyDashboard(d){
   welcomeStep('news');
   renderEyes(d.eyes);
   renderWisDaily(d.wisDaily);
+  GD_DAILY = d.gridDaily || null; renderGridDaily();   // 🎴 gr-30
   welcomeStep('looks');
 }
 // 👀🧠 Eyes Brain Riot: today's family number (same 8 digits for everyone, one try) + 🏅 brain level = longest number remembered
@@ -918,6 +922,22 @@ function renderWisDaily(w){
   const b = w.board || [];
   box.innerHTML = '<div class="eh"><b>🃏📅 Today\'s WisDeck daily deck</b><button class="sp-btn sp-go sp-sm" style="--game-a:#FF4F9A;--game-b:#7B4DFF" data-sound="pop" onclick="playWisDaily()">📅 Play</button></div>' +
     '<div class="eb">' + (b.length ? b.slice(0, 4).map((r, i) => '<span>' + (['🥇', '🥈', '🥉'][i] || '🎖️') + ' ' + UI.esc(r.name) + ' ' + Number(r.score).toLocaleString() + ' · ' + r.right + '/5</span>').join('') : '<span>Nobody yet today — 5 questions, be first!</span>') + '</div>';
+}
+// 🎴 gr-30 📡 Gridrone Daily signal: Pip's telegram slip (GridroneDaily.mount) for the picked player + 🍾 Family Post lines (gridroneMail(me).dash)
+let GD_DAILY = null, GD_POST = {};
+function renderGridDaily(){
+  const box = document.getElementById('gd-daily'), d = GD_DAILY; if(!box) return;
+  if(!d || !d.today || typeof GridroneDaily === 'undefined'){ box.classList.add('hidden'); return; } box.classList.remove('hidden');
+  const me = selectedPlayer || '', post = me && GD_POST[me];
+  box.innerHTML = '<div class="gd-slip"></div>' + (post && post.length ? '<div class="gd-post">' + post.slice(0, 3).map(l => '<span>' + UI.esc(l) + '</span>').join('') + '</div>' : '');
+  GridroneDaily.mount(box.firstChild, {day: d.today, me, fam: d.fam || [], runs: d.runs || {}, days: (d.days || {})[me] || [], players: allPlayers.map(p => p.Name), small: true, book: !!me, btn: me ? '' : '🛸 Pick a player, then fly', onFly: playGridDaily});
+  if(me && !(me in GD_POST) && typeof google !== 'undefined' && google.script){ GD_POST[me] = null;
+    google.script.run.withSuccessHandler(r => { GD_POST[me] = (r && r.ok && r.dash) || []; if(selectedPlayer === me && GD_POST[me].length) renderGridDaily(); }).withFailureHandler(() => { GD_POST[me] = []; }).gridroneMail(me); }
+}
+function playGridDaily(){
+  if(!selectedPlayer){ UISound.play('error'); UI.toast('👆 Pick a player first'); return; }
+  const p = allPlayers.find(x => x.Name === selectedPlayer);
+  UI.go(WEBAPP_URL + '?page=gridrone&mode=signal&player=' + encodeURIComponent(selectedPlayer) + '&sessionStart=' + Date.now() + '&durationMin=' + screenTimeMinutesForAge(p ? p.Age : ''), 'gridrone');
 }
 function playWisDaily(){
   if(!selectedPlayer){ UISound.play('error'); UI.toast('👆 Pick a player first'); return; }
@@ -996,7 +1016,7 @@ function renderPlayers(){
     tile.innerHTML = '<span class="check">✓</span><span class="pl-look" title="' + UI.esc(themeMeta(look).name) + '">' + themeMeta(look).icon + '</span>' + (MAIL[p.Name] ? '<span class="pl-mail" title="Gifts waiting in the mailbox">📬<b>' + MAIL[p.Name] + '</b></span>' : '') +
       '<div class="avatar"><canvas width="140" height="176" aria-hidden="true"></canvas></div>' +
       '<div class="pname">' + UI.esc(p.Name) + '</div>' + (titleOf(p.Name) ? '<div class="ptitle">' + titleOf(p.Name).icon + ' ' + UI.esc(titleOf(p.Name).name) + '</div>' : '<div class="page">' + UI.esc(p.Age ? p.Age + ' yrs' : '') + '</div>');
-    tile.onclick = () => { selectedPlayer = p.Name; try { localStorage.setItem('sp_seen:' + p.Name, String(Date.now())); } catch(e){} showLook(); showTitle(); renderPlayers(); updatePlayCta(); };
+    tile.onclick = () => { selectedPlayer = p.Name; try { localStorage.setItem('sp_seen:' + p.Name, String(Date.now())); } catch(e){} showLook(); showTitle(); renderPlayers(); updatePlayCta(); renderGridDaily(); };
     grid.appendChild(tile); paintBody(tile.querySelector('.avatar canvas'), p.Name);
   });
   startTileActs();   // as-2 🎭
@@ -1036,7 +1056,7 @@ function submitNewPlayer(btn){
   UI.call('createProfile', [name, selectedAge], {btn: btn, kind: 'add', text: 'Adding ' + name, quiet: true})
     .then(() => {
       allPlayers.push({Name: name, Age: selectedAge, Active: true});
-      hideAddForm(); selectedPlayer = name; showLook(); renderPlayers(); updatePlayCta();
+      hideAddForm(); selectedPlayer = name; showLook(); renderPlayers(); updatePlayCta(); renderGridDaily();
       UISound.play('success');
       UI.toast(name + ' joined the playground!');
       refreshDashboard();

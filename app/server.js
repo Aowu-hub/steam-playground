@@ -719,6 +719,7 @@ function getDashboardData() {
     news: safeNews_(activePlayers_(listProfilesFull())),
     seen: safeSeen_(activePlayers_(listProfilesFull())),
     eyes: safeEyes_(activePlayers_(listProfilesFull())),
+    gridDaily: safeGridDaily_(activePlayers_(listProfilesFull())),   // 🎴 gr-30: 📡 Gridrone Daily signal telegram card (family-wide; the card picks `me`)
     wisDaily: safeWisDaily_(),   // 🃏 Dashboard: 📅 today's WisDeck daily-deck family board   // 👀🧠 Dashboard: 🎯 today's family number board + 🏅 brain levels
     modes: modesData_(activePlayers_(listProfilesFull())),   // ✨ modes-2: 🎯 Try a mode cards (which modes each player has tried)
     settings: getSettings(),
@@ -2034,6 +2035,7 @@ function wisDaily_() {
   const d = jsonSetting_(getSettings(), 'WisDaily', {}) || {}, today = today_(), sc = d.date === today && d.scores ? d.scores : {};
   return { date: today, board: Object.keys(sc).map(k => ({ name: k, score: Number(sc[k].score) || 0, right: Number(sc[k].right) || 0 })).sort((a, b) => b.score - a.score || b.right - a.right) };
 }
+function safeGridDaily_(players) { try { return gridroneDaily_(players); } catch (e) { return null; } }   // 🎴 gr-30
 function safeWisDaily_() { try { return wisDaily_(); } catch (e) { return null; } }
 // 📖 WisStock on the Collection page: the card files are sent only when someone opens it (keeps Collection fast)
 function getWisCardsData() {   // 📦 size-1: each part = its code (offline app) or {src, alt} (online) — the page runs both with UI.loadData
