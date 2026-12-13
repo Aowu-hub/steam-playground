@@ -163,6 +163,7 @@
   .result-card{margin:auto;width:min(460px,100%);background:var(--card);border-radius:22px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.3);}
   .empty{padding:24px;text-align:center;font-weight:700;color:var(--ink-soft);}
 
+/* 🃏 iw-r17: Word Book stickers */ .wpd-chip img.iw-chip-stk{width:34px;height:34px;object-fit:contain;margin:-4px 0 -4px -6px;flex:none;} .wpd-pic img.iw-card-stk{display:block;width:min(150px,36vw);height:min(150px,36vw);object-fit:contain;margin:0 auto;} @media (max-height:420px){ .wpd-pic img.iw-card-stk{width:84px;height:84px;} }
 /* 🎨 iw-st1 START — story skin (Story UI rule, Aowu 2026-12-11 23:16) · story skin wins over the player's look here
    📖 Story: ImaWord's sticker book — in Mixo's inventor lab every word you make is a new sticker; two picture stickers CLAP together into one word sticker and you stick it in your book (📖 My words). 🦝 Jumbles tries to mix the letters up.
    🌱 Origin: a kid's sticker album on the lab table — cream dotted pages, a spiral binding, washi-tape labels, die-cut stickers with a white edge and a peeling corner, photo corners holding each page · ⏳ the moment a new sticker gets stuck in
@@ -546,7 +547,7 @@ var IwLogo = (function(){
 const GAME_ID = 'imaword';
 const GAME_NAME = 'ImaWord';
 const GAME_ICON = '🖼️';
-const GAME_VERSION = '0.4.4';           // iw-r3 — 🗂️ 6 ways to play (4 Pics · Sound Alike · Word Chain · Inventor Lab · Daily)
+const GAME_VERSION = '0.4.5';           // iw-r3 — 🗂️ 6 ways to play (4 Pics · Sound Alike · Word Chain · Inventor Lab · Daily)
 const GAME_GOAL = 'Clap 2 pictures into 1 word!';
 const GAME_STEPS = ['learn', 'understand', 'create', 'improvise'];   // 🌟 the 11 Steps of Creation this game trains (Motto.STEPS keys)
 const MOOD_FAMILY = 'think';          // 🎵 a bright bubbling lab until the 🎵 lane gives ImaWord its own recipe
@@ -686,7 +687,14 @@ function meaningOf(p, set){
 }
 function dictOpts(from){ return {game: GAME_ID, from, pic: w => { const p = puzzleOf(w); return p ? ENG.picOf(p) : ''; }, speak: t => speak(t),
   onOpen: () => { if(G) setPaused(true, 'dict'); }, onClose: () => { if(G) setPaused(false, 'dict'); }}; }
-function openWordCard(words, at, from){ if(!window.WordPool){ speak(words[at || 0]); return; } WordPool.card(words, at || 0, dictOpts(from)); }
+// 🃏 iw-r17 (Aowu 2026-12-13 11:53 "still so many words like POTHOLE, EARDRUM" in the 📖 Word Book): the book's chips + the word card show the word's Gemini sticker (Ta-da one, else a clue one) instead of the emoji pair — ImaWord-side only, WordPool untouched
+const stickerURL = w => { w = String(w || '').toUpperCase(); const M = window.IwMash; return M ? (M.STK && M.STK[w]) || (M.CLU && M.CLU[w]) || '' : ''; };
+function bookStickers(){ const card = document.getElementById('wpd-card'); if(!card) return;
+  card.querySelectorAll('.wpd-chip[data-w]:not([data-iw])').forEach(b => { b.dataset.iw = '1'; const u = stickerURL(b.dataset.w); if(!u) return;
+    const t = b.firstChild; if(t && t.nodeType === 3) t.textContent = b.dataset.w; const im = new Image(); im.src = u; im.alt = ''; im.className = 'iw-chip-stk'; b.insertBefore(im, b.firstChild); });
+  const pic = card.querySelector('.wpd-pic:not([data-iw])'), wd = card.querySelector('.wpd-word'); if(pic && wd){ pic.dataset.iw = '1'; const u = stickerURL(wd.getAttribute('aria-label')); if(u){ pic.textContent = ''; const im = new Image(); im.src = u; im.alt = ''; im.className = 'iw-card-stk'; pic.appendChild(im); } } }
+let BOOK_MO = null; function watchBook(){ bookStickers(); const card = document.getElementById('wpd-card'); if(!card || BOOK_MO || !window.MutationObserver) return; BOOK_MO = new MutationObserver(bookStickers); BOOK_MO.observe(card, {childList: true, subtree: true}); }
+function openWordCard(words, at, from){ if(!window.WordPool){ speak(words[at || 0]); return; } WordPool.card(words, at || 0, dictOpts(from)); watchBook(); }
 function closeBook(){ try{ if(window.WordPool && WordPool.isOpen()) WordPool.close(); }catch(e){} }
 // 📖 My words = the shared word book: 🆕 this round's words first, then every ImaWord word this player made (newest first); a chip = its card
 function openBook(){
@@ -696,6 +704,7 @@ function openBook(){
   if(!window.WordPool) return; UISound.play('pop');
   WordPool.book([{title: '🆕 THIS ROUND', words: fresh, bonus: true}, {title: 'ALL MY WORDS · ' + all.length + ' OF ' + total, words: all.filter(w => !fresh.includes(w))}],
     Object.assign(dictOpts('book'), {title: S.player + '\'s words — also in your Collection', empty: 'No words yet — make your first word! 🖼️ + 🖼️ = 📖', onOpen: null, onClose: null}));
+  watchBook();
 }
 function bookCount(){ const b = $('btn-book'); if(b) b.textContent = '📖 My words · ' + new Set(doneIds(S.player).map(id => (PUZZLES.find(p => p.id === id) || {}).word).filter(Boolean)).size; }
 function renderPlayers(){
@@ -1100,7 +1109,7 @@ function nextPuzzle(delay){
   if(G && G.duel && window.IwDuel) return IwDuel.next(delay);   // 👥 iw-r12: whose turn · the turn card · ⚡ both rounds
   const go = () => { if(!G) return;
     if(G.run.over){ G.busy = 'cheer'; G.r.state = G.r.state === 'play' ? 'done' : G.r.state; scStart(G.me, 'cheer', G.t + 0.2); return; }
-    const prev = G.r && G.r.p; G.meanTxt = ''; G.r = ENG.runRound(G.run); G.tp = G.t; G.busy = null; G.hold = null; G.first = false; G.merged = false; G.merge = null; G.half = null; G.left = G.L.timer || 0; G.born = G.t;
+    const prev = G.r && G.r.p; G.meanTxt = ''; G.r = ENG.runRound(G.run); try{ if(window.IwMash && IwMash.need && G.r && G.r.p) IwMash.need([G.r.p.word].concat((G.r.p.parts || []).map(q => q.w))); }catch(e){}   /* ⚡ iw-r17: this round's stickers first */ G.tp = G.t; G.busy = null; G.hold = null; G.first = false; G.merged = false; G.merge = null; G.half = null; G.left = G.L.timer || 0; G.born = G.t;
     // 🔗 chain: the last word's 2nd picture SLIDES over to start this one · a strand that ended → "New chain!"
     G.carry = G.run.mode === 'chain' && G.r.p.link && prev ? {t: G.t} : null; if(G.run.mode === 'chain' && !G.r.p.link && G.run.i > 0){ say('🔗 New chain!', 'small'); BAR.count('chain', '🔗', 0, 'Chain'); }
     jbStart(); hud(); layout(); };
@@ -1153,12 +1162,15 @@ function bgCanvas(){
 const picAt = (c, ch, x, y, size, w) => { if(window.IwArt) (IwArt.part ? IwArt.part(c, ch, w, x, y, size) : IwArt.pic(c, ch, x, y, size)); else if(typeof emo === 'function') emo(c, ch, x, y, size); };
 function picPaint(ch, w){ return (c, r) => picAt(c, ch, 0, r * 0.06, r * 2.25, w); }
 // 🧩 iw-r10: the half-way card = its own picture (🤠) or the 2 pictures squeezed · the answer card without its own picture = half-way + the part left
-function halfPaint(hf){ return (c, r) => { if(hf.pic){ picAt(c, hf.pic, 0, r * 0.06, r * 2.25); return; }
+// ✨ iw-r17 (Aowu 12:03 "keep the game's images consistent"): a Gemini sticker of the WHOLE word wins on every answer card (Ta-da sticker, else the word's clue sticker), any mode
+const wordSticker = w => { const M = window.IwMash; return w && M ? (M.stickerOf && M.stickerOf(w)) || (M.clueOf && M.clueOf(w)) || null : null; };
+const drawSticker = (c, im, r, k) => { const d = r * (k || 2.7); c.drawImage(im, -d / 2, r * 0.06 - d / 2, d, d); };
+function halfPaint(hf){ return (c, r) => { const st = wordSticker(hf.w); if(st){ drawSticker(c, st, r); return; } if(hf.pic){ picAt(c, hf.pic, 0, r * 0.06, r * 2.25); return; }
   picAt(c, hf.pics[0], -r * 0.5, -r * 0.28, r * 1.5, hf.words[0]); picAt(c, hf.pics[1], r * 0.5, r * 0.32, r * 1.5, hf.words[1]); }; }
-function mergePaint(p){ return (c, r) => { if(p.merge){ picAt(c, p.merge, 0, r * 0.06, r * 2.35); return; }
+function mergePaint(p){ return (c, r) => { const st = wordSticker(p.word); if(st){ drawSticker(c, st, r); if(window.IwLogo && IwLogo.art.sparkle) IwLogo.art.sparkle(c, r * 0.85, -r * 0.85, r * 0.3); return; } if(p.merge){ picAt(c, p.merge, 0, r * 0.06, r * 2.35); return; }
   if(p.mode === 'plus' && window.IwMash && IwMash.paint(c, p, r, picAt)) return;   // 🧩 iw-r14b Sticker-mash: ONE picture for a word with no merge emoji (ImaWordMash)
   if(p.mode === 'tri'){ const hf = ENG.halfOf(p), lp = p.parts[hf.left], sL = hf.left ? 1 : -1;   // the part left sits on its own side
-    if(hf.pic) picAt(c, hf.pic, -sL * r * 0.42, -sL * r * 0.22, r * 1.5); else { picAt(c, hf.pics[0], -sL * r * 0.62 - r * 0.2, -r * 0.42, r * 1.05, hf.words[0]); picAt(c, hf.pics[1], -sL * r * 0.62 + r * 0.22, -r * 0.02 + 0.02, r * 1.05, hf.words[1]); }
+    const hst = wordSticker(hf.w); if(hst){ c.save(); c.translate(-sL * r * 0.42, -sL * r * 0.22 - r * 0.06); drawSticker(c, hst, r, 1.65); c.restore(); } else if(hf.pic) picAt(c, hf.pic, -sL * r * 0.42, -sL * r * 0.22, r * 1.5); else { picAt(c, hf.pics[0], -sL * r * 0.62 - r * 0.2, -r * 0.42, r * 1.05, hf.words[0]); picAt(c, hf.pics[1], -sL * r * 0.62 + r * 0.22, -r * 0.02 + 0.02, r * 1.05, hf.words[1]); }
     picAt(c, lp.pic, sL * r * 0.5, sL * r * 0.3 + r * 0.1, r * 1.4, lp.w); if(window.IwLogo) IwLogo.art.sparkle(c, r * 0.85, -r * 0.85, r * 0.3); return; }
   if(p.mode === 'four'){ p.pics.forEach((e, i) => picAt(c, e, (i % 2 ? 0.5 : -0.5) * r, (i > 1 ? 0.5 : -0.42) * r, r * 1.05)); return; }   // 🖼️ the 4 pictures in one card
   if(p.mode === 'six'){ p.pics.forEach((e, i) => picAt(c, e, (i % 3 - 1) * r * 0.66, (i > 2 ? 0.4 : -0.34) * r, r * 0.62)); return; }   // 🎞️ the 6 pictures in one card, 3 × 2
@@ -1461,4 +1473,4 @@ boot();
 <script src="inc/ImaWordDuel.js"></script>   <!-- 👥 iw-r12: 1 v 1 on one device — 🔄 take turns · ⚡ split race (📏 born split, a plain include) -->
 </body>
 </html>
-<!-- (iw-r0+iw-r1+iw-r2+iw-r3+iw-r3b+iw-r4b+iw-r6b+iw-r9+iw-r9b+iw-r10+iw-r11b+iw-r12+iw-r13+iw-r14b+iw-st1+iw-fit1+iw-r16) END OF ImaWord.html -->
+<!-- (iw-r0+iw-r1+iw-r2+iw-r3+iw-r3b+iw-r4b+iw-r6b+iw-r9+iw-r9b+iw-r10+iw-r11b+iw-r12+iw-r13+iw-r14b+iw-st1+iw-fit1+iw-r16+iw-r17) END OF ImaWord.html -->
