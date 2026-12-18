@@ -8,6 +8,7 @@
 'use strict';
 importScripts('version.js');
 self.STEAM_GS = { ver: self.STEAM_VER, make: function (SpreadsheetApp, HtmlService, ContentService, ScriptApp, CacheService, LockService, PropertiesService, UrlFetchApp, DriveApp, MimeType, Logger, Session, Utilities, console, Date, __hex) {
+var DEPLOY_REV_ = self.STEAM_REV || undefined;   /* 🎈 gr-32: the Island Post (rev + news) rides in version.js, set by publish-site via SP_REV_JSON */
 /* ===== Code.gs ===== */
 // Code.gs
 /**

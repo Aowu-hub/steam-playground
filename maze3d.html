@@ -147,6 +147,7 @@
 <script src="inc/Maze3DEngine.js"></script>   <!-- 🧭 c3-mz1: maze + towers + stars + score (tests/maze3d.test.mjs) -->
 <script src="inc/Maze3DView.js"></script>   <!-- 🌿 c3-mz1: hedges · towers · low free camera · lookout · ⌚ watch · map corner -->
 <script src="inc/Maze3DWaves.js"></script>   <!-- 🌊 c3-mz3: Keeper Tam's Weather Wheel · 12 waves · 💡 Why cards · 📚 Disasters I survived -->
+<script src="inc/Maze3DBoxes.js"></script>   <!-- 🧩 c3-mz3b: Toymaker Tock's lesson boxes · 🪵 brook shortcuts -->
 </head>
 <body ontouchstart="">
 <button class="top-btn" id="back-btn" data-sound="none" onclick="goBack()">◀ Maze</button>
@@ -180,12 +181,13 @@
 <div class="stamp-wrap hidden" id="book" onclick="if(event.target===this)closeBook()"><div class="stamp-card book-card" id="book-card"></div></div>
 
 <script>
-const GAME_ID = 'maze3d', GAME_NAME = 'Maze 3D', GAME_ICON = '🧭', GAME_VERSION = '0.3';
+const GAME_ID = 'maze3d', GAME_NAME = 'Maze 3D', GAME_ICON = '🧭', GAME_VERSION = '0.4';
 if(window.UI && UI.KINDS && !UI.KINDS[GAME_ID]) UI.KINDS[GAME_ID] = [GAME_ICON, 'Keeper Tam is opening the maze', 'a-bounce'];
 if(window.UI && UI.GAME_HELP && !UI.GAME_HELP[GAME_ID]) UI.GAME_HELP[GAME_ID] = ['Walk Keeper Tam’s maze from the inside: find the 🚩 flag gate, grab the ⭐ stars on the way.',
   'Push the stick (or WASD) to walk, push it all the way to run. Drag the right side to look around.', 'Lost? Walk under a 🗼 survey tower and tap Climb — from the top you see the whole maze and your path.',
   'A 🚪 door opens with the 🔑 key of its colour. ⛳ Touch a flag: spikes ⚔️ and traps send you back to it. 🚧 Gates drop when their lamp blinks amber — wait for green!',
-  '🌊 From 🔦 Intermediate, Keeper Tam’s Weather Wheel sends science waves. When the siren sounds, run to a 🗼 tower (follow the light beams). Read her 💡 Why? card, and collect every wave in 📚 Disasters I survived.'];
+  '🌊 From 🔦 Intermediate, Keeper Tam’s Weather Wheel sends science waves. When the siren sounds, run to a 🗼 tower (follow the light beams). Read her 💡 Why? card, and collect every wave in 📚 Disasters I survived.',
+  '🔔 Hear a little bell? Toymaker Tock hid a 🧩 lesson box at a dead end: open its lock for ⭐ +150 (+50 with no hint). Some hold a 🪵 plank: lay it across a 🌊 brook to build your own shortcut (+100)!'];
 const WEBAPP_URL = ''+__SP("webAppUrl")+'';
 const CURRENT_PLAYER = ''+__SP("player")+''; window.SP_PAGE = 'maze3d';
 UI.applyTheme(UI.cachedTheme(CURRENT_PLAYER), {kitOnly: true});
@@ -285,13 +287,14 @@ function backToDesk(){ if(VIEW) VIEW.stop(); G = null; hideStamp(); renderDesk()
 
 /* ================= 🏁 Keeper Tam stamps your map ================= */
 function stamp(){
-  const lv = G.lv, s = G.sum, L = lv.L, lost = !!s.lost, r = lost ? 0 : ME.rating(lv, s.secs), score = lost ? 0 : ME.score(lv, {secs: s.secs, stars: s.stars, waves: s.waves}), mm = Math.floor(s.secs / 60) + ':' + String(s.secs % 60).padStart(2, '0');
+  const lv = G.lv, s = G.sum, L = lv.L, lost = !!s.lost, r = lost ? 0 : ME.rating(lv, s.secs), score = lost ? 0 : ME.score(lv, {secs: s.secs, stars: s.stars, waves: s.waves, boxes: (s.puzzles || {}).boxes, clever: (s.puzzles || {}).clever, shortcuts: (s.puzzles || {}).shortcuts}), mm = Math.floor(s.secs / 60) + ':' + String(s.secs % 60).padStart(2, '0');
   BAR.score(score); const next = !lost && PICK.lvl < 5;
   $('stamp-card').innerHTML = (lost ? '<h2>💀 ' + UI.esc(s.lost) + ' The walk is over</h2><div class="sub">Hardcore: one trap ends it. Keeper Tam marked where you fell.</div>'
       : '<h2>🚩 You walked it!</h2><div class="sub">Keeper Tam drew your path onto her map</div>')
     + '<div class="stamp-map"><canvas width="600" height="600" id="stamp-cv"></canvas><div class="stamp"><small>KEEPER TAM</small><b>' + (lost ? 'TRY AGAIN' : 'EXPLORER') + '</b><i>' + (lost ? '💀' : '⭐'.repeat(r)) + '</i></div></div>'
     + '<div class="stats"><span>' + L.emoji + ' ' + L.name + '</span><span>🗺️ ' + L.size + '×' + L.size + '</span><span>⏱ ' + mm + '</span>' + (s.of ? '<span>⭐ ' + s.stars + '/' + s.of + '</span>' : '')
     + (lv.doors.length ? '<span>🚪 ' + s.keys + '/' + lv.doors.length + '</span>' : '') + (s.hits ? '<span>😵 ' + s.hits + '</span>' : '') + (ME.wavesOn(lv) ? '<span>🌊 ' + (s.waves | 0) + ' survived' + (s.caught ? ' · ' + s.caught + ' caught' : '') + '</span>' : '') + '<span>🗼 ' + s.lookouts + '</span>'
+    + ((s.puzzles || {}).of ? '<span>🧩 ' + s.puzzles.boxes + '/' + s.puzzles.of + (s.puzzles.clever ? ' · 💡' + s.puzzles.clever : '') + '</span>' : '') + ((s.puzzles || {}).shortcuts ? '<span>🪵 shortcut saved ' + s.puzzles.saved + ' s</span>' : '')
     + (lost ? '' : '<span>🏆 ' + score.toLocaleString() + (L.mult > 1 ? ' (×' + L.mult + ')' : '') + '</span>') + '</div>'
     + ((s.waveIds || []).length ? '<div class="note">📚 In your book: ' + s.waveIds.map(id => ME.WAVE_BY[id].icon + ' ' + ME.WAVE_BY[id].name).join(' · ') + '</div>' : '')
     + '<div class="note" id="save-note">' + (lost ? '📒 No score this time — walk it again!' : '📒 Saving to your score book…') + '</div>'
@@ -341,4 +344,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (c3-mz1+c3-mz2+c3-mz3) END OF Maze3D.html -->
+<!-- (c3-mz1+c3-mz2+c3-mz3+c3-mz3b) END OF Maze3D.html -->
