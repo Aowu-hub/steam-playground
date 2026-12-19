@@ -124,9 +124,13 @@
 <script src="inc/ThreeKit.js"></script>   <!-- 🧊 the shared 3D kit (three.js from jsDelivr) · 🧸 Toy look -->
 <script src="inc/ThreeChibi.js"></script>
 <script src="inc/ThreeChibiHair.js"></script>
-<script src="inc/ThreeChibiIdle.js"></script>   <!-- 🧑 your 3D Avatar -->
+<script src="inc/ThreeChibiIdle.js"></script>
+<script src="inc/ThreeChibiCloth.js"></script>   <!-- 🧑 your 3D Avatar -->
+<script src="inc/ThreeChibiBodies.js"></script>   <!-- 🧍 3d-base1: the family Tripo body (c3-st3) -->
 <script src="inc/StackIt3DEngine.js"></script>   <!-- 📦 rules: levels, blocks, messy room, tops + route (tests/stackit3d.test.mjs) -->
 <script src="inc/StackIt3DBlocks.js"></script>   <!-- 🧱 what each block looks like + its physics shape -->
+<script src="inc/StackIt3DRooms.js"></script>   <!-- 🛁🌋🏜️ the three rooms + their dangers (c3-st3) -->
+<script src="inc/StackIt3DQuests.js"></script>   <!-- 🩹 side jobs that pause the danger (c3-st3) -->
 <script src="inc/StackIt3DView.js"></script>   <!-- 🛁 room · cannon-es physics · pick / place · ✨ route · the climb -->
 </head>
 <body ontouchstart="">
@@ -186,14 +190,15 @@ function renderPlayers(){ const box = $('player-list'); box.innerHTML = '';
 function choosePlayer(name){ UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true})); S.player = name; const p = S.players.find(x => x.Name === name); S.age = p ? p.Age : '';
   if(!canPlay(PICK.lvl)) PICK.lvl = [5, 4, 3, 2, 1, 0].find(canPlay) || 0; $('who-name').textContent = name; renderBook(); showScreen('book'); }
 function changePlayer(){ renderPlayers(); showScreen('player'); }
-/* ✏️ pencil sketches of the three rooms (the 🛁 workshop is open; the 🌋 cave + 🏜️ pyramid are Grandpa Bo's tales, coming next) */
+/* ✏️ pencil sketches of the three rooms (🛁 the workshop = now, "start here" · 🌋 cave + 🏜️ pyramid = Grandpa Bo's tales from long ago, c3-st3: all three open) */
 const SKETCH = {
   workshop: '<svg viewBox="0 0 120 50"><g fill="none" stroke="#5A5A66" stroke-width="1.6" stroke-linecap="round"><path d="M10 46 L10 8 L110 8"/><rect x="74" y="12" width="20" height="13"/><path d="M84 12v13M74 18h20"/><path d="M16 46v-12h30v12M18 34v-4h26"/><rect x="92" y="28" width="14" height="18"/><path d="M60 46h8v-8h8v-8"/></g><path d="M10 40 Q60 36 110 40 L110 46 L10 46Z" fill="#7FC4E0" opacity=".6"/></svg>',
   cave: '<svg viewBox="0 0 120 50"><g fill="none" stroke="#5A5A66" stroke-width="1.6" stroke-linecap="round"><path d="M8 46 Q14 8 60 6 Q106 8 112 46"/><path d="M40 16 l4 10 4-10M70 14 l3 8 3-8"/></g><path d="M8 42 Q60 36 112 42 L112 46 L8 46Z" fill="#F0A64E" opacity=".7"/></svg>',
   pyramid: '<svg viewBox="0 0 120 50"><g fill="none" stroke="#5A5A66" stroke-width="1.6" stroke-linecap="round"><path d="M10 46 L60 6 L110 46"/><path d="M48 46v-10h24v10"/><path d="M58 10l4 0"/></g><path d="M22 46 Q60 30 98 46Z" fill="#E8C27A" opacity=".75"/></svg>'};
 function renderBook(){ const rb = $('rooms'); rb.innerHTML = '';
   Object.keys(SE.ROOMS).forEach(id => { const r = SE.ROOMS[id], b = document.createElement('button'); b.className = 'room' + (r.ready ? '' : ' lock') + (PICK.room === id ? ' on' : ''); b.setAttribute('data-sound', r.ready ? 'pop' : 'none');
-    b.innerHTML = SKETCH[id] + '<div class="nm">' + r.icon + ' ' + UI.esc(r.name.replace('The ', '')) + '</div><div class="sb">' + (r.ready ? (r.danger === 'water' ? '💧 rising water' : '') : 'Grandpa’s tale, soon') + '</div>';
+    const SUB = {water: '💧 rising water · start here', lava: '🔥 creeping lava · a tale', sand: '⏳ pouring sand · a tale'};
+    b.innerHTML = SKETCH[id] + '<div class="nm">' + r.icon + ' ' + UI.esc(r.name.replace('The ', '')) + '</div><div class="sb">' + (r.ready ? SUB[r.danger] || '' : 'Grandpa’s tale, soon') + '</div>';
     b.onclick = () => { if(!r.ready){ UI.toast(r.icon + ' Grandpa Bo will tell this one soon!'); return; } PICK.room = id; renderBook(); }; rb.appendChild(b); });
   const pins = $('pins'); pins.innerHTML = '';
   SE.LEVELS.forEach((L, i) => { const open = canPlay(i), done = progressOf(S.player).unlocked > i, b = document.createElement('button'); b.className = 'pin' + (i === PICK.lvl ? ' on' : '') + (open ? '' : ' lock'); b.setAttribute('data-sound', open ? 'pop' : 'none');
@@ -205,11 +210,13 @@ function viewReady(go){ if(VIEW) return go(VIEW);
 function goDown(seed){ if(!canPlay(PICK.lvl)){ UI.toast('Pick a level that is open 🔓', 'err'); return; } hideStamp(); flushPending(); const plan = SE.plan(PICK.lvl, {seed: seed || ((Date.now() >>> 0) ^ 0x57ac), room: PICK.room}); G = {plan, over: false}; const g0 = G;
   showScreen('play');
   viewReady(V => { if(G !== g0) return; window.ST_VIEW = V;
-    V.play({plan, avatar: myAvatar(), lang: 'en', on: {win: sum => { if(G === g0){ G.over = true; stamp(true, sum); } }, fail: sum => { if(G === g0){ G.over = true; stamp(false, sum); } }}}); }); }
+    V.play({plan, avatar: myAvatar(), player: S.player, lang: 'en', on: {win: sum => { if(G === g0){ G.over = true; stamp(true, sum); } }, fail: sum => { if(G === g0){ G.over = true; stamp(false, sum); } }}}); }); }
 function stamp(won, sum){ const L = G.plan.L, c = $('stamp-card');
-  c.innerHTML = won ? '<h2>📒 Out of the workshop!</h2><div class="sub">Grandpa Bo stamps his Escape Book</div><div class="seal"><big>' + '⭐'.repeat(sum.stars) + '</big>ESCAPED<br>' + L.emoji + ' ' + L.name + '</div>'
-      + '<div class="rows"><div>⏱ ' + Math.floor(sum.secs / 60) + ':' + String(sum.secs % 60).padStart(2, '0') + '</div><div>🧱 ' + sum.used + ' moved</div><div>💧 ' + sum.water + ' m</div><div>🏅 ' + sum.score + '</div></div>'
-      : '<h2>🪢 Grandpa Bo’s rope!</h2><div class="sub">The water got too high. He pulled you up. Try a new way!</div><div class="rows"><div>⏱ ' + sum.secs + ' s</div><div>🧱 ' + sum.used + ' moved</div></div>';
+  const OUT = {workshop: 'Out of the workshop!', cave: 'Out of the Lava Cave!', pyramid: 'Out of the Sand Pyramid!'}[G.plan.roomId] || 'Out!', D = G.plan.D;
+  c.innerHTML = won ? '<h2>📒 ' + OUT + '</h2><div class="sub">Grandpa Bo stamps his Escape Book</div><div class="seal"><big>' + '⭐'.repeat(sum.stars) + '</big>ESCAPED<br>' + L.emoji + ' ' + L.name + '</div>'
+      + '<div class="rows"><div>⏱ ' + Math.floor(sum.secs / 60) + ':' + String(sum.secs % 60).padStart(2, '0') + '</div><div>🧱 ' + sum.used + ' moved</div><div>' + D.icon + ' ' + sum.water + ' m</div><div>🏅 ' + sum.score + '</div></div>'
+      : sum.hardcore ? '<h2>💀 One try!</h2><div class="sub">' + (sum.why === 'fell' ? 'A block fell. Hardcore ends on the first mistake.' : 'The ' + D.word[0] + ' got you. Hardcore has no rope.') + '</div>'
+      : '<h2>🪢 Grandpa Bo’s rope!</h2><div class="sub">The ' + D.word[0] + ' got too high. He pulled you up. Try a new way!</div><div class="rows"><div>⏱ ' + sum.secs + ' s</div><div>🧱 ' + sum.used + ' moved</div></div>';
   const next = won && PICK.lvl < 5;   /* saveEscape opens the next page right away (the server merges later) */
   c.innerHTML += '<div class="save-note" id="save-note">' + (won ? '📒 Stamping your book…' : '') + '</div><div class="btn-row">' + (next ? '<button class="ok" data-sound="pop" onclick="nextLevel()">Next level ▶</button>' : '')
     + '<button class="' + (next ? '' : 'ok') + '" data-sound="pop" onclick="goDown()">' + (won ? '🔁 New room' : '🔁 Try again') + '</button><button data-sound="pop" onclick="backToBook()">📒 The book</button></div>';
@@ -251,4 +258,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (c3-st1+c3-st2) END OF StackIt3D.html -->
+<!-- (c3-st1+c3-st2+c3-st3) END OF StackIt3D.html -->
