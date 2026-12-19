@@ -2,7 +2,7 @@
    • a small status chip: 📴 Playing from this iPad · 🔄 Syncing N results… · ⚠️ N results waiting to sync · 🧪 Guest copy · 🆕 Update ready ⟳
      (hidden while a game is being played; shown on top of the 🚀 Welcome Show)
    • 🔑 family key card (grown-up, once per device) · 📲 install guide (Dashboard, until the app is on the home screen)
-   • 🆕 "New update ready! ⟳" card on the Dashboard / Gameroom / Archive / Collection — never in a game, never reloads by itself
+   • 🆕 "New update ready! ⟳" card on the Dashboard / Gameroom / Archive / Collection — never in a game; 🔁 sw-3: switches itself on after 5 s ("Not now" stops it)
    • ⚙️ grown-up pages (Setup) = online app only → a friendly card */
 (function () {
   'use strict';
@@ -232,14 +232,29 @@
   var SW = navigator.serviceWorker, upd = null;
   function swAsk(msg) { return new Promise(function (ok) { if (!SW || !SW.controller) return ok(null); var id = Math.random().toString(36).slice(2); msg.id = id; var f = function (e) { if (e.data && e.data.id === id) { SW.removeEventListener('message', f); ok(e.data); } }; SW.addEventListener('message', f); SW.controller.postMessage(msg); setTimeout(function () { SW.removeEventListener('message', f); ok(null); }, 120000); }); }
   function setUpdate(r) { if (r && r.pending) { upd = { ready: true, ver: r.pending }; A._setUpdate(upd); updCard(); } }
+  // 🔁 sw-3 (Aowu 2026-12-19 "can the update be automatic"): on a menu page (never in a game) a ready update switches itself on
+  // after a 5-second "🆕 Updating…" card (its "Not now" keeps the old card behaviour: the 🆕 chip stays, next open switches it on).
   function updCard() {
     if (!upd || !SHELL[PAGE] || playing() || upd.later || document.getElementById('off-upd')) return;
     if (showOn() || document.querySelector('.off-ov')) return setTimeout(updCard, 800);   // after the 🚀 Welcome Show / another card
-    var c = document.createElement('div'); c.className = 'off-upd'; c.id = 'off-upd';
-    c.innerHTML = '<div class="box" role="dialog" aria-label="New update ready"><span class="ic">🆕</span><h3>New update ready!</h3><p>New games and fixes are on this ' + KIND + '. Tap to start them — it takes a few seconds.</p><button id="off-upd-go">⟳ Update now</button><button class="x" id="off-upd-x">Later</button></div>';
+    var c = document.createElement('div'); c.className = 'off-upd'; c.id = 'off-upd'; var left = 5;
+    c.innerHTML = '<div class="box" role="dialog" aria-label="New update ready"><span class="ic">🆕</span><h3>New update ready!</h3><p>New games and fixes are on this ' + KIND + '. Starting them in <b id="off-upd-n">5</b>…</p><button id="off-upd-go">⟳ Update now</button><button class="x" id="off-upd-x">Not now</button></div>';
     document.body.appendChild(c);
-    c.querySelector('#off-upd-go').onclick = applyUpdate;
-    c.querySelector('#off-upd-x').onclick = function () { upd.later = true; c.remove(); };   // the 🆕 chip stays; next app open switches it on
+    var tick = setInterval(function () {
+      if (!document.getElementById('off-upd')) return clearInterval(tick);
+      if (playing()) { clearInterval(tick); c.remove(); return; }   // someone started a game: back to the 🆕 chip
+      left--; var n = document.getElementById('off-upd-n'); if (n) n.textContent = String(Math.max(left, 0));
+      if (left <= 0) { clearInterval(tick); applyUpdate(); }
+    }, 1000);
+    c.querySelector('#off-upd-go').onclick = function () { clearInterval(tick); applyUpdate(); };
+    c.querySelector('#off-upd-x').onclick = function () { clearInterval(tick); upd.later = true; c.remove(); };   // the 🆕 chip stays; next app open switches it on
+  }
+  // 🔁 sw-3: "⬇️ Getting the update 40 %" pill while the worker downloads — so a slow update never looks like nothing
+  var pill = null;
+  function paintPill(i, n) {
+    if (!SHELL[PAGE] || !n || i >= n) { if (pill) { pill.remove(); pill = null; } return; }
+    if (!pill) { pill = document.createElement('div'); pill.id = 'off-dl'; pill.setAttribute('role', 'status'); pill.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 8px);z-index:7040;background:#1E9E62;color:#fff;border-radius:999px;padding:6px 14px;font:700 14px Nunito,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none'; document.body.appendChild(pill); }
+    pill.textContent = '⬇️ Getting the update ' + Math.round(100 * i / n) + ' %';
   }
   function applyUpdate() { swAsk({ t: 'apply' }).then(function () { location.reload(); }); }
   A.checkUpdate = function () { return swAsk({ t: 'check' }).then(function (r) { setUpdate(r); return r; }); };
@@ -256,5 +271,15 @@
     };
     if (SW.controller) start(); else SW.addEventListener('controllerchange', start);
     window.addEventListener('online', function () { if (SHELL[PAGE]) A.checkUpdate(); });
+    // 🔁 sw-3: look again whenever the app comes back to the front, and every 15 minutes while a menu page stays open
+    var lastAsk = Date.now();
+    var again = function () { if (!SW.controller || !navigator.onLine || !SHELL[PAGE] || Date.now() - lastAsk < 60000) return; lastAsk = Date.now(); A.checkUpdate(); };
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') again(); });
+    setInterval(function () { if (document.visibilityState === 'visible' && Date.now() - lastAsk >= 15 * 60000) again(); }, 60000);
+    SW.addEventListener('message', function (e) {
+      var d = e.data || {};
+      if (d.t === 'sw-progress') paintPill(d.i, d.n);
+      else if (d.t === 'sw-ready') { paintPill(0, 0); setUpdate({ pending: d.ver }); }
+    });
   }
 })();

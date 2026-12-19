@@ -3,7 +3,7 @@
      c3-pb2 = the 🦕 Lost Valley machine played for real: 🪙 plunger (hold + let go) · left / right half = flippers · scores + balls + 🛟 Ball Saver (2D rules) · goal + stars · simple chapter lamps ·
      🎥 follow chip · scores saved as game `pinball3d` (saveLevelResult · LEVEL_GAMES · RECORD_GAMES — its own leaders, never mixed with 2D) with the 2D offline queue. 🧸 Toy look. Online only (three.js from the web).
      Next: c3-pb3 chapters + window cracks + backbox Avatar acts · c3-pb4 Nest Crown + the peak.
-     Files: Pinball3DEngine (ball physics + table + rules, node-tested tests/pinball3d.test.mjs) · Pinball3DView (3D machine + camera + loop) · this page (player → 🎪 Back Room → play → 🎟️ ticket). -->
+     Files: Pinball3DEngine (ball physics, node-tested tests/pinball3d.test.mjs) · Pinball3DTable_valley (🦕 table + rules + Peak, c3-pb6a) · Pinball3DView (3D machine + camera + loop) · this page (player → 🎪 Back Room → play → 🎟️ ticket). -->
 <!DOCTYPE html>
 <html>
 <head>
@@ -149,7 +149,7 @@
   .alb-c.no .mw{background:radial-gradient(circle at 40% 35%,#FFF8E8,#D8CDB0);box-shadow:inset 0 0 0 3px #C9A86A;font:900 1.1rem system-ui;color:#8A7A5A;} .alb-c.no .nm{color:#9A8A6A;}
   .alb-c.on{border-color:#C8452E;box-shadow:0 0 0 3px rgba(200,69,46,.3),0 2px 0 #C9A86A;}
   .alb-read{margin-top:8px;min-height:64px;background:#2B2233;color:#FFF4D6;border-radius:10px;padding:8px 10px;font-weight:700;font-size:.84rem;line-height:1.3;display:flex;gap:8px;align-items:center;}
-  .alb-read big{font-size:1.8rem;} .alb .btns{margin-top:9px;}
+  .alb-read big{font-size:1.8rem;} .alb-c .mw.pic{background:radial-gradient(circle at 50% 40%,#FFF8E0,#E2CE9A);} .alb-c .mw img{width:100%;height:100%;object-fit:contain;border-radius:50%;} .alb-read big img{width:72px;height:72px;object-fit:contain;display:block;border-radius:50%;background:radial-gradient(circle at 50% 40%,#FFF8E0,#E2CE9A);} .alb .btns{margin-top:9px;}
 </style>
 <script src="inc/UiKit.js"></script>
 <script src="inc/UiKitTouch.js"></script>
@@ -206,8 +206,12 @@
 <script src="inc/ThreeProps_sp.js"></script>
 <script src="inc/ThreeProps_gk.js"></script>
 <script src="inc/ThreeProps_cr.js"></script>   <!-- 🗂️ the 3D pool — family lv (🧊 3DKit 3d-lv1: Rexy the T-rex · dino eggs · the fossil skeleton), booted with props: ['lv'] -->
-<script src="inc/Pinball3DEngine.js"></script>   <!-- 🎯 ball physics + the 🦕 Lost Valley table + the rules (tests/pinball3d.test.mjs) -->
+<script src="inc/Pinball3DEngine.js"></script>   <!-- 🎯 ball physics (tests/pinball3d.test.mjs) -->
+<script src="inc/Pinball3DTable_valley.js"></script>   <!-- 🦕 Lost Valley table + its rules + the Peak (c3-pb6a: one file per machine) -->
+<script src="inc/Pinball3DTable_rust.js"></script>   <!-- 🤖 Rust City table + its rules (c3-pb6b) -->
 <script src="inc/Pinball3DView.js"></script>   <!-- 🦕 the machine in 3D · auto-fit camera · loop -->
+<script src="inc/Pinball3DView_valley.js"></script>   <!-- 🦕 Lost Valley's own look (c3-pb6b: one view part per machine) -->
+<script src="inc/Pinball3DView_rust.js"></script>   <!-- 🤖 Rust City's own look (c3-pb6b) -->
 </head>
 <body ontouchstart="">
 <button class="top-btn" id="back-btn" data-sound="none" onclick="goBack()">◀ Pinball</button>
@@ -254,6 +258,7 @@ if(window.UI && UI.GAME_HELP && !UI.GAME_HELP[GAME_ID]) UI.GAME_HELP[GAME_ID] = 
   'Tap the LEFT half of the screen for the left flipper, the RIGHT half for the right one (💻 ← → or Z / M).',
   '📖 Every coin is a different night: the machine deals 4 of 8 chapters. Shoot the glowing 🌋 volcano cave, then tap LEFT or RIGHT to pick a chapter card. Each chapter lights its own shots in its own colour.',
   '🪟 Each chapter you finish cracks the window. 3 cracks: hit the 💎 geode to SHATTER it → 🌕 Hatching Moon: hit all 6 rainbow colours and a baby dino joins your album.',
+  '🤖 Rust City: shoot the 🍂 compost bin for a chapter. A ball the bin keeps goes up the 🏗️ crane: tap a flipper to drop it on a turbine or a barricade. 2 balls at the 🚏 tram stop + the 🌱 seed ramp = 🚋 RUSH HOUR. Shatter the 🪟 dome for 🌿 Green Hour and a helper bot.',
   '🪺 2 balls in the nest + the 🌿 vine ramp = 🦕 STAMPEDE (3 balls). 🔗 Two big shots in 4 s = a combo. 👵 Grandma Pell’s white arrows = her story path (3 shots in a row). 🎯 Plunge into the blinking egg lane = skill shot.',
   '🛟 Ball Saver: on 🌱 Basic every ball gets one, on 🐣 Junior the whole game gets one (a ball lost in its first 8 seconds comes back). Reach the 🏁 goal to open the next coin.'];
 const WEBAPP_URL = ''+__SP("webAppUrl")+'';
@@ -264,10 +269,13 @@ const DURATION_MIN = Number(''+__SP("durationMin")+'') || null;
 const $ = id => document.getElementById(id);
 const PE = window.Pinball3DEngine;
 const S = {players: [], progress: {}, settings: {}, avatars: {}, player: '', age: ''};
-const PICK = {lvl: 0, map: 'valley'};
+const PICK = {lvl: 0, map: (/[?&]map=(\w+)/.exec(location.search) || [])[1] === 'rust' ? 'rust' : 'valley'};
+/* 🤖 c3-pb6b: every machine brings its own rules, chapters, shots, twists and album (PE.TABLES[id]) · Lost Valley keeps its old save keys */
+const T = () => PE.TABLES[PICK.map] || PE.TABLES.valley;
+const MK = k => PICK.map === 'valley' ? k : k + '_' + PICK.map;
 /* 📖 c3-pb3a: each player's last deal (never the same 4 twice) + 📚 "Worlds I woke" album (baby dinos) */
 const LS = (k, v) => { const key = 'sp_pinball3d_' + k + ':' + (S.player || '?'); try { if(v === undefined) return JSON.parse(localStorage.getItem(key) || 'null'); localStorage.setItem(key, JSON.stringify(v)); } catch(e){ return null; } };
-const MACHINES = [{k: 'valley', icon: '🦕', name: 'Lost Valley', sub: 'The Hatching Moon', ready: true}, {k: 'rust', icon: '🤖', name: 'Rust City', sub: 'coming soon'}, {k: 'deep', icon: '🐋', name: 'Deep Song', sub: 'coming soon'}];
+const MACHINES = [{k: 'valley', icon: '🦕', name: 'Lost Valley', sub: 'The Hatching Moon', ready: true}, {k: 'rust', icon: '🤖', name: 'Rust City', sub: 'The City That Woke Up', ready: true}, {k: 'deep', icon: '🐋', name: 'Deep Song', sub: 'The Lost Calf · 🔧 being built'}];
 const COIN = ['#C87A4A', '#D8B04E', '#C9D1D9', '#E8C03A', '#E25A3E', '#2A2A2A'];   /* 🌱 copper · 🐣 brass · 🚦 silver · ⚡ gold · 🌋 fire · 💀 black */
 /* 🔓 coins open like the 2D Pinball: from the age, or by reaching the goal on the one before (🌋 needs ⚡ · 💀 needs 🌋) */
 const AGE_START = {'4-5': 0, '6-7': 1, '8-9': 2, '10+': 3};
@@ -296,23 +304,27 @@ function renderRoom(){
     b.innerHTML = '<div class="win">' + m.icon + '</div><div class="nm">' + m.name + '</div><div class="sb">' + m.sub + '</div>';
     b.onclick = () => { if(!m.ready){ UISound.play('error'); UI.toast('Grandma Pell is still building this one 🔧'); return; } PICK.map = m.k; renderRoom(); }; ms.appendChild(b); });
   const cs = $('coins'); cs.innerHTML = '';
-  PE.LEVELS.forEach((L, i) => { const open = canPlay(i), RL = PE.RULES[i], b = document.createElement('button'), done = progressOf(S.player).unlocked > i;
+  PE.LEVELS.forEach((L, i) => { const open = canPlay(i), RL = T().RULES[i], b = document.createElement('button'), done = progressOf(S.player).unlocked > i;
     b.className = 'coin' + (open ? '' : ' lock') + (i === PICK.lvl ? ' on' : ''); b.setAttribute('data-sound', open ? 'pop' : 'none');
     b.innerHTML = (open ? (done ? '<span class="lk">✅</span>' : '') : '<span class="lk">🔒</span>') + '<div class="e" style="background:' + COIN[i] + '">' + L.emoji + '</div><div class="nm">' + L.name + '</div><div class="sb">' + '⚪'.repeat(RL.lives) + (RL.saves ? ' 🛟' : '') + (RL.mult > 1 ? ' ×' + RL.mult : '') + '<br>🏁 ' + RL.goal.toLocaleString() + '</div>';
     b.onclick = () => { if(!open){ UISound.play('error'); UI.toast(i >= 4 ? 'Reach the goal on ' + PE.LEVELS[i - 1].emoji + ' ' + PE.LEVELS[i - 1].name + ' first 🔒' : 'Reach the goal on ' + PE.LEVELS[Math.max(0, i - 1)].emoji + ' ' + PE.LEVELS[Math.max(0, i - 1)].name + ' to open this coin 🔒'); return; }
       PICK.lvl = i; renderRoom(); }; cs.appendChild(b); });
   const L = PE.LEVELS[PICK.lvl]; $('btn-go').textContent = '🪙 Wake a world · ' + L.emoji + ' ' + L.name;
-  const al = LS('album') || [], has = new Set(al);
-  $('alb-strip').innerHTML = '<div class="sl">' + PE.HATCH.map(h => '<i class="' + (has.has(h[1]) ? '' : 'no') + '">' + (has.has(h[1]) ? h[0] : '🥚') + '</i>').join('') + '</div><b>' + PE.HATCH.filter(h => has.has(h[1])).length + '/12 ▶</b>';
+  const al = LS(MK('album')) || [], has = new Set(al), HT = T().HATCH;
+  $('alb-strip').innerHTML = '<div class="sl">' + HT.map(h => '<i class="' + (has.has(h[1]) ? '' : 'no') + '">' + (has.has(h[1]) ? h[0] : (T().EGG || '🥚')) + '</i>').join('') + '</div><b>' + HT.filter(h => has.has(h[1])).length + '/' + HT.length + ' ▶</b>';
 }
 /* 📚 c3-pb3b: Grandma Pell's hatch notebook — every baby the Hatching Moon woke (localStorage per player), tap a sticker = its STEAM card */
-function showAlbum(sel){ const al = LS('album') || [], cnt = {}; al.forEach(n => { cnt[n] = (cnt[n] || 0) + 1; }); const got = PE.HATCH.filter(h => cnt[h[1]]).length;
-  const pick = sel == null ? PE.HATCH.findIndex(h => cnt[h[1]]) : sel, h = PE.HATCH[pick];
-  $('alb').innerHTML = '<h2>📚 Worlds I woke</h2><div class="sub">🦕 Lost Valley · ' + UI.esc(S.player || '') + ' · ' + got + ' of ' + PE.HATCH.length + ' babies</div>'
-    + '<div class="alb-grid">' + PE.HATCH.map((d, i) => { const n = cnt[d[1]] || 0; return '<button class="alb-c' + (n ? '' : ' no') + (i === pick ? ' on' : '') + '" style="--r:' + ((i * 37 % 7) - 3) * 0.5 + 'deg" data-sound="tap" onclick="showAlbum(' + i + ')"><div class="mw">' + (n ? d[0] : '?') + '</div><div class="nm">' + (n ? UI.esc(d[1]) : '???') + '</div><div class="n">' + (n ? '×' + n : '&nbsp;') + '</div></button>'; }).join('') + '</div>'
-    + '<div class="alb-read">' + (h && cnt[h[1]] ? '<big>' + h[0] + '</big><div><b>' + UI.esc(h[1]) + '</b><br>🔬 ' + UI.esc(h[2]) + '</div>' : '<big>🥚</big><div>' + (pick >= 0 && h ? 'Not hatched yet. ' : '') + 'Crack the window 3 times, shatter the 💎 geode, then hit all 6 colours of the 🌕 Hatching Moon: a baby hatches into this book.</div>') + '</div>'
+/* 🐣 c3-pb5d: album pictures drawn from the real 3D babies (VIEW.babyPics, kept for this visit) — emoji until the 3D machine has loaded */
+let BPICS = {}; const babyPic = d => BPICS[d[1]] ? '<img alt="" src="' + BPICS[d[1]] + '">' : d[0];
+function babyPicsFor(names, done){ if(!VIEW || !VIEW.babyPics) return; const need = T().HATCH.filter(h => names.includes(h[1]) && !BPICS[h[1]] && h[3]).map(h => [h[1], h[3]]); if(!need.length) return;
+  VIEW.babyPics(need).then(o => { if(!Object.keys(o).length) return; Object.assign(BPICS, o); if(done) done(); }).catch(() => {}); }
+function showAlbum(sel){ const TB = T(), HT = TB.HATCH, al = LS(MK('album')) || [], cnt = {}; al.forEach(n => { cnt[n] = (cnt[n] || 0) + 1; }); const got = HT.filter(h => cnt[h[1]]).length;
+  const pick = sel == null ? HT.findIndex(h => cnt[h[1]]) : sel, h = HT[pick];
+  $('alb').innerHTML = '<h2>📚 Worlds I woke</h2><div class="sub">' + TB.name + ' · ' + UI.esc(S.player || '') + ' · ' + got + ' of ' + HT.length + ' ' + (TB.ALBUM_OF || 'babies') + '</div>'
+    + '<div class="alb-grid">' + HT.map((d, i) => { const n = cnt[d[1]] || 0; return '<button class="alb-c' + (n ? '' : ' no') + (i === pick ? ' on' : '') + '" style="--r:' + ((i * 37 % 7) - 3) * 0.5 + 'deg" data-sound="tap" onclick="showAlbum(' + i + ')"><div class="mw' + (n && BPICS[d[1]] ? ' pic' : '') + '">' + (n ? babyPic(d) : '?') + '</div><div class="nm">' + (n ? UI.esc(d[1]) : '???') + '</div><div class="n">' + (n ? '×' + n : '&nbsp;') + '</div></button>'; }).join('') + '</div>'
+    + '<div class="alb-read">' + (h && cnt[h[1]] ? '<big>' + babyPic(h) + '</big><div><b>' + UI.esc(h[1]) + '</b><br>🔬 ' + UI.esc(h[2]) + '</div>' : '<big>' + (TB.EGG || '🥚') + '</big><div>' + (pick >= 0 && h ? 'Not ' + (TB.ALBUM_VERB || 'hatched') + ' yet. ' : '') + (TB.ALBUM_HOW || 'Crack the window 3 times, shatter the 💎 geode, then hit all 6 colours of the 🌕 Hatching Moon: a baby hatches into this book.') + '</div>') + '</div>'
     + '<div class="btns"><button class="main" data-sound="tap" onclick="hideAlbum()">✔ Close the book</button></div>';
-  $('album').classList.remove('hidden'); }
+  $('album').classList.remove('hidden'); babyPicsFor(Object.keys(cnt), () => { if(!$('album').classList.contains('hidden')) showAlbum(pick); }); }
 function hideAlbum(){ $('album').classList.add('hidden'); }
 
 /* ================= 🎮 a game ================= */
@@ -333,34 +345,35 @@ function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.va
 function wake(){
   hideTicket();
   if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a coin that is open 🔓'); return; }
-  const L = PE.LEVELS[PICK.lvl], R = PE.rules(PICK.lvl, {last: LS('last') || null}); LS('last', R.deck);
+  const L = PE.LEVELS[PICK.lvl], TB = T(), R = TB.rules(PICK.lvl, {last: LS(MK('last')) || null}); LS(MK('last'), R.deck); R.TB = TB;
   G = {R, pz: {}, paused: false, over: false, t0: Date.now(), drainT: 0};
   const g0 = G;
-  BAR.level(L.emoji + ' ' + L.name + ' · 🦕', R.RL.hardcore ? 'hc' : ''); hud(); showScreen('play'); BAR.fit();
+  BAR.level(L.emoji + ' ' + L.name + ' · ' + (TB.MACHINE || '🦕'), R.RL.hardcore ? 'hc' : ''); hud(); showScreen('play'); BAR.fit();
   viewReady(V => { if(G !== g0) return; window.PB3_GAME = G;
-    V.play({lvl: PICK.lvl, avatar: myAvatar(), on: {
+    V.play({lvl: PICK.lvl, map: TB.id, avatar: myAvatar(), crane: () => G === g0 && G.R.craneAt ? G.R.craneAt(V.world().time) : null, on: {
       events: (ev, W) => { if(G !== g0 || G.over) return; onEvents(ev, W); },
       frame: W => { if(G !== g0 || G.over) return; onFrame(W); },
       lane: on => { if(G === g0) laneChip(on); },
       launch: W => { if(G === g0){ said(G.R.launched(W.time)); UISound.play('whoosh'); } }}});
     fitMargins(); laneChip(V.inLane()); pushLit();
-    const TW = PE.TWISTS[R.twist]; tag(TW.e + ' ' + TW.say + (R.RL.hardcore ? ' · 💀 one ball, ×3' : '') + ' — hold the right side, then let go to launch!', 6500);
+    const TW = TB.TWISTS[R.twist]; tag(TW.e + ' ' + TW.say + (R.RL.hardcore ? ' · 💀 one ball, ×3' : '') + ' — hold the right side, then let go to launch!', 6500);
   });
 }
 /* 📖 the parts that move every frame: clocks, card auto-pick, visitors · the lamps the table shows */
 let litAt = 0, needAt = 0;
-function deckLamps(){ const R = G.R; return R.deck.map(id => ({col: SHOT_COL[PE.CHAPTERS[id].shots[0]], on: !!R.done[id], now: R.mode && R.mode.id === id})); }
-const SHOT_COL = Object.fromEntries(Object.entries(PE.SHOTS).map(([k, v]) => [k, v.col]));
-function pushLit(){ if(!VIEW || !G) return; const l = G.R.lit(); l.fog = G.R.twist === 'fog'; l.deck = deckLamps(); VIEW.lit(l); }
+function deckLamps(){ const R = G.R; return R.deck.map(id => ({col: SHOT_COL()[R.TB.CHAPTERS[id].shots[0]], on: !!R.done[id], now: R.mode && R.mode.id === id})); }
+const SHOT_COL = () => Object.fromEntries(Object.entries(G.R.TB.SHOTS).map(([k, v]) => [k, v.col]));
+function pushLit(){ if(!VIEW || !G) return; const l = G.R.lit(); l.fog = G.R.twist === (G.R.TB.FOG || 'fog'); l.deck = deckLamps(); VIEW.lit(l); }
 /* 🥚 c3-pb3b: a ball locked in the nest is not "in play" (the camera, the bot and a drain skip it) · the Stampede tops the table up to 3 balls once the locked eggs are let go */
 let TOPUP = false; const isLocked = b => !!(b.held && b.hold === Infinity);
 function freeBalls(){ const W = VIEW && VIEW.world(); return W ? W.balls.filter(b => !b.out && !isLocked(b)).length : 0; }
 function onFrame(W){ const R = G.R, out = R.tick(W.time).concat(R.sync(W)); if(out.length){ said(out); hud(); }
   if(TOPUP && VIEW){ TOPUP = false; VIEW.addBalls(Math.max(0, 3 - freeBalls())); }
   const now = performance.now(); if(now - litAt > 150){ litAt = now; pushLit(); }
-  if(VIEW) VIEW.raptor(R.mode && R.mode.id === 'race' ? R.need().raptor : null);
+  const NE = R.TB.NEED || {};
+  if(VIEW && R.TB.id === 'valley') VIEW.raptor(R.mode && R.mode.id === 'race' ? R.need().raptor : null);
   if(now - needAt > 250){ needAt = now; const n = R.need(), md = R.mode;
-    if(VIEW) VIEW.museum({rex: !!(md && md.id === 'rex') || R.stampede, skel: R.done.fossil ? 3 : md && md.id === 'fossil' ? Math.min(3, md.got) : 0, phx: md && md.id === 'phoenix' ? (md.got >= 2 ? 'adult' : 'chick') : R.done.phoenix ? 'adult' : null}); $('pb-need').textContent = !n ? (R.moon ? '🌕 ' + R.moon.hit.length + '/6 colours' : R.shatterLit ? '💎 SHATTER the geode!' : R.startLit() ? '📖 Shoot the 🌋 cave for a chapter' : R.stampede ? '🦕 STAMPEDE ×2' : '')
+    if(VIEW && R.TB.id === 'valley') VIEW.museum({rex: !!(md && md.id === 'rex') || R.stampede, skel: R.done.fossil ? 3 : md && md.id === 'fossil' ? Math.min(3, md.got) : 0, phx: md && md.id === 'phoenix' ? (md.got >= 2 ? 'adult' : 'chick') : R.done.phoenix ? 'adult' : null}); $('pb-need').textContent = !n ? (R.moon ? NE.moon + ' ' + R.moon.hit.length + '/6 colours' : R.crane ? '🏗️ Tap a flipper to drop!' : R.shatterLit ? NE.shatter : R.startLit() ? NE.start : R.stampede ? NE.multi : '')
       : n.e + ' ' + (n.id === 'erupt' ? '🌋 ' + n.val.toLocaleString() : n.id === 'phoenix' ? n.got + '/' + n.need + ' · 🪶 ' + n.heat + '/' + n.heatNeed : n.id === 'race' && n.left ? n.got + '/' + n.need + ' · 🦎 lap ' + Math.min(n.need, Math.floor(n.raptor) + 1) : n.got + '/' + n.need) + (n.left ? ' · ⏳ ' + Math.ceil(n.left) + 's' : ''); } }
 /* what the rules said → tag · sound · Avatar beats · window · cards */
 function said(out){ if(!out || !G) return; const R = G.R;
@@ -368,8 +381,8 @@ function said(out){ if(!out || !G) return; const R = G.R;
     if(k === 'offer'){ showCards(o.cards); VIEW && VIEW.act('pick'); UISound.play('pop'); tag(o.say, 4000); }
     else if(k === 'start'){ hideCards(); tag(o.say, 5000); UISound.play('success'); VIEW && VIEW.act('start_' + o.id); }
     else if(k === 'chapter'){ tag(o.say, 4200); setTimeout(() => G && tag('🔬 ' + o.fact, 5200), 4300); UISound.play('success'); if(VIEW){ VIEW.crack(o.n); VIEW.act(o.n === 3 ? 'clear' : 'crack'); } }
-    else if(k === 'shatter'){ tag(o.say, 5200); setTimeout(() => G && tag('🔬 A crystal splits white moonlight into all its colours: that is a rainbow!', 5000), 5300); UISound.play('success'); if(VIEW){ VIEW.shatter(); VIEW.moon(true); VIEW.act('shatter'); } }
-    else if(k === 'hatch'){ tag(o.say, 6000); UISound.play('success'); const al = LS('album') || []; al.push(o.dino[1]); LS('album', al.slice(-200)); if(VIEW){ VIEW.moon(false); VIEW.crack(0); VIEW.act('hatch'); VIEW.baby(o.dino); } setTimeout(() => G && tag('🔬 ' + o.dino[2], 5200), 6100); }
+    else if(k === 'shatter'){ tag(o.say, 5200); setTimeout(() => G && tag(R.TB.SHATTER_FACT || '🔬 A crystal splits white moonlight into all its colours: that is a rainbow!', 5000), 5300); UISound.play('success'); if(VIEW){ VIEW.shatter(); VIEW.moon(true); VIEW.act('shatter'); } }
+    else if(k === 'hatch'){ tag(o.say, 6000); UISound.play('success'); const al = LS(MK('album')) || []; al.push(o.dino[1]); LS(MK('album'), al.slice(-200)); if(VIEW){ VIEW.moon(false); VIEW.crack(0); VIEW.act('hatch'); VIEW.baby(o.dino); } setTimeout(() => G && tag('🔬 ' + o.dino[2], 5200), 6100); }
     else if(k === 'visitor'){ tag(o.say, 4500); UISound.play('pop'); VIEW && VIEW.visitor(o.id, o.shot); }
     else if(k === 'visitorEnd'){ VIEW && VIEW.visitor(null); }
     else if(k === 'visitorHit'){ tag(o.say, 3500); UISound.play('success'); if(VIEW){ VIEW.visitor(null); VIEW.act('clear'); } }
@@ -386,6 +399,11 @@ function said(out){ if(!out || !G) return; const R = G.R;
     else if(k === 'peak'){ tag(o.say, 2400); UISound.play('success'); startPeak(); }
     else if(k === 'peakEnd'){ tag(o.say, 4200); UISound.play(o.home ? 'success' : 'pop'); }
     else if(k === 'crownOpen'){ }
+    /* 🤖 c3-pb6b Rust City: the crane holds your ball (tap a flipper = drop) · drops that land · turbines filling · 5 barricades down */
+    else if(k === 'crane'){ tag(o.say, 4000); UISound.play('whoosh'); VIEW && VIEW.act('crane'); }
+    else if(k === 'craneDrop'){ UISound.play('whoosh'); }
+    else if(k === 'craneHit' || k === 'barrSet'){ tag(o.say, 3000); UISound.play('success'); VIEW && VIEW.act('hit'); }
+    else if(k === 'power'){ UISound.play('pop'); }
     /* 🌋 c3-pb5a Ash Ledge: the steam pipe ride · fire gems · back down the drain pipe */
     else if(k === 'ledge'){ tag(o.say, 4000); UISound.play('whoosh'); VIEW && VIEW.act('ledge'); }
     else if(k === 'gem'){ tag(o.say, 2400); UISound.play('pop'); VIEW && VIEW.act('hit'); }
@@ -415,7 +433,7 @@ function startPeak(){ if(!VIEW || !G) return; const g0 = G, R = G.R, pk = PE.pea
 function showCards(cards){ const b = $('pb-cards'); b.innerHTML = cards.map((c, i) => '<div class="pb-card"><b>' + c.e + '</b><div class="nm">' + UI.esc(c.name) + '</div><div class="pl">' + UI.esc(c.play) + '</div><div class="sd">' + (cards.length > 1 ? (i ? 'tap right ▶' : '◀ tap left') : 'tap') + '</div></div>').join(''); b.classList.remove('hidden'); }
 function hideCards(){ $('pb-cards').classList.add('hidden'); }
 function hud(){ const R = G.R; BAR.score(R.score); BAR.count('balls', '⚪', String(Math.max(0, R.left)) + (R.saves ? ' 🛟' : ''), 'Balls'); BAR.count('goal', '🏁', R.RL.goal.toLocaleString(), 'Goal');
-  $('pb-ch').innerHTML = R.deck.map(id => '<i class="' + (R.done[id] ? 'done' : R.mode && R.mode.id === id ? 'now' : '') + '" title="' + PE.CHAPTERS[id].name + '">' + PE.CHAPTERS[id].e + '</i>').join('');
+  $('pb-ch').innerHTML = R.deck.map(id => '<i class="' + (R.done[id] ? 'done' : R.mode && R.mode.id === id ? 'now' : '') + '" title="' + R.TB.CHAPTERS[id].name + '">' + R.TB.CHAPTERS[id].e + '</i>').join('');
   $('pb-win').textContent = '🪟 ' + '▮'.repeat(Math.min(3, R.cracks)) + '▯'.repeat(3 - Math.min(3, R.cracks)); }
 let tagT = 0; function tag(s, ms){ const e = $('pb-tag'); e.textContent = s; e.classList.remove('off'); clearTimeout(tagT); tagT = setTimeout(() => e.classList.add('off'), ms || 5200); }
 function laneChip(on){ $('pb-plunge').classList.toggle('hidden', !on); }
@@ -447,6 +465,7 @@ const KB = {L: false, R: false};
 $('stage').addEventListener('pointerdown', e => { if(!G || G.over || G.paused || !VIEW || e.target.closest('.pb-chip')) return; e.preventDefault();
   const r = $('stage').getBoundingClientRect(), right = e.clientX > r.left + r.width / 2;
   const fly = VIEW.flying && VIEW.flying();
+  if(!fly && G.R.crane){ said(G.R.craneDrop(VIEW.world())); return; }
   if(!fly && G.R.offer){ said(G.R.pick(right ? 1 : 0)); return; }
   if(!fly) G.R.laneChange(right ? 1 : -1);
   if(right && VIEW.inLane() && VIEW.pullStart()){ TOUCH.set(e.pointerId, 'P'); pullBar(); return; }
@@ -457,6 +476,7 @@ function pullBar(){ if(!VIEW || ![...TOUCH.values()].includes('P') && !KB.P) { $
 addEventListener('keydown', e => { if(!G || G.over || e.repeat) return; const c = e.code;
   const lk = ['ArrowLeft', 'KeyZ', 'ShiftLeft'].includes(c), rk = ['ArrowRight', 'KeyM', 'ShiftRight', 'Slash'].includes(c);
   const fly = VIEW && VIEW.flying && VIEW.flying();
+  if(!fly && (lk || rk) && G.R.crane){ said(G.R.craneDrop(VIEW.world())); e.preventDefault(); return; }
   if(!fly && (lk || rk) && G.R.offer){ said(G.R.pick(rk ? 1 : 0)); e.preventDefault(); return; }
   if(!fly && (lk || rk)) G.R.laneChange(rk ? 1 : -1);
   if(lk){ KB.L = true; flipKeys(); e.preventDefault(); }
@@ -473,19 +493,19 @@ addEventListener('resize', () => setTimeout(fitMargins, 60));
 function ticket(){
   const R = G.R, L = PE.LEVELS[PICK.lvl], st = R.stars(), cleared = R.cleared(), secs = Math.max(1, Math.round((Date.now() - G.t0) / 1000)), next = cleared && PICK.lvl < 5;
   BAR.score(R.score);
-  const TW = PE.TWISTS[R.twist], al = LS('album') || [];
-  $('tk').innerHTML = '<h2>' + (cleared ? '🎉 The valley woke up!' : '🌙 The valley sleeps again') + '</h2><div class="sub">🦕 Lost Valley · ' + L.emoji + ' ' + L.name + ' · ' + UI.esc(S.player) + '<br><span class="pb-night">' + TW.e + ' ' + TW.name + (R.night > 1 ? ' · 🌙 night ' + R.night : '') + '</span></div>'
+  const TB = R.TB, TW = TB.TWISTS[R.twist], al = LS(MK('album')) || [];
+  $('tk').innerHTML = '<h2>' + (cleared ? (TB.WIN || '🎉 The valley woke up!') : (TB.LOSE || '🌙 The valley sleeps again')) + '</h2><div class="sub">' + TB.name + ' · ' + L.emoji + ' ' + L.name + ' · ' + UI.esc(S.player) + '<br><span class="pb-night">' + TW.e + ' ' + TW.name + (R.night > 1 ? ' · 🌙 night ' + R.night : '') + '</span></div>'
     + '<div class="big">' + R.score.toLocaleString() + '</div><div class="stars">' + (cleared ? '⭐'.repeat(st) + '☆'.repeat(3 - st) : '☆☆☆') + '</div>'
     + '<div class="sub">🏁 Goal ' + R.RL.goal.toLocaleString() + (cleared ? ' ✅' : ' · ' + (R.RL.goal - R.score).toLocaleString() + ' to go') + '</div><div class="perf"></div>'
-    + '<div class="stats"><span>📖 ' + R.first.map(id => PE.CHAPTERS[id].e).join('') + ' ' + R.stats.chapters + ' done</span><span>🪟 ' + (R.stats.moons ? '💥 ' + R.stats.moons : Math.min(3, R.cracks) + '/3') + '</span>'
+    + '<div class="stats"><span>📖 ' + R.first.map(id => TB.CHAPTERS[id].e).join('') + ' ' + R.stats.chapters + ' done</span><span>🪟 ' + (R.stats.moons ? '💥 ' + R.stats.moons : Math.min(3, R.cracks) + '/3') + '</span>'
     + (R.album.length ? '<span>🥚 ' + R.album.join(', ') + '</span>' : '') + (R.stats.stampedes ? '<span>🦕 ' + R.stats.stampedes + '</span>' : '') + (R.stats.crowns ? '<span>👑 ' + R.stats.crowns + (R.stats.peaks ? ' · 🏔️ ' + R.stats.peaks + (R.stats.skyHome ? ' · 🪺 ' + R.stats.skyHome : '') : '') + '</span>' : '') + (R.stats.combos ? '<span>🔗 ' + R.stats.combos + '</span>' : '') + (R.stats.paths ? '<span>🗺️ ' + R.stats.paths + '</span>' : '') + (R.stats.skills ? '<span>🎯 ' + R.stats.skills + '</span>' : '')
     + '<span>🌿 ramps ' + R.stats.ramps + '</span>' + (R.stats.decks ? '<span>🌳 ' + R.stats.decks + '</span>' : '')
     + (R.stats.fossils ? '<span>🦴 ' + R.stats.fossils + '</span>' : '') + (R.stats.dones ? '<span>🎯 ×3 ' + R.stats.dones + '</span>' : '') + (R.stats.saves ? '<span>🛟 ' + R.stats.saves + '</span>' : '') + (R.RL.mult > 1 ? '<span>💀 ×' + R.RL.mult + '</span>' : '') + '</div>'
-    + (al.length ? '<div class="note">📚 Worlds I woke: ' + al.length + ' baby dino' + (al.length > 1 ? 's' : '') + ' · ' + new Set(al).size + ' of ' + PE.HATCH.length + ' kinds</div>' : '')
+    + (al.length ? '<div class="note">📚 Worlds I woke: ' + al.length + ' ' + (TB.ALBUM_ONE || 'baby dino') + (al.length > 1 ? 's' : '') + ' · ' + new Set(al).size + ' of ' + TB.HATCH.length + ' kinds</div>' : '')
     + '<div class="note" id="save-note">📒 Saving to your score book…</div>'
     + '<div class="btns">' + (next ? '<button class="main" data-sound="pop" onclick="nextLevel()">Next coin ▶</button>' : '') + '<button class="' + (next ? '' : 'main') + '" data-sound="pop" onclick="wake()">🪙 Play again</button><button data-sound="tap" onclick="backToRoom()">🎪 Back Room</button>' + (al.length ? '<button data-sound="pop" onclick="showAlbum()">📚 Album</button>' : '') + '</div>';
   $('ticket').classList.remove('hidden'); UISound.play(cleared ? 'success' : 'pop');
-  saveGame(PICK.lvl, {score: R.score, stars: cleared ? st : 0, cleared, theme: 'valley', timeSec: secs, stats: {topScore: R.score, chapters: R.stats.chapters, cracks: R.stats.cracks, moons: R.stats.moons, hatched: R.album.length, stampedes: R.stats.stampedes, combos: R.stats.combos, ramps: R.stats.ramps, decks: R.stats.decks, fossils: R.stats.fossils, crowns: R.stats.crowns, peaks: R.stats.peaks, skyHome: R.stats.skyHome || 0}});
+  saveGame(PICK.lvl, {score: R.score, stars: cleared ? st : 0, cleared, theme: TB.id, timeSec: secs, stats: {topScore: R.score, chapters: R.stats.chapters, cracks: R.stats.cracks, moons: R.stats.moons, hatched: R.album.length, stampedes: R.stats.stampedes, combos: R.stats.combos, ramps: R.stats.ramps, decks: R.stats.decks, fossils: R.stats.fossils, crowns: R.stats.crowns, peaks: R.stats.peaks, skyHome: R.stats.skyHome || 0}});
 }
 function hideTicket(){ $('ticket').classList.add('hidden'); }
 function nextLevel(){ if(!canPlay(PICK.lvl + 1)){ UI.toast('Reach the goal to open the next coin 🔒', 'err'); return; } PICK.lvl++; wake(); }
@@ -511,6 +531,8 @@ function sessionQuery(){ let q = ''; if(S.player || CURRENT_PLAYER) q += '&playe
 function goBack(){ UI.back(WEBAPP_URL + '?page=pinball' + sessionQuery(), 'rooms'); }
 
 /* ================= ▶ boot: one server call (getLevelGameData('pinball3d'): players + 3D progress + avatars) ================= */
+/* 🤖 c3-pb6b: ?map=rust opens the Back Room on Rust City (the app link carries it through google.script.url) */
+try { if(window.google && google.script && google.script.url && google.script.url.getLocation) google.script.url.getLocation(l => { const m = ((l && l.parameter) || {}).map; if(m && PE.TABLES[m] && MACHINES.some(x => x.k === m && x.ready) && !G){ PICK.map = m; if(S.player) renderRoom(); } }); } catch(e){}
 function boot(){
   UI.loading(GAME_ID);
   google.script.run.withSuccessHandler(d => {
@@ -527,4 +549,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (c3-pb2+c3-pb3a+c3-pb3b+c3-pb4a+c3-pb4b+c3-pb5a+c3-pb5b) END OF Pinball3D.html -->
+<!-- (c3-pb2+c3-pb3a+c3-pb3b+c3-pb4a+c3-pb4b+c3-pb5a+c3-pb5b+c3-pb5d) END OF Pinball3D.html -->
