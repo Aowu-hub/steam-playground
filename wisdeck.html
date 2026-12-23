@@ -102,6 +102,13 @@
   @keyframes wd-hand{50%{transform:translateY(-8px) rotate(-8deg);}}
   .modes.wd2{grid-template-columns:2fr 2fr 1fr;}
   @media (max-width:900px){ .modes.wd2{grid-template-columns:1fr;} }
+  .wd-back{margin-top:6px;padding:6px 10px;border-radius:10px;background:#FFF1CF;border:2px solid #C98B2B;color:#3A2414;font-weight:800;font-size:.84rem;line-height:1.3;text-align:center;} .wd-back .th{display:block;color:#5B4028;font-weight:400;font-size:.78rem;}
+  .wd-back.k2{background:#DDF5E3;border-color:#1FA463;} .wd-back i{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid #1FA463;margin-left:3px;vertical-align:-1px;} .wd-back i.on{background:#1FA463;}
+  .wd-nx{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px;} .wd-nx .wd-back{margin:0;padding:5px 10px;font-size:.8rem;} .wd-nx .wd-back .th{font-size:.74rem;}
+  .qbox.done #q-ord-ok,.qbox.done .typebox .row{display:none;} .qbox.tight .opt:not(.right):not(.wrong){display:none;} .qbox.tight .opts{gap:6px;} .qbox.tight .opt.ord{min-height:0;padding:4px;} .qbox.tight .opt.ord .wc-img{height:44px;} .qbox.tight .qprompt .qt-th{display:none;}
+  @media (max-width:560px){ .qbox.tight .opts:has(.ord){grid-template-columns:repeat(2,minmax(0,1fr));} } @media (max-height:500px) and (orientation:landscape){ .qbox.tight .opts:has(.ord){grid-template-columns:repeat(4,minmax(0,1fr));} .qbox.tight .opt.ord{font-size:.74rem;} }
+  .wd-tag.bk{background:#C98B2B;color:#2B1A08;}
+  .wd-today.keep{background:repeating-linear-gradient(45deg,#8A6440 0 10px,#7A5636 10px 20px);} .wd-today.keep .st{background:#FFE7B0;transform:rotate(-3deg);} .wd-today.keep .go{background:#1F7A5A;}
   .wd-tag{display:inline-block;font-size:.7rem;font-weight:900;background:#22C3A1;color:#fff;border-radius:999px;padding:2px 8px;letter-spacing:.02em;text-transform:none;}
   .opt.gone{opacity:.18;pointer-events:none;filter:grayscale(1);}
   .wd-hint{display:block;margin:8px auto 0;}
@@ -282,7 +289,7 @@
     .opts.n6,.opts.n8{grid-template-columns:repeat(4,minmax(0,1fr));} .mapbox{max-width:420px;}
     .qbox{padding:8px;gap:6px 10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-areas:"t t" "p a" "p f";align-items:start;}   /* prompt left, answers right */
     .qtype{grid-area:t;} .qprompt{grid-area:p;} #q-ans{grid-area:a;} #q-after{grid-area:f;} .qfact{font-size:.86rem;padding:8px 10px;} .qlearn{font-size:.78rem;padding:6px 8px;}
-    .opts.n3{grid-template-columns:1fr;} .qnext{min-height:40px;padding:6px 14px;}
+    .opts.n3{grid-template-columns:1fr;} .opts.n3:has(.pic){grid-template-columns:repeat(3,minmax(0,1fr));} .qnext{min-height:40px;padding:6px 14px;}
   }
   /* ---------- 📖 deck book + tiers (looks only) ---------- */
   .wcard[data-tier="1"]{box-shadow:0 0 0 3px #D9DEE8,0 0 0 5px #9AA3B5,0 4px 0 rgba(0,0,0,.18);}
@@ -545,6 +552,7 @@ body.wd-story .screen .title .sub2{color:#F2C14E !important;}
 <script src="inc/Cover_number_board.js"></script>
 <script src="inc/Cover_word_board.js"></script>
 <script src="inc/Cover_number_grid.js"></script>
+<script src="inc/Cover_numbrew.js"></script>
 <script src="inc/Cover_math_quest.js"></script>
 <script src="inc/Cover_sciencetory.js"></script>
 <script src="inc/Cover_avatarealm.js"></script>
@@ -817,12 +825,20 @@ const WD = (function(){
     if(type === 'map'){ q.cc = target.pic; q.answer = target.pic; return q; }
     return makeQuestion('pic', target, ctx);
   }
-  // cfg = {cat, level, seed}; W = WisCards (passed in so node tests can use the same data)
+  /* ---------- 🦉 wd2-back: a card you missed comes back until you get it right twice ---------- */
+  // list = {card id: rights so far (0 or 1)}, oldest first. Returns -1 = missed (kept), 1 = right once, 2 = right twice (gone from the list), 0 = it was never missed
+  const BACK_MAX = 40, BACK_A_ROUND = 3, BACK_TYPES = t => t !== 'order' && t !== 'odd';   // order + odd ask about several cards, so they say nothing about one
+  function backMark(list, id, ok){ if(!ok){ delete list[id]; list[id] = 0; const k = Object.keys(list); while(k.length > BACK_MAX) delete list[k.shift()]; return -1; } if(!(id in list)) return 0; if(list[id] >= 1){ delete list[id]; return 2; } list[id] = 1; return 1; }
+  // a round of only these cards, from any category
+  function backQuiz(W, ids, seed){ const r = rng(seed || 1), qs = ids.map(id => W.card(id)).filter(Boolean).slice(0, ROUNDS).map(t => { const list = W.cards(t.cat), types = typesFor(t.cat, 1, list).filter(BACK_TYPES); return Object.assign(makeQuestion(types[Math.floor(r() * types.length)], t, {r, lv: 1, list, pool: list, others: []}), {back: true}); });
+    return {cat: 'back', level: 1, qs: shuffle(qs, r), i: 0, right: 0, wrong: 0, streak: 0, bestStreak: 0, score: 0, won: [], over: false, hints: 0, log: []}; }
+  // cfg = {cat, level, seed, back: ids of missed cards}; W = WisCards (passed in so node tests can use the same data)
   function makeQuiz(W, cfg){
     const lv = Math.max(0, Math.min(5, cfg.level | 0)), L = LEVELS[lv], r = rng(cfg.seed || 1), list = W.cards(cfg.cat), pool = list.slice(0, Math.min(list.length, L.items));
     const others = W.CATS.filter(c => c.k !== cfg.cat).reduce((a, c) => a.concat(W.cards(c.k).slice(0, 12)), []);
-    const types = typesFor(cfg.cat, lv, list), targets = shuffle(pool, r).slice(0, ROUNDS), qs = [];
-    targets.forEach((t, i) => { const type = i < types.length ? types[i] : types[Math.floor(r() * types.length)]; qs.push(makeQuestion(type, t, {r, lv, list, pool, others})); });
+    const types = typesFor(cfg.cat, lv, list), targets = shuffle(pool, r).slice(0, ROUNDS), qs = [], back = pool.filter(c => (cfg.back || []).includes(c.id)).sort((a, b) => cfg.back.indexOf(a.id) - cfg.back.indexOf(b.id)).slice(0, BACK_A_ROUND);
+    if(back.length){ const rest = targets.filter(t => !back.includes(t)); targets.length = 0; targets.push(...back, ...rest); targets.length = Math.min(ROUNDS, targets.length); }
+    targets.forEach((t, i) => { let type = i < types.length ? types[i] : types[Math.floor(r() * types.length)]; if(back.includes(t)){ if(!BACK_TYPES(type)) type = types[0]; qs.push(Object.assign(makeQuestion(type, t, {r, lv, list, pool, others}), {back: true})); return; } qs.push(makeQuestion(type, t, {r, lv, list, pool, others})); });
     return {cat: cfg.cat, level: lv, qs: shuffle(qs, r), i: 0, right: 0, wrong: 0, streak: 0, bestStreak: 0, score: 0, won: [], over: false, hints: 0, log: []};
   }
   // typed answers: ignore case / spaces / dots, allow small spelling slips (1 letter from 5 letters, 2 from 9), Thai name counts too
@@ -1001,7 +1017,7 @@ const WD = (function(){
     return {cat: 'daily', level: 1, qs, i: 0, right: 0, wrong: 0, streak: 0, bestStreak: 0, score: 0, won: [], over: false, hints: 0, log: [], daily: date};
   }
   return {BOT_BUDGET, buzzMatch, buzzCan, buzzIn, buzzAnswer, buzzNext, buzzQuestions, dateSeed, dailyQuiz, HAND, BUDGET, SAME, legalHand, legalHands, randomHand, bestHand, countRule, effPower, countMatch, countPlay, countBot, simulateCount, jackDeck, jackMatch, jackNewSet, jackDraw, jackSide, jackBustChance, jackEnd, jackBot, simulateJack, JACK_STAND,
-    tuneFamily, TUNE, rng, shuffle, emptyDeck, owned, dupsOf, addCard, catCount, LEVELS, QTYPES, ROUNDS, typesFor, picsUnique, maskName, makeQuiz, typedOk, judge, comboMult, points, answer, useHint, starsFor, result, winCards, fullCats, norm, lev};
+    tuneFamily, TUNE, rng, shuffle, emptyDeck, owned, dupsOf, addCard, catCount, LEVELS, QTYPES, ROUNDS, typesFor, picsUnique, maskName, makeQuiz, backMark, backQuiz, BACK_TYPES, BACK_A_ROUND, typedOk, judge, comboMult, points, answer, useHint, starsFor, result, winCards, fullCats, norm, lev};
 })();
 // ENGINE END
 
@@ -1027,6 +1043,12 @@ function store(k){ return 'sp_wisdeck_' + k + ':' + (S.player || ''); }
 function loadPrefs(){ try{ const p = JSON.parse(ls(store('prefs')) || '{}'); if(shelves().some(s => s.k === p.shelf)) SET.shelf = p.shelf; if(CAT_MODES.includes(p.mode)) SET.mode = p.mode; }catch(e){} }
 function savePrefs(){ ls(store('prefs'), JSON.stringify({shelf: SET.shelf, mode: SET.mode})); }
 function seenSet(){ try{ return JSON.parse(ls(store('seen')) || '{}') || {}; }catch(e){ return {}; } }
+/* 🦉 wd2-back: the missed cards Wis the owl keeps for you (this player, this device) */
+function backList(){ try{ return JSON.parse(ls(store('back')) || '{}') || {}; }catch(e){ return {}; } }
+function backAnswer(id, ok){ const l = backList(), k = WD.backMark(l, id, ok); if(k) ls(store('back'), JSON.stringify(l)); return k; }
+function backIds(){ return Object.keys(backList()).filter(id => { const c = WC.card(id); return c && WC.CATS.some(x => x.k === c.cat); }); }   // the 📈 lessons bring theirs back in their own quiz
+const BACK_TXT = {'-1': ['🦉 It will come back!', 'เดี๋ยวมาใหม่!'], 1: ['🦉 Right! Once more.', 'ถูกแล้ว! ขออีกครั้ง'], 2: ['🧠 You know it now!', 'จำได้แล้ว!']};
+function backNote(k){ const t = BACK_TXT[k]; return t ? '<div class="wd-back k' + k + '">' + t[0] + (k > 0 ? ' <i class="on"></i><i class="' + (k > 1 ? 'on' : '') + '"></i>' : '') + '<span class="th">' + t[1] + '</span></div>' : ''; }
 function markSeen(id){ const s = seenSet(); if(s[id]) return; s[id] = 1; ls(store('seen'), JSON.stringify(s)); }
 function myAvatar(name){ const a = S.avatars[name]; return a ? fixAv(a) : defaultAvatar(name || 'player'); }
 /* 🔊 wd2-snd1: real card sounds; the old one plays while a pack is not there yet */
@@ -1145,13 +1167,14 @@ function renderMenu(){ renderModes(); renderShelves(); renderCats(); renderHow()
 function renderModes(){
   const box = $('mode-list'), btn = m => '<button class="mode' + (SET.mode === m.k ? ' on' : '') + '" data-k="' + m.k + '" data-sound="tap"><div class="big">' + m.icon + '</div><div class="nm">' + m.name + '</div>' + (window.MODE_TYPE && MODE_TYPE[m.k] ? '<div class="ty">' + MODE_TYPE[m.k] + '</div>' : '') + '<div class="sub">' + m.sub + '</div></button>';   /* 🗂️ p3a type line */
   box.classList.add('wd2'); const seen = Object.keys(seenSet()).length, d = dailyInfo(), done = (d.board || []).some(r => r.name === S.player), handOn = !ls(store('hand'));
+  const keep = backIds().length, kept = keep ? '<button class="wd-today keep" data-k="back" data-sound="none"><span class="in"><span class="st">🦉</span><span class="tx"><span class="nm">Wis kept ' + keep + (keep > 1 ? ' cards' : ' card') + ' for you</span><br><span class="sub">You missed ' + (keep > 1 ? 'them' : 'it') + ' before. Right twice = you know ' + (keep > 1 ? 'them' : 'it') + '!</span><br><span class="sub th">การ์ดที่เคยตอบผิด ตอบถูกสองครั้งก็จำได้</span></span><span class="go">▶ Play</span></span></button>' : '';
   const today = '<button class="wd-today' + (done ? ' done' : '') + '" data-k="daily" data-sound="tap"><span class="in"><span class="st">📮</span><span class="tx"><span class="nm">📅 WisDaily · today\'s postcard</span><br><span class="sub">5 questions · the same for the whole family · once a day</span></span>' +
     '<span class="go">' + (done ? '✅ Done' : '▶ Play') + '</span></span></button>';
   const hero = '<button class="wd-hero' + (SET.mode === 'learn' ? ' on' : '') + '" data-k="learn" data-sound="pop"><span class="bk">📚<small>🦉</small></span><span><span class="kick">🧭 Start here · nothing locked</span><br><span class="nm">WisLearn</span><br>' +
     '<span class="sub">Explore the world, then win the cards</span><br><span class="th">ออกสำรวจโลก แล้วไปชนะการ์ด</span><span class="pz"><span>👀 ' + seen + ' cards read</span><span>💡 each read card = a free hint in its quiz</span></span></span>' + (handOn ? '<span class="hand">👆</span>' : '') + '</button>';
   box.innerHTML = MODE_GROUPS.map(g => { const ms = MODES.filter(m => m.g === g.k);
     return '<div class="mgroup g-' + g.k + '"><div class="gh">' + g.icon + ' ' + g.en + ' <span class="th">' + g.th + '</span></div><div class="gb" style="--n:' + ms.length + '">' + ms.map(btn).join('') + '</div></div>'; }).join('');
-  const pre = $('wd-pre') || (() => { const x = document.createElement('div'); x.id = 'wd-pre'; box.parentNode.insertBefore(x, box); return x; })(); pre.innerHTML = today + hero;
+  const pre = $('wd-pre') || (() => { const x = document.createElement('div'); x.id = 'wd-pre'; box.parentNode.insertBefore(x, box); return x; })(); pre.innerHTML = today + kept + hero;
   pre.querySelectorAll('[data-k]').forEach(b => b.onclick = () => pickMode(b.dataset.k));
   box.querySelectorAll('.mode').forEach(b => b.onclick = () => pickMode(b.dataset.k));
   $('pick-seg').innerHTML = CAT_MODES.map(k => { const m = MODES.find(x => x.k === k); return '<button class="' + (SET.mode === k ? 'on' : '') + '" data-k="' + k + '" data-sound="tap">' + m.icon + ' ' + (k === 'quiz' ? 'quiz it' : 'learn it') + '</button>'; }).join('');
@@ -1159,7 +1182,7 @@ function renderModes(){
 }
 function pickMode(k){
   if(CAT_MODES.includes(k)){ SET.mode = k; savePrefs(); renderModes(); const h = (window.UI && UI.nextStep ? UI.nextStep($('pick-head')) : $('pick-head')); if(h.scrollIntoView) h.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }   // 🧠 WisQuiz / 📚 WisLearn: choose a category below
-  if(k === 'book') openBook(); else if(k === 'count' || k === 'jack') openTableMenu(k); else if(k === 'buzz') openBuzzMenu(); else if(k === 'daily') openDaily();
+  if(k === 'book') openBook(); else if(k === 'count' || k === 'jack') openTableMenu(k); else if(k === 'buzz') openBuzzMenu(); else if(k === 'daily') openDaily(); else if(k === 'back') startBack();
 }
 /* 📈 wd2-lc0: the 6th shelf = skills learnt step by step; its topics live in the part WisDeck_curve (+ 📡 SignalKit) */
 const CURVE = {k: 'curve', icon: '📈', en: 'Learning Curve', th: 'บันไดทักษะ', topics: [['wisbinary', '💡', 'WisBinary', 'เลขฐานสอง', 'Count with lamps: 0 and 1'], ['wismorse', '📡', 'WisMorse', 'รหัสมอร์ส', 'Talk in dots and dashes'], ['wislatlong', '📍', 'WisLatLong', 'พิกัดบนแผนที่', 'Find any spot on the map'], ['wiswild', '🌋', 'WisWild', 'ภัยธรรมชาติ', 'Why wild weather happens, how to stay safe'], ['wisbins', '♻️', 'WisBins', 'แยกขยะ', 'Which trash goes in which Thai bin, and why'], ['wiscode', '🤖', 'WisCode', 'คิดแบบโค้ด', 'Steps, repeat and turns: tell a robot what to do'], ['wistemp', '🌡️', 'WisTemp', 'ร้อนหนาวกี่องศา', 'Read a thermometer in °C and °F'], ['wiscircuit', '⚡', 'WisCircuit', 'ต่อไฟให้ติด', 'Join wires, lamps and batteries'], ['wisequal', '⚖️', 'WisEqual', 'ตาชั่งสมการ', 'Balance the scale, find the secret number'], ['wisgrammar', '🚂', 'WisGrammar', 'รถไฟประโยค', 'Put mixed-up words into a sentence'], ['wisgeom', '🔷', 'WisWeaver', 'นักทอรูปทรง', 'Tie shapes on pegs, learn their names'], ['wiskeys', '⌨️', 'WisKeys', 'พิมพ์สัมผัส', 'Touch typing: which finger for which key'], ['wisaim', '🎯', 'WisAim', 'มุมขว้าง', 'Throwing angle: how high to point, how far it flies']]};
@@ -1339,10 +1362,13 @@ function startSetup(){ if(!CUR) return; if(!quizOpen(CUR)){ startLearn(CUR); ret
 let Q = null, QT = null, QID = 0;
 function view(v){ cheerView(v); /* 📣 cs-3c */ ['learn', 'quiz', 'table', 'buzz'].forEach(x => $('v-' + x).classList.toggle('hidden', x !== v)); }
 function startQuiz(cat, lv){
-  Q = WD.makeQuiz(WC, {cat, level: lv, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0}); Q.room = roomFor(cat); Q.gid = ++QID; Q.wonFresh = 0;
+  Q = WD.makeQuiz(WC, {cat, level: lv, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, back: backIds()}); Q.room = roomFor(cat); Q.gid = ++QID; Q.wonFresh = 0;
   const c = WC.CAT[cat], L = WD.LEVELS[lv]; $('q-title').textContent = c.icon + ' ' + c.en + ' · ' + L.icon + ' ' + L.name;
   paintRoom(Q.room); $('q-res').classList.add('hidden'); view('quiz'); showScreen('play'); podStart(); renderQ();
 }
+// 🦉 a round of the kept cards only, from every category together
+function startBack(){ const ids = backIds(); if(!ids.length){ renderMenu(); return; } snd('card.fan', 'pop', {v: 0.45}); Q = WD.backQuiz(WC, ids, (Date.now() ^ (Math.random() * 1e9)) >>> 0); Q.room = 'tent'; Q.gid = ++QID; Q.wonFresh = 0;
+  $('q-title').textContent = '🦉 Kept by Wis'; paintRoom(Q.room); $('q-res').classList.add('hidden'); view('quiz'); showScreen('play'); podStart(); renderQ(); }
 function hud(){ $('q-n').textContent = Math.min(Q.i + 1, Q.qs.length) + ' / ' + Q.qs.length; $('q-streak').textContent = '🔥 ' + Q.streak; $('q-score').textContent = '🏆 ' + Q.score.toLocaleString(); $('q-deck').textContent = '🃏 ' + Q.won.length; }
 function C(id){ return WC.card(id); }
 function nameHtml(cd){ return UI.esc(cd.en) + '<span class="th">' + UI.esc(cd.th) + '</span>'; }
@@ -1357,10 +1383,10 @@ function askText(cd){
   return ['What is this?', 'นี่คืออะไร'];
 }
 function renderQ(){
-  hud(); const q = Q.qs[Q.i], cd = C(q.card), L = WD.LEVELS[Q.level], box = $('q-box'); if(!q) return;
-  q.t0 = performance.now(); q.done = false; Q.gid = ++QID;
+  Q.bk = Q.bk || {}; hud(); const q = Q.qs[Q.i], cd = C(q.card), L = WD.LEVELS[Q.level], box = $('q-box'); if(!q) return;
+  q.t0 = performance.now(); q.done = false; Q.gid = ++QID; box.classList.remove('done', 'tight');
   const known = !Q.daily && !!seenSet()[q.card];   /* 🃏 wd2-0: you read this card in 📚 WisLearn */
-  let h = '<div class="qtype"><span>' + WD.QTYPES[q.type].icon + ' ' + WD.QTYPES[q.type].name + (known ? ' <span class="wd-tag">✨ I know this one</span>' : '') + '</span><span>⚡ ' + WC.CAT[cd.cat].rank + '</span></div><div class="qprompt">';
+  let h = '<div class="qtype"><span>' + WD.QTYPES[q.type].icon + ' ' + WD.QTYPES[q.type].name + (q.back ? ' <span class="wd-tag bk">🦉 It came back · <span class="th">กลับมาแล้ว</span></span>' : known ? ' <span class="wd-tag">✨ I know this one</span>' : '') + '</span><span>⚡ ' + WC.CAT[cd.cat].rank + '</span></div><div class="qprompt">';
   const t = askText(cd);
   if(q.type === 'pic' || q.type === 'formula') h += bigPic(cd) + '<div class="qt">' + t[0] + '</div><div class="qt-th">' + t[1] + '</div>';
   else if(q.type === 'name') h += '<div class="qt">Which one is ' + UI.esc(cd.en) + '?</div><div class="qt-th">อันไหนคือ ' + UI.esc(cd.th) + '</div>';
@@ -1510,11 +1536,12 @@ function submit(ans, btn, extra){
     if(c) m.insertAdjacentHTML('beforeend', '<span class="ring" style="left:' + (c[0] / 10) + '%;top:' + (c[1] / 4.2) + '%"></span>'); }
   if(q.type === 'map') mapRide(q.cc, extra, res.ok);
   if(q.type === 'type'){ const i = $('q-in'); if(i){ i.disabled = true; i.style.borderColor = res.ok ? '#1FA463' : '#E5484D'; } }
+  const kept = WD.BACK_TYPES(q.type) ? backNote(Q.bk[q.card] = backAnswer(q.card, res.ok)) : '';
   const learn = '<div class="qlearn">' + (res.ok ? '✅ ' : extra.timeout ? '⏱️ Time! ' : '❌ It was ') + '<b>' + UI.esc(cd.en) + '</b> <span class="th">' + UI.esc(cd.th) + '</span> · ' + WC.valueIcon(cd) + ' ' + UI.esc(WC.valueText(cd)) + ' · ⚡ ' + cd.power + '</div>';
-  $('q-after').innerHTML = learn + (res.over ? '' : '<div style="text-align:center;margin-top:8px"><button class="btn sp-btn sp-primary qnext" data-sound="pop" id="q-next">▶ Next</button></div>') + (res.over ? '<div style="text-align:center;margin-top:8px"><button class="btn sp-btn sp-primary qnext gold" data-sound="pop" id="q-next">🏁 See my cards</button></div>' : '');
-  $('q-next').onclick = () => next(gid);
+  $('q-after').innerHTML = learn + (res.over ? '' : '<div class="wd-nx">' + kept + '<button class="btn sp-btn sp-primary qnext" data-sound="pop" id="q-next">▶ Next</button></div>') + (res.over ? '<div class="wd-nx">' + kept + '<button class="btn sp-btn sp-primary qnext gold" data-sound="pop" id="q-next">🏁 See my cards</button></div>' : '');
+  $('q-next').onclick = () => next(gid); box.classList.add('done'); if($('q-next').getBoundingClientRect().bottom > innerHeight - 14) box.classList.add('tight');   // small screens: only the right answer (and yours) stay, so Next is never below the edge
   if(res.ok){ UISound.play('success'); podGesture(Q.streak >= 3 ? 'jump' : 'cheer'); if(FX){ floatPts('+' + res.points + (res.fast ? ' ⚡' : '') + (Q.streak >= 2 ? ' 🔥' + Q.streak : ''), btn || $('q-box')); flyCard(q.win, btn || $('q-box')); }
-    if(!res.over) setTimeout(() => next(gid), 1500 * SPEED); }
+    if(!res.over) setTimeout(() => next(gid), (kept ? 2600 : 1500) * SPEED); }
   else { UISound.play('error'); podGesture('oops'); }
 }
 // 🗺️ WisMap: your avatar rides to the right country (your own ride-on, or a borrowed one just for the trip)
@@ -1542,11 +1569,11 @@ function flyCard(id, el){
     {transform: `translate(${x0}px,${y0 - 40}px) rotateY(0) scale(1.1)`, offset: 0.6}, {transform: `translate(${x1}px,${y1}px) scale(.2)`, opacity: .4}], {duration: 1200, easing: 'ease-in-out'});
   a.onfinish = () => { f.remove(); snd('card.put', '', {v: 0.5}); const d = $('q-deck'); d.animate([{transform: 'scale(1.3)'}, {transform: 'scale(1)'}], {duration: 250}); };
 }
-function leaveQuiz(to){ if(window.Cheer) Cheer.unmount(); const wasDaily = Q && Q.daily; if(QT) cancelAnimationFrame(QT); podStop(); try{ speechSynthesis.cancel(); }catch(e){} Q = null; view('learn'); if(to === 'daily' || wasDaily) openDaily(); else openLevels(CUR || L && L.k || 'wisflag'); }
+function leaveQuiz(to){ if(window.Cheer) Cheer.unmount(); const wasDaily = Q && Q.daily, wasBack = Q && Q.cat === 'back'; if(QT) cancelAnimationFrame(QT); podStop(); try{ speechSynthesis.cancel(); }catch(e){} Q = null; view('learn'); if(to === 'daily' || wasDaily) openDaily(); else if(wasBack){ renderMenu(); showScreen('menu'); } else openLevels(CUR || L && L.k || 'wisflag'); }
 
 /* ================= 🏁 RESULT + SAVE ================= */
 function finishQuiz(){
-  if(QT) cancelAnimationFrame(QT); if(Q.daily) return finishDaily(); const r = WD.result(Q), lv = Q.level, cat = Q.cat, name = S.player;
+  if(QT) cancelAnimationFrame(QT); if(Q.daily) return finishDaily(); if(Q.cat === 'back') return finishBack(); const r = WD.result(Q), lv = Q.level, cat = Q.cat, name = S.player;
   const got = WD.winCards(S.deck, r.won, lv, WC), full = WD.fullCats(S.deck, WC);
   S.deck.full = full; S.deck.tot = S.deck.tot || {}; S.deck.tot[cat] = WC.cards(cat).length;
   podGesture(r.stars >= 3 ? 'dance' : r.stars ? 'cheer' : 'oops'); cheerQuizEnd(r); /* 📣 cs-3c */ if(r.stars) snd('win.string', 'win'); else UISound.play('error'); if(r.won.length) snd('card.fan', '', {v: 0.5, delay: 0.9});
@@ -1561,7 +1588,7 @@ function finishQuiz(){
     levels: () => leaveQuiz(), levelsText: '🎚️ Levels', again: () => startQuiz(cat, lv), againText: '🔁 Again', extra: [{text: '📖 WisStock', fn: () => openBook(cat)}],
     next: r.cleared && lv < 5 ? () => { if(!canPlay(lv + 1)){ UISound.play('error'); UI.toast('🔒 Pass this level first'); return; } chosenLevel = lv + 1; ls(store('lv'), String(lv + 1)); startQuiz(cat, lv + 1); } : null, nextText: lv === 4 ? 'Try 💀 Hardcore ▶' : 'Next level ▶'});
   { const row = $('q-res-card').querySelector('.gf-r-btns'); if(row){ const d = document.createElement('div'); d.className = 'b3-more';
-    d.innerHTML = (uniq.length ? '<div><b>🃏 Cards won</b> (' + r.won.length + ')</div><div class="won">' + uniq.map(id => { const cd = C(id), d = WD.dupsOf(S.deck, id); return '<div class="w">' + (got.fresh.includes(id) ? '<span class="tag">NEW</span>' : tierUp[id] != null ? '<span class="tag">' + WC.TIERS[tierUp[id]].icon + ' UP</span>' : '') + cardHtml(cd, {mini: true, tier: WC.tierOf(d)}) + '</div>'; }).join('') + '</div>' : '<div>No cards this time — 📚 Learn and try again!</div>') +
+    d.innerHTML = backSum(Q.bk) + (uniq.length ? '<div><b>🃏 Cards won</b> (' + r.won.length + ')</div><div class="won">' + uniq.map(id => { const cd = C(id), d = WD.dupsOf(S.deck, id); return '<div class="w">' + (got.fresh.includes(id) ? '<span class="tag">NEW</span>' : tierUp[id] != null ? '<span class="tag">' + WC.TIERS[tierUp[id]].icon + ' UP</span>' : '') + cardHtml(cd, {mini: true, tier: WC.tierOf(d)}) + '</div>'; }).join('') + '</div>' : '<div>No cards this time — 📚 Learn and try again!</div>') +
     (full.includes(cat) ? '<div><b>🎓 ' + c.en + ' is full!</b> Professor costume step unlocked in your Wardrobe.</div>' : '') +
       (full.includes(cat) ? '<div><b>🎓 ' + c.en + ' is full!</b> Professor costume step unlocked in your Wardrobe.</div>' : '') +
       (!r.stars ? '<div class="save-note">💡 Tip: open 📚 Learn and read the ⚡ power line — it tells you the fact behind every card.</div>' : '');
@@ -1902,6 +1929,17 @@ function backHtml(name){ const v = backOf(name); if(v < 0) return '<div class="w
 
 /* ================= 📅 DAILY DECK ================= */
 function dailyInfo(){ return S.wisDaily || {date: '', board: []}; }
+// 🦉 how many of this round's cards you know now, and how many come back
+function backSum(m){ const v = Object.values(m || {}), n = x => v.filter(y => y === x).length, now = n(2), again = n(-1) + n(1); return now || again ? '<div class="wd-back' + (now ? ' k2' : '') + '">' + [now ? '🧠 ' + now + (now > 1 ? ' cards' : ' card') + ' you know now' : '', again ? '🦉 ' + again + ' will come back' : ''].filter(Boolean).join(' · ') + '</div>' : ''; }
+function finishBack(){
+  const r = WD.result(Q), name = S.player, got = WD.winCards(S.deck, r.won, 1, WC), full = WD.fullCats(S.deck, WC), left = backIds().length; S.deck.full = full; S.deck.tot = S.deck.tot || {};
+  podGesture(r.right ? 'cheer' : 'oops'); if(r.right) snd('win.string', 'win'); else UISound.play('pop'); if(r.won.length) snd('card.fan', '', {v: 0.5, delay: 0.9});
+  $('t-res').innerHTML = ''; $('t-res').classList.add('hidden'); $('q-res').innerHTML = '<div class="card" id="q-res-card"></div>';
+  GF.result({wrap: $('q-res'), card: $('q-res-card'), win: r.right > 0, icon: left ? '🦉' : '🧠', title: left ? 'Good practice, ' + name + '!' : 'You know them all now!', sub: '🦉 The cards Wis kept', stars: r.stars, score: r.score, stats: [['✅', r.right + ' / ' + r.total + ' right'], ['🃏', r.won.length + ' won']], save: 'Saving…', buddy: {name, av: myAvatar(name)}, confetti: false,
+    levels: () => leaveQuiz(), levelsText: '🏠 Menu', again: left ? () => startBack() : null, againText: '🔁 Again'});
+  const row = $('q-res-card').querySelector('.gf-r-btns'); if(row){ const d = document.createElement('div'); d.className = 'b3-more'; d.innerHTML = backSum(Q.bk) + (r.won.length ? '<div class="won">' + r.won.map(id => '<div class="w">' + (got.fresh.includes(id) ? '<span class="tag">NEW</span>' : '') + cardHtml(C(id), {mini: true, tier: WC.tierOf(WD.dupsOf(S.deck, id))}) + '</div>').join('') + '</div>' : ''); row.parentNode.insertBefore(d, row); }
+  $('q-res').classList.remove('hidden'); NOTES.length = 0; if(r.won.length) saveDeck(name, {won: r.won, lv: 1, full, tot: S.deck.tot, cosmic: cosmicCount()}, 0); else putNote(0, ''); Q.over = true;
+}
 function openDaily(){
   const d = dailyInfo(), me = (d.board || []).find(r => r.name === S.player);
   $('dl-date').textContent = d.date ? '📅 ' + d.date + ' · 5 questions · the same for the whole family' : 'Could not read today\'s date — try again';
@@ -2136,4 +2174,4 @@ const GMOOD = (function(){
 </script>
 </body>
 </html>
-<!-- (back-1+modes-3+wd-13+p1d+p2+p3a+size-1+cs-3c+b3w4+24u-c+b3fx+lk-wd1+lk-wd2+lk-pp1b+ui-st7+psw-1+wd2-0+wd2-g+wd2-2+wd2-lm+wd2-3+wd2-5+wd2-6+wd2-lc0+wd2-lc2b+wd2-lc4+wd2-lc5+wd2-lc6+wd2-lc7+wd2-lc8+wd2-lc9+wd2-lc10+wd2-lc11+wd2-lc12+wd2-lc13+wd2-lc14) END OF WisDeck.html -->
+<!-- (back-1+modes-3+wd-13+p1d+p2+p3a+size-1+cs-3c+b3w4+24u-c+b3fx+lk-wd1+lk-wd2+lk-pp1b+ui-st7+psw-1+wd2-0+wd2-g+wd2-2+wd2-lm+wd2-3+wd2-5+wd2-6+wd2-lc0+wd2-lc2b+wd2-lc4+wd2-lc5+wd2-lc6+wd2-lc7+wd2-lc8+wd2-lc9+wd2-lc10+wd2-lc11+wd2-lc12+wd2-lc13+wd2-lc14+wd2-back1) END OF WisDeck.html -->

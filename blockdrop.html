@@ -322,6 +322,7 @@ body.bd-story #play-area .keyhint{background:rgba(12,18,34,.72);border-radius:8p
 <script src="inc/Cover_number_board.js"></script>
 <script src="inc/Cover_word_board.js"></script>
 <script src="inc/Cover_number_grid.js"></script>
+<script src="inc/Cover_numbrew.js"></script>
 <script src="inc/Cover_math_quest.js"></script>
 <script src="inc/Cover_sciencetory.js"></script>
 <script src="inc/Cover_avatarealm.js"></script>
@@ -683,11 +684,13 @@ function storyCanvas(id, box, W, H){
   let cv = $(id); if(!cv){ cv = document.createElement('canvas'); cv.id = id; cv.className = 'story-bg'; cv.setAttribute('aria-hidden', 'true'); box.insertBefore(cv, box.firstChild); }
   const d = Math.min(2, window.devicePixelRatio || 1), g = cv.getContext('2d'); cv.width = W * d; cv.height = H * d; g.scale(d, d); g.lineJoin = g.lineCap = 'round';
   let seed = 11; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const disc = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }, rr = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); };
-  const line = (pts, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }, poly = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); };
+  /* 📏 fit-1: where a painted thing stands → the cheer squad keeps off it (CheerSquad freeZones reads cv._deco) */
+  cv._deco = []; let bb = null; const mark = (x, y, w, h) => { cv._deco.push([x, y, w, h]); }, seen = (x, y, w, h) => { if(!bb) return; const m = g.getTransform(); [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].forEach(([p, q]) => { const X = (m.a * p + m.c * q + m.e) / d, Y = (m.b * p + m.d * q + m.f) / d; bb[0] = Math.min(bb[0], X); bb[1] = Math.min(bb[1], Y); bb[2] = Math.max(bb[2], X); bb[3] = Math.max(bb[3], Y); }); };
+  const disc = (x, y, r, c) => { seen(x - r, y - r, r * 2, r * 2); g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }, rr = (x, y, w, h, r, c) => { seen(x, y, w, h); g.fillStyle = c; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); };
+  const line = (pts, c, w) => { pts.forEach(p => seen(p[0], p[1], 0, 0)); g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }, poly = (pts, c) => { pts.forEach(p => seen(p[0], p[1], 0, 0)); g.fillStyle = c; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); };
   const planks = (y0, h, a, b) => { for(let y = y0, k = 0; y < H; y += h, k++){ const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(0, y, W, h); for(let i = 0; i < 5; i++){ const yy = y + 6 + R() * (h - 12), x = R() * W * .8, w = 80 + R() * W * .4; g.strokeStyle = 'rgba(60,25,5,' + (.06 + R() * .08) + ')'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, yy); g.bezierCurveTo(x + w * .3, yy - 4, x + w * .6, yy + 5, x + w, yy); g.stroke(); } g.fillStyle = 'rgba(40,15,0,.32)'; g.fillRect(0, y + h - 2, W, 2); g.fillStyle = 'rgba(255,235,200,.16)'; g.fillRect(0, y, W, 1.4); } };
-  const at = (x, y, k, a, f) => { g.save(); g.translate(x, y); g.rotate(a || 0); g.scale(k, k); f(); g.restore(); };
-  return {g, R, disc, rr, line, poly, planks, at};
+  const at = (x, y, k, a, f) => { const top = !bb; if(top) bb = [1e9, 1e9, -1e9, -1e9]; g.save(); g.translate(x, y); g.rotate(a || 0); g.scale(k, k); f(); g.restore(); if(top){ const b = bb; bb = null; if(b[2] - b[0] > 26 && b[3] - b[1] > 26) mark(b[0], b[1], b[2] - b[0], b[3] - b[1]); } };
+  return {g, R, disc, rr, line, poly, planks, at, mark};
 }
 function paintSite(){
   const box = $('scr-play'), W = box.clientWidth, H = box.clientHeight; if(!W || !H) return; const O = box.getBoundingClientRect(), b = cv.getBoundingClientRect(), pa = $('play-area').getBoundingClientRect(), L = $('side-l').getBoundingClientRect(), Q = $('side-r').getBoundingClientRect(), bx = b.left - O.left, by = b.top - O.top, bb = by + b.height, br = bx + b.width, top = pa.top - O.top, row = G && G.row;
@@ -1114,4 +1117,4 @@ const GMOOD = (function(){
 </script>
 </body>
 </html>
-<!-- (r13+r33+back-1+p1b+p2+p6e+cs-4a+b3w2+24u-b+24y-b+ui-st2+psw-1+vfx-3+gs-st4+snd-5b+c3-bd2) END OF BlockDrop.html -->
+<!-- (r13+r33+back-1+p1b+p2+p6e+cs-4a+b3w2+24u-b+24y-b+ui-st2+psw-1+vfx-3+gs-st4+snd-5b+c3-bd2+fit-1) END OF BlockDrop.html -->
