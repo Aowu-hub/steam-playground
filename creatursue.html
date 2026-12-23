@@ -134,6 +134,7 @@
 <script src="inc/GameFrame.js"></script>
 <script src="inc/EventKit.js"></script>
 <script src="inc/EventUi.js"></script>
+<script src="inc/EventCup.js"></script>
 <script src="inc/EventFrame.js"></script>
 <script src="inc/GameCovers.js"></script>
 <script src="inc/Cover_maze.js"></script>
@@ -223,7 +224,8 @@
 <script src="inc/ThreeProps_cs.js"></script>
 <script src="inc/ThreeProps_yd.js"></script>
 <script src="inc/ThreeProps_mz.js"></script>
-<script src="inc/ThreeProps_sb.js"></script>   <!-- 🐞 cs-r3a: the shared 3D pool (family cr: rhino beetle · atlas moth · fireflies; boot props ['cr']) -->
+<script src="inc/ThreeProps_sb.js"></script>
+<script src="inc/ThreeProps_bx.js"></script>   <!-- 🐞 cs-r3a: the shared 3D pool (family cr: rhino beetle · atlas moth · fireflies; boot props ['cr']) -->
 <script src="inc/PicPool.js"></script>   <!-- 🖼️ cs-r3b: the field-book paintings (creatursue:<id>) -->
 <script src="inc/CreatursueCast.js"></script>   <!-- 🐾 cs-r3a: ONE door for every animal (code · pool · Tripo) -->
 <script src="inc/CreatursueFacts_rainforest.js"></script>   <!-- 📖 cs-r3b: book lines from creatursue-facts.json (R-1) -->
@@ -234,6 +236,7 @@
 <script src="inc/CreatursueAir.js"></script>   <!-- 🌫️ cs-r5: far forest · light beams · mist · fireflies -->
 <script src="inc/CreatursueCamera.js"></script>   <!-- 📷 cs-r1b: explorer's brass rangefinder + ID pass -->
 <script src="inc/CreatursueMoves.js"></script>
+<script src="inc/CreatursueFX.js"></script>   <!-- 🎇 vfx-12: shutter, the page that draws itself, leaves, dust, fire, pond -->
 <script src="inc/CreatursuePlay.js"></script>   <!-- 🚶 cs-r2: roam · noise · lens · snap · re-hide (+ cs-r3a 🚙 jeep · clues) -->
 <script src="inc/CreatursueBook.js"></script>   <!-- 📖 cs-r3b: the field book screen + 🎯 field tests -->
 </head>
@@ -444,8 +447,9 @@ function startGame(lvl){
     const av = myAvatar(), pick = P.CH && P.CH.basePick ? P.CH.basePick(av, {name: S.player, lang: ls.get('lang') || 'en', words: BODY_W[ls.get('lang') === 'th' ? 'th' : 'en'], css: BODY_CSS}) : Promise.resolve();
     pick.catch(() => {}).then(() => { if(G !== g0) return;
     P.trip({level: lvl, size: L.size, seed: (Date.now() >>> 0) ^ 0x5eed, book, avatar: av, player: S.player, time: PICK.time, on: {
-      photo: r => { if(G !== g0) return; G.photos++; G.stars += r.stars; if(r.action) G.actions++; saveBook(S.player, book); savePhoto(S.player, r.id, r.pic, r.stars); hud(); UISound.play(r.full ? 'success' : 'pop');
-        if(r.full) say('📖 Page full! 🎯 Field test waiting in the book', 'big'); else if(r.up) say('⭐'.repeat(r.trip) + ' ' + ['', 'A good safari! Keep going…', 'A great safari! Keep going…', 'A master safari! Snap on as long as you like'][r.trip], 'big'); else if(r.moving) say('🎬 Caught it on the move!', 'good'); else if(r.action) say('🎬 Action shot!', 'good'); },
+      photo: r => { if(G !== g0) return; G.photos++; G.stars += r.stars; if(r.action) G.actions++; saveBook(S.player, book); savePhoto(S.player, r.id, r.pic, r.stars); if(r.later) r.later(hud); else hud(); UISound.play(r.full ? 'success' : 'pop');
+        const words = () => { if(G !== g0) return;
+        if(r.full) say('📖 Page full! 🎯 Field test waiting in the book', 'big'); else if(r.up) say('⭐'.repeat(r.trip) + ' ' + ['', 'A good safari! Keep going…', 'A great safari! Keep going…', 'A master safari! Snap on as long as you like'][r.trip], 'big'); else if(r.moving) say('🎬 Caught it on the move!', 'good'); else if(r.action) say('🎬 Action shot!', 'good'); }; if(r.later) r.later(words, 1); else words(); },   /* 🎇 vfx-12: first the picture, then the words */
       miss: () => { hud(); }, say: t => { if(G === g0) say(t, 'small'); },
       end: sum => { if(G !== g0) return; G.over = true; G.sum = sum; finishGame(); }}});
     G.mood = startMood();
@@ -486,7 +490,7 @@ function finishGame(quiet){
       levels: () => backToMenu(), again: () => startGame(G.lvl),
       next: hasNext ? () => { hideResult(); if(canPlay(G.lvl + 1)){ PICK.lvl = G.lvl + 1; ls.set('way', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); } : null,
       nextText: hasNext ? 'Try ' + LEVELS[G.lvl + 1].emoji + ' ' + LEVELS[G.lvl + 1].name + ' ▶' : '', extra: [{text: '📖 Field book', id: 'cs-r-book', fn: () => openBook()}]});
-  }, 200);
+  }, PLAY && PLAY.fx && !quiet ? 1900 : 200);   /* 🎇 vfx-12: the photos come home first */
 }
 const PENDING_KEY = 'sp_' + GAME_ID + '_pending';
 function readPending(){ try{ return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); }catch(e){ return []; } }
@@ -533,4 +537,4 @@ boot();
 <!-- 🌱 born split (b6a): when this game's first part is born, its loader's include line (CreatursueParts, a raw print scriptlet like MathQuest.html's MathQuestParts line) goes right here, after the main script -->
 </body>
 </html>
-<!-- (cs-r2+cs-r3+cs-r4a+cs-r4b+cs-r5+cs-r5b+cs-r6) END OF Creatursue.html -->
+<!-- (cs-r2+cs-r3+cs-r4a+cs-r4b+cs-r5+cs-r5b+cs-r6+cs-r8) END OF Creatursue.html -->

@@ -400,6 +400,7 @@
 <script src="inc/GameFrame.js"></script>
 <script src="inc/EventKit.js"></script>
 <script src="inc/EventUi.js"></script>
+<script src="inc/EventCup.js"></script>
 <script src="inc/EventFrame.js"></script>
 <script src="inc/GameCovers.js"></script>
 <script src="inc/Cover_maze.js"></script>
@@ -489,10 +490,12 @@
 <script src="inc/ThreeProps_cs.js"></script>
 <script src="inc/ThreeProps_yd.js"></script>
 <script src="inc/ThreeProps_mz.js"></script>
-<script src="inc/ThreeProps_sb.js"></script>   <!-- 🗂️ db-r2c3: the shared 3D prop pool (🚩 Lookout Tower cargo = db-t* codes) -->
+<script src="inc/ThreeProps_sb.js"></script>
+<script src="inc/ThreeProps_bx.js"></script>   <!-- 🗂️ db-r2c3: the shared 3D prop pool (🚩 Lookout Tower cargo = db-t* codes) -->
 <script src="inc/VfxKit.js"></script>   <!-- ✨ db-q1: 🎇 VfxKit goal effects (bell · ribbon · right pick · finish) -->
 <script src="inc/StelloreGlow.js"></script>   <!-- ✨ vfx-10: 🎇 the shader light -->
 <script src="inc/DashboreeFX.js"></script>   <!-- 🎉 vfx-10: every P.fx burst, drawn as party paper, water, dust, lava, magic -->
+<script src="inc/DashboreeSound.js"></script>   <!-- 🔊 db-snd1: every station's real sounds -->
 <script src="inc/MarkKit.js"></script>   <!-- ⭕ db-q1: 🎇 MarkKit circles (your ring = petals) -->
 <script src="inc/ThreeLooks.js"></script>   <!-- 🎨 db-lk1: the game's look pick (3d-pick1 · DB_LOOK) -->
 <script src="inc/DashboreeEngine.js"></script>   <!-- 🎉 born split: pure run logic · 3D pieces · 🏝️ hub · one file per station (R0a: 🫧 13 + 🌧️ 1) -->
@@ -624,14 +627,15 @@ function runnerOpts(r, i, lite){ const CH = D3.CH, tri = CH && CH.tripoReady && 
   const b = botOf(r, i); return {look: {teeTop: r.helm || b.helm, teeShorts: b.sh, skin: b.skin}, base: tri ? {body: 'tripo', build: b.b} : {}, bot: true, helm: r.helm || b.helm, hat: b.hat, k: i, name: r.name, lite}; }   /* 👥 db-r0b4: 7 bots = up to 8 runners */
 /* 🏆 db-q2 (Aowu 19:44 "helmet change design upon winner a game so one helmet type per game"): every station has ONE trophy top · the winner swaps to it for the rest of the party (saved in run.hats → ⏩ Continue keeps it) */
 const TOPS = {rain: 'umbrella', lava: 'flame', dash: 'spring', stairs: 'ladder', maze: 'butterfly', road: 'bell', beat: 'frog', tower: 'flag', spot: 'cookie', peg: 'peg', gravity: 'orbit', target: 'target', tiles: 'bubbles', dodge: 'ball', cups: 'tophat', track: 'wings'};
-function wonHat(st, at){ const w = !at ? -1 : at[G.me] === 0 ? G.me : at.indexOf(0), kind = TOPS[st], r = G && G.R[w]; if(w < 0 || !kind || !r || !r.setHat) return; G.run.hats = G.run.hats || {}; G.run.hats[w] = st;
+function wonHat(st, at){ const w = !at ? -1 : at[G.me] === 0 ? G.me : at.indexOf(0), kind = TOPS[st], r = G && G.R[w]; if(w < 0 || !kind || !r || !r.setHat) return; G.hatSnd = snSay(w === G.me ? 'hat' : 'hatElse'); G.run.hats = G.run.hats || {}; G.run.hats[w] = st;
   if(!r.setHat(kind)) return; if(D3.V) D3.V.play('cheer', [r.x, (r.y || 0) + 2, r.z], {u: 1, ramp: 'rainbow', k: w === G.me ? 1.2 : 0.8});
   UI.toast((w === G.me ? '🏆 You win' : '🏆 ' + r.name + ' wins') + ' the ' + DBE.STATIONS[st].icon + ' ' + DBE.STATIONS[st].name + ' helmet!'); }
 const MEDAL = ['🥇', '🥈', '🥉', '🎈', '🎈', '🎈', '🎈', '🎈'];
 const sizeOf = () => MAP_SIZES.find(m => m.k === PICK.size) || MAP_SIZES[1];
 const PART_OF = st => DBE.STATIONS[st] ? 'Dashboree' + st.charAt(0).toUpperCase() + st.slice(1) : null;   // 📏 db-r0b1: station 'tiles' → part file DashboreeTiles (DashboreeParts list)
 /* 📏 load the run's station files (online: GameParts.need from the site · offline + tests: already inline → at once) */
-function needStations(list){ const files = list.map(PART_OF).filter(f => f && !(window.DBV && DBV[f.slice(9).toLowerCase()]));
+function needStations(list){ if(SN) SN.load();   /* 🔊 db-snd1: the shared sounds now, each station's own with its run (newRun) */
+  const files = list.map(PART_OF).filter(f => f && !(window.DBV && DBV[f.slice(9).toLowerCase()]));
   if(!files.length || !window.GameParts) return Promise.resolve(true); return GameParts.need(files); }
 
 /* ================= ④ SETUP PAGE ================= */
@@ -799,6 +803,7 @@ function newRun(lvl){ endRun(); const K = D3.K, T = D3.T, P = D3.P, H = D3.H, X 
   if(!pick && !SV && !DY) ls.set('chain', run.plan.chain.join('>'));
   const W = H.build(run.plan.chain, window.DB_LINKS || run.plan.links); if(D3.FX) D3.FX.hub(W.fx);
   solidHub(K, W);
+  if(SN) SN.load(run.plan.order.map(o => o.st).concat(run.mode === 'tease' ? 'tease' : []));   /* 🔊 db-snd1 */
   /* every station of this run is built now (shaders + buffers warm before the first hop) */
   const views = run.plan.order.map((o, k) => { const cfg = Object.assign(DBE.stationCfg(Object.assign({}, run, {k})), window.DB_KIND && window.DB_KIND[o.st] ? {kind: window.DB_KIND[o.st]} : {}), S0 = DBE.setup(cfg), V = DBV[o.st].build({K, P, H}, S0, o.isl); V.S0 = S0; V.root.visible = k === 0; return V; });
   const isl = run.plan.order.map(o => o.isl);
@@ -829,7 +834,7 @@ function resumeAt(k){ const H = D3.H; G.k = G.sk = k; G.views.forEach((V, j) => 
   G.R.forEach((rr, i) => { const p = H.local(ik, ARRIVE[0] - 0.4 - (i % 2) * 1.2, 0.33, spr(i) * 1.0); rr.set(p.x, p.y, p.z, Math.PI / 2); });
   H.near = ik; setDay(dayAt(k)); islMusic(G.run.plan.chain[ik]); BAR.score(G.run.pts[G.me]); hud(); board();
   banner('⏩ Welcome back! The lanterns waited for you — stop ' + (k + 1) + ' of ' + G.run.plan.order.length); setPhase('hop'); }
-function endRun(){ if(!G) return; stopMood(); LOOPFN = null; try { G.views.forEach(V => DBV[V.S0.key].dispose(V)); G.R.forEach(r => r.dispose()); G.toss.remove(); if(G.blobs.remove) G.blobs.remove(); D3.K.scene.remove(G.blobs.mesh); D3.K.scene.remove(G.rings.mesh); G.rings.mesh.geometry.dispose(); G.rings.mesh.material.dispose(); selSet(null); D3.K.scene.remove(G.hoop); G.hoop.traverse(o => { if(o.isMesh && o.geometry) o.geometry.dispose(); }); D3.K.scene.remove(G.host); G.host.traverse(o => { if(o.isMesh && o.geometry) o.geometry.dispose(); });   /* 🧹 db-r0b4: rings + 🐧 host are made per run */ D3.K.scene.remove(G.podium); G.tags.clear(); G.tags.el.remove(); D3.H.dispose(); } catch(e){ console.warn(e); }
+function endRun(){ if(!G) return; stopMood(); if(SN) SN.hush(); LOOPFN = null; try { G.views.forEach(V => DBV[V.S0.key].dispose(V)); G.R.forEach(r => r.dispose()); G.toss.remove(); if(G.blobs.remove) G.blobs.remove(); D3.K.scene.remove(G.blobs.mesh); D3.K.scene.remove(G.rings.mesh); G.rings.mesh.geometry.dispose(); G.rings.mesh.material.dispose(); selSet(null); D3.K.scene.remove(G.hoop); G.hoop.traverse(o => { if(o.isMesh && o.geometry) o.geometry.dispose(); }); D3.K.scene.remove(G.host); G.host.traverse(o => { if(o.isMesh && o.geometry) o.geometry.dispose(); });   /* 🧹 db-r0b4: rings + 🐧 host are made per run */ D3.K.scene.remove(G.podium); G.tags.clear(); G.tags.el.remove(); D3.H.dispose(); } catch(e){ console.warn(e); }
   G = null; delete document.body.dataset.isl; delete document.body.dataset.booth; $('db-hop').classList.add('hidden'); if(typeof dashHush === 'function') dashHush(); $('db-vote').classList.add('hidden'); $('db-goal').classList.add('hidden'); $('db-cover').classList.remove('on'); document.body.classList.remove('db-ctl'); }
 function cur(){ return G.run.plan.order[G.k]; }
 /* 👥 db-r0b4: spread 4–8 runners across a line (8 = a little closer) */
@@ -992,7 +997,7 @@ function runFrame(dt, now){ if(!G) return; const K = D3.K;
   G.R.forEach((r, i) => { r.apply(now, dt); if(r.lite) r.lod(D3.cam); const gy = groundY(r); G.blobs.put(i, r.x, gy, r.z, 0.95, 1 - Math.min(1, Math.max(0, r.y - gy) / 2.5));
     G.tags.place(i, r.x, r.y + (r.A && r.A.tri ? 1.5 : 2.0), r.z, D3.cam, now, ph === 'intro'); });
   if(G.tags.declutter){ const av = []; ['db-dash', 'db-hop'].forEach(id => { const e = $(id); if(e && (id !== 'db-dash' || e.classList.contains('on')) && e.offsetParent){ const b = e.getBoundingClientRect(); if(b.width) av.push(b); } }); G.tags.declutter(av); }
-  G.blobs.done(G.R.length); ringTick(now); if(D3.P.markStep) D3.P.markStep(dt); if(D3.V) D3.V.frame(); if(D3.FX) D3.FX.tick(dt); hud(); if(!window.DB_NORENDER) K.render(D3.cam); }
+  G.blobs.done(G.R.length); ringTick(now); if(D3.P.markStep) D3.P.markStep(dt); if(D3.V) D3.V.frame(); if(D3.FX) D3.FX.tick(dt); if(SN) SN.tick(dt); hud(); if(!window.DB_NORENDER) K.render(D3.cam); }
 function groundY(r){ return r.y > 0.2 ? r.y - (r.air >= 0 ? Math.sin(r.air * Math.PI) * 0.7 : 0) : 0.33; }
 function dayAt(k){ const n = G.run.plan.order.length; return n <= 1 ? 0.1 : Math.min(0.97, 0.06 + 0.91 * k / (n - 1)); }   /* 🌅 sunrise at the first stop → 🌙 lantern night at the last (db-r0b1) */
 function idleAll(now, dt){ G.R.forEach(r => { r.pose = 'idle'; r.air = -1; }); }
@@ -1007,11 +1012,11 @@ function follow(r, p, t, now, dt, skip){ const pts = p.pts, n = pts.length - 1, 
   const j = Math.floor(tt / seg); if(j >= n){ const e = pts[n]; r.set(e[0], e[1], e[2], 0); r.pose = 'idle'; r.air = -1; return true; }
   const a = pts[j], b = pts[j + 1], u = Math.min(1, (tt - j * seg) / (seg * 0.82)), h = 1.0 + Math.abs(b[1] - a[1]);
   r.set(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + Math.sin(u * Math.PI) * h, a[2] + (b[2] - a[2]) * u, Math.atan2(b[0] - a[0], b[2] - a[2])); r.air = u < 1 ? u : -1; r.pose = 'idle';
-  if(u >= 1 && !p['l' + j]){ p['l' + j] = 1; if(r === G.R[G.me]) try { UISound.play('pop'); } catch(e){} }   /* `hop` act: contact = arrive */
+  if(u >= 1 && !p['l' + j]){ p['l' + j] = 1; if(r === G.R[G.me]) try { snSay('hop') || UISound.play('pop'); } catch(e){} }   /* `hop` act: contact = arrive */
   return false; }
 /* 🔗 db-r0b1 ride: board (walk to your seat) → ride (the car carries everyone, 3–5 s, ⤴ / tap skips) → off (step off onto the next island) */
 function rideTick(now, dt){ const Lk = G.lk, L = Lk.L; Lk.t += dt; let all = true;
-  if(Lk.st === 'board'){ G.path.forEach((p, i) => { if(!follow(G.R[i], p, Lk.t, now, dt, G.skip)) all = false; }); if(all){ Lk.st = 'ride'; Lk.t = 0; try { D3.K.tone(L.kind === 'zip' ? 880 : 520, 0.14, {type: 'triangle'}); } catch(e){} } return false; }
+  if(Lk.st === 'board'){ G.path.forEach((p, i) => { if(!follow(G.R[i], p, Lk.t, now, dt, G.skip)) all = false; }); if(all){ Lk.st = 'ride'; Lk.t = 0; try { snSay('sail') || D3.K.tone(L.kind === 'zip' ? 880 : 520, 0.14, {type: 'triangle'}); } catch(e){} } return false; }
   if(Lk.st === 'ride'){ const f = G.skip ? 1 : Math.min(1, Lk.t / L.dur), c = L.at(f); L.place(f);
     G.R.forEach((r, i) => { const s = L.seat(i); r.set(c.x + s[0], c.y + s[1], c.z + s[2], Math.PI / 2); r.pose = i % 2 && L.pose === 'wave' ? 'wave' : L.pose === 'wave' ? 'idle' : L.pose; r.air = L.air != null ? L.air : -1; });
     if(f >= 1){ Lk.st = 'off'; Lk.t = 0; const I1 = G.W.isl[G.isl[G.k]];
@@ -1073,10 +1078,10 @@ function lookBy(dx, dy){ const V = G.V; V.uy = (V.uy == null ? V.cy : V.uy) - dx
 function lookAhead(){ const r = G.R[G.me]; if(r) G.V.uy = G.V.cy + Math.atan2(Math.sin(r.yaw - G.V.cy), Math.cos(r.yaw - G.V.cy)); }
 function lookKeys(dt){ const k = G.keys; if((k.tl || k.tr) && mazeLook()) lookBy(((k.tr || 0) - (k.tl || 0)) * 2.4 * dt, 0); }
 function toWorld(sx, sy){ const f = new D3.T.Vector3(); D3.cam.getWorldDirection(f); f.y = 0; f.normalize(); return [-f.z * sx - f.x * sy, f.x * sx - f.z * sy]; }
-function jumpPress(){ if(!G || G.paused) return; if(['intro', 'link'].includes(G.ph)){ G.skip = true; return; } if(G.ph === 'hop'){ if(!G.meReady && G.mv.jt < 0 && G.mv.sl <= 0){ G.mv.jt = 0; D3.K.tone(520, 0.08, {type: 'triangle'}); } return; }
+function jumpPress(){ if(!G || G.paused) return; if(['intro', 'link'].includes(G.ph)){ G.skip = true; return; } if(G.ph === 'hop'){ if(!G.meReady && G.mv.jt < 0 && G.mv.sl <= 0){ G.mv.jt = 0; snSay('jump') || D3.K.tone(520, 0.08, {type: 'triangle'}); } return; }
   if(G.ph !== 'play') return; const o = cur();
   if(o.st === 'tiles') DBE.ST.tiles.input(G.S, G.me, {hop: true}); else DBE.ST[o.st].input(G.S, G.me, {jump: true}); }
-function slidePress(){ if(!G || G.paused) return; if(G.ph === 'hop'){ if(!G.meReady && G.mv.sl <= 0 && G.mv.slcd <= 0 && G.mv.jt < 0){ G.mv.sl = 0.45; G.mv.slcd = 0.95; D3.K.tone(300, 0.12, {type: 'sine'}); } return; }
+function slidePress(){ if(!G || G.paused) return; if(G.ph === 'hop'){ if(!G.meReady && G.mv.sl <= 0 && G.mv.slcd <= 0 && G.mv.jt < 0){ G.mv.sl = 0.45; G.mv.slcd = 0.95; snSay('slide') || D3.K.tone(300, 0.12, {type: 'sine'}); } return; }
   if(G.ph !== 'play') return; const o = cur(); if(STICK_ST.includes(o.st)) DBE.ST[o.st].input(G.S, G.me, {slide: true}); }
 /* ✋ interact: 🐧 Dash talks · your ring = "I'm ready" · 🤾 throw in Dodge Ball · else a wave */
 const DASH_TIPS = ['🐧 Dash: Hi! Hop on your glowing ring when you are ready!', '🐧 Dash: 🧭 Stuck in a maze dead end? Look for a 🔓 flower lock — or follow your 🌸 petals back!', '🐧 Dash: 👆 In the garden maze, drag the screen to look around — double-tap to look ahead!', '🐧 Dash: 🫧 Watch the others — every tile they find stays marked!', '🐧 Dash: 🌧️ Rings on the floor = something is falling there. Run!', '🐧 Dash: 🤾 Out? Keep throwing from the jail — a hit brings you back in!', '🐧 Dash: 🎯 Hold Throw to aim, let go to throw — wait for the red arrow for a super-fast ball!', '🐧 Dash: 🛝 Slide is a fast dash — and you duck under high balls!', '🐧 Dash: 🌋 Orange tiles turn to lava — and a 🌊 wave? Jump it or find a grey rock!', '🐧 Dash: 🏃 Jump the gaps, run onto the yellow pads — and wait for the pillows!', '🐧 Dash: 🪜 Read the sign at the bottom of the stairs — that colour pair crumbles!', '🐧 Dash: ✋ See a ❗ over you? Somebody is reaching — jump!', '🐧 Dash: 🎩 Keep your eyes on the ball when 🐙 Wobbles shuffles!', '🐧 Dash: 🌀 The ⬆️ face goes UP — so its box stays on top!', '🐧 Dash: 🎯 Pull the stick back further to throw further — watch the landing ring!'];
@@ -1198,33 +1203,38 @@ function goalFx(st, e, mine){ const V = D3.V, r = G && G.R[e.i]; if(!V || !r) re
   else if(e.type === 'ribbon') V.play('cheer', at(1.2), {u: 1.1, ramp: 'candy', k});
   else if(e.type === 'right' && (st === 'cups' || st === 'spot')) V.play('pop', at(1.4), {u: 0.9, col: st === 'cups' ? '#FFC93C' : '#FF8CC6', k});
   else if(e.type === 'finish' && G.S && G.S.run.filter(P => P.done).length === 1) V.play('cheer', at(1.4), {u: 1, ramp: 'rainbow', k}); }
+/* 🔊 db-snd1: DashboreeSound knows what each moment sounds like. OLD = the beeps from before: they play only while a sound pack is not there yet (or offline without it) */
+const BEEP = {tone: (f, d, o) => D3.K.tone(f, d, o), play: n => UISound.play(n)}, HUSH = {tone(){}, play(){}}; let OLD = BEEP;
+const SN = window.DashboreeSound ? DashboreeSound.make({get: () => G, ear: () => { const r = G.R[G.me], m = D3.cam.matrixWorld.elements, L = Math.hypot(m[0], m[2]) || 1; return {x: r.x, z: r.z, rx: m[0] / L, rz: m[2] / L}; }}) : null;
+const snSay = n => !!(SN && SN.say(n));
 /* ---------- events → sounds · FX · floaties (the act's CONTACT = the engine's event tick) ---------- */
-function onEvent(e){ const o = cur(), V = G.V, C = {K: D3.K, P: D3.P, H: D3.H, col: G.helm};   /* col = each runner's colour (you 🩷) */ if(e.type === 'toss' || e.type === 'teased') return teaseEvent(e); if(D3.FX) D3.FX.ev(o.st, e, e.i === G.me); DBV[o.st].onEvent(V, G.S, C, e, G.t); if(D3.FX) D3.FX.ev();
-  const mine = e.i === G.me, K = D3.K;
+function onEvent(e){ const o = cur(); OLD = SN && SN.event(o.st, e, G.S) ? HUSH : BEEP; const V = G.V, C = {K: D3.K, P: D3.P, H: D3.H, col: G.helm};   /* col = each runner's colour (you 🩷) */ if(e.type === 'toss' && !e.b || e.type === 'teased') return teaseEvent(e);   /* ⚓ the otters' toss {b} goes to roadEvent */
+  if(D3.FX) D3.FX.ev(o.st, e, e.i === G.me); DBV[o.st].onEvent(V, G.S, C, e, G.t); if(D3.FX) D3.FX.ev();
+  const mine = e.i === G.me, K = OLD;
   goalFx(o.st, e, mine);
   if(e.type === 'hop' && mine) K.tone(520, 0.08, {type: 'triangle'});
-  if(e.type === 'land' && mine) UISound.play('pop');
+  if(e.type === 'land' && mine) OLD.play('pop');
   if(e.type === 'mark' && e.real) K.tone(880, 0.1, {type: 'sine'});
-  if(e.type === 'trap'){ const kn = DBE.ST.tiles.KINDS[e.kind]; if(mine){ UISound.play('error'); banner(kn.icon + ' ' + kn.name + (e.back ? ' — back to the start!' : '!')); } trapSound(e.kind); }
-  if(e.type === 'finish'){ if(mine){ UISound.play('success'); big('🏁 ' + placeWord(G.S.run.filter(P => P.done).length - 1)); } else K.tone(660, 0.12, {type: 'square'}); }
-  if(e.type === 'hit'){ if(mine){ UISound.play('error'); try { navigator.vibrate && navigator.vibrate(40); } catch(x){} } K.tone(180, 0.12, {type: 'square'}); }
+  if(e.type === 'trap'){ const kn = DBE.ST.tiles.KINDS[e.kind]; if(mine){ OLD.play('error'); banner(kn.icon + ' ' + kn.name + (e.back ? ' — back to the start!' : '!')); } trapSound(e.kind); }
+  if(e.type === 'finish'){ if(mine){ OLD.play('success'); big('🏁 ' + placeWord(G.S.run.filter(P => P.done).length - 1)); } else K.tone(660, 0.12, {type: 'square'}); }
+  if(e.type === 'hit'){ if(mine){ OLD.play('error'); try { navigator.vibrate && navigator.vibrate(40); } catch(x){} } K.tone(180, 0.12, {type: 'square'}); }
   if(e.type === 'land' && o.st === 'rain' && Math.random() < 0.35) K.tone(o.st === 'rain' && G.S.kind === 'snow' ? 300 : 220, 0.05, {type: 'sine'});
   if(e.type === 'out' && mine) banner('😵 Out! Watch the others…');
   if(e.type === 'slide' && mine) K.tone(300, 0.12, {type: 'sine'});
   if(e.type === 'throw'){ K.tone(mine ? 420 : 360, 0.08, {type: 'triangle'}); }
   if(e.type === 'pick' && mine){ K.tone(700, 0.06, {type: 'sine'}); if(o.st === 'dodge' && !G.aimTold){ G.aimTold = true; banner('🎯 Got it! HOLD 🤾 Throw (or press on the court) to aim · let go to throw · hold till the arrow goes red = super fast!'); } }
   if(e.type === 'aim' && mine) K.tone(560, 0.05, {type: 'triangle'});
-  if(o.st === 'dodge' && e.type === 'hit'){ if(e.by === G.me) { UISound.play('success'); G.tags.float(G.me, '🎯', 1.2, G.t); } if(mine){ banner('😵 Out! Go to the 🟧 jail and keep throwing — a hit brings you back!'); } }
-  if(e.type === 'back' && e.i === G.me){ banner('🎉 Back in!'); UISound.play('success'); }
-  if(e.type === 'roundWin'){ const mineT = G.S.run[G.me].team === e.team; big((e.team ? '🩵' : '🩷') + ' ' + e.rounds[0] + ' : ' + e.rounds[1]); UISound.play(mineT ? 'success' : 'error'); banner(mineT ? '🎉 Your team wins the round!' : '😮 They win this round — next one!'); }
+  if(o.st === 'dodge' && e.type === 'hit'){ if(e.by === G.me) { OLD.play('success'); G.tags.float(G.me, '🎯', 1.2, G.t); } if(mine){ banner('😵 Out! Go to the 🟧 jail and keep throwing — a hit brings you back!'); } }
+  if(e.type === 'back' && e.i === G.me){ banner('🎉 Back in!'); OLD.play('success'); }
+  if(e.type === 'roundWin'){ const mineT = G.S.run[G.me].team === e.team; big((e.team ? '🩵' : '🩷') + ' ' + e.rounds[0] + ' : ' + e.rounds[1]); OLD.play(mineT ? 'success' : 'error'); banner(mineT ? '🎉 Your team wins the round!' : '😮 They win this round — next one!'); }
   if(e.type === 'round') banner('🔁 Round ' + e.n + ' — everybody back in!');
   /* 🌋 🏃 🎩 db-r0b2 */
-  if(e.type === 'fall'){ if(mine){ UISound.play('error'); try { navigator.vibrate && navigator.vibrate(40); } catch(x){} banner(o.st === 'stairs' ? '🧱 Crumble! ' + (G.S.rule ? stairsRule() : 'That step was a trick') + ' — jump over it next time' : o.st === 'dash' ? '🤸 Boing! Back to the edge — jump earlier!' : o.st === 'gravity' ? '🌀 Wheee — into the net! Boing back up the spring pad' : G.S.kind === 'fall' ? '🕳️ Whoops — bounce back!' : '🔥 Hot hot hot!'); } K.tone(o.st === 'lava' && G.S.kind !== 'fall' ? 760 : 260, 0.12, {type: 'triangle'}); }
+  if(e.type === 'fall'){ if(mine){ OLD.play('error'); try { navigator.vibrate && navigator.vibrate(40); } catch(x){} banner(o.st === 'stairs' ? '🧱 Crumble! ' + (G.S.rule ? stairsRule() : 'That step was a trick') + ' — jump over it next time' : o.st === 'dash' ? '🤸 Boing! Back to the edge — jump earlier!' : o.st === 'gravity' ? '🌀 Wheee — into the net! Boing back up the spring pad' : G.S.kind === 'fall' ? '🕳️ Whoops — bounce back!' : '🔥 Hot hot hot!'); } K.tone(o.st === 'lava' && G.S.kind !== 'fall' ? 760 : 260, 0.12, {type: 'triangle'}); }
   if(e.type === 'wobble'){ K.tone(150, 0.25, {type: 'sawtooth'}); if(!G.wobTold){ G.wobTold = true; banner('🐙 Wobbles shakes the floor! Hold on…'); } }
   if(e.type === 'wave' && !G.waveTold){ G.waveTold = true; banner('🌊 A lava wave! 🎈 Jump it — or stand on a grey 🪨 rock'); }
   if(e.type === 'warn' && o.st === 'lava') K.tone(520, 0.05, {type: 'sine'});
   if(e.type === 'boing') K.tone(mine ? 300 : 260, 0.18, {type: 'triangle'}), mine && setTimeout(() => K.tone(900, 0.12, {type: 'sine'}), 90);
-  if(e.type === 'bonk'){ if(mine){ UISound.play('error'); } K.tone(180, 0.1, {type: 'square'}); }
+  if(e.type === 'bonk'){ if(mine){ OLD.play('error'); } K.tone(180, 0.1, {type: 'square'}); }
   if(o.st === 'cups') cupsEvent(e, mine);
   if(o.st === 'gravity') gravityEvent(e, mine);
   if(o.st === 'target') targetEvent(e, mine);
@@ -1237,13 +1247,13 @@ function onEvent(e){ const o = cur(), V = G.V, C = {K: D3.K, P: D3.P, H: D3.H, c
   if(o.st === 'tower') towerEvent(e, mine); }
 /* ⚓ Harbour Dash (db-r1c1): 📯 honk · 💦 splash → 🦭 · 🔔 ring */
 /* 👟 db-r1e1 Tap Track: sounds + Dash's tips (each once) */
-function trackEvent(e, mine){ const K = D3.K;
-  if(e.type === 'help' && (mine || e.j === G.me)){ UISound.play('success'); const nm = i => (G.R[i] || {}).name || 'a friend'; banner(mine ? '🤝 You helped ' + nm(e.j) + ' up — focus for you both! 💛' : '🤝 ' + nm(e.i) + ' helped you up! 💛'); return; }
+function trackEvent(e, mine){ const K = OLD;
+  if(e.type === 'help' && (mine || e.j === G.me)){ OLD.play('success'); const nm = i => (G.R[i] || {}).name || 'a friend'; banner(mine ? '🤝 You helped ' + nm(e.j) + ' up — focus for you both! 💛' : '🤝 ' + nm(e.i) + ' helped you up! 💛'); return; }
   if(!mine) { if(e.type === 'ribbon'){ K.tone(1046, 0.25, {type: 'triangle'}); } return; }
   if(e.type === 'tap'){ K.tone(e.side === 'L' ? 330 : 392, 0.04, {type: 'triangle', vol: 0.5}); G.tapHint = (G.tapHint || 0) + 1; if(G.tapHint === 12) $('db-taps').querySelector('.hint').classList.add('fade'); }
   if(e.type === 'stumble'){ K.tone(150, 0.1, {type: 'square'}); if(!G.trStumTold){ G.trStumTold = true; banner('👆👆 Left, then right! The same finger twice = a little stumble'); } }
   if(e.type === 'shimmer'){ K.tone(1320, 0.12, {type: 'sine'}); setTimeout(() => K.tone(1568, 0.12, {type: 'sine'}), 110); if(!G.trLureTold){ G.trLureTold = true; banner('✨ Ooh, a stall! It pulls you over — steer AWAY (⬅️ ➡️) to stay focused 🎯'); } }
-  if(e.type === 'fight'){ UISound.play('pop'); if(!G.trFightTold){ G.trFightTold = true; banner('🎯 Focus back! Not now, candy — the ribbon is waiting'); } }
+  if(e.type === 'fight'){ OLD.play('pop'); if(!G.trFightTold){ G.trFightTold = true; banner('🎯 Focus back! Not now, candy — the ribbon is waiting'); } }
   if(e.type === 'stop'){ K.tone(523, 0.12, {type: 'sine'}); setTimeout(() => K.tone(440, 0.18, {type: 'sine'}), 140); if(!G.trStopTold){ G.trStopTold = true; banner('😋 A candy break… oops! Next time steer away when it shimmers'); } }
   if(e.type === 'trip'){ K.tone(110, 0.25, {type: 'sawtooth'}); if(!G.trTripTold){ G.trTripTold = true; banner(e.ob === 'cart' ? '🛒 A cart rolled in! Flick across the middle (Space) to the other half' : e.ob === 'banner' ? '🎏 Swipe ⬇️ (S) to slide under the banners!' : '🚧 Swipe ⬆️ (W) to jump the fences and traps!'); } }
   if(e.type === 'jump') K.tone(520, 0.08, {type: 'triangle'});
@@ -1252,33 +1262,33 @@ function trackEvent(e, mine){ const K = D3.K;
   if(e.type === 'gate'){ K.tone(784, 0.08, {type: 'sine'}); setTimeout(() => K.tone(1175, 0.14, {type: 'sine'}), 70); if(!G.trGateTold){ G.trGateTold = true; banner('🌟 Shortcut gate — whoosh! Cross ↔️ the middle line to catch the next one'); } }
   if(e.type === 'syrup'){ K.tone(196, 0.2, {type: 'sine'}); if(!G.trSyrTold){ G.trSyrTold = true; banner('🍯 Sticky syrup! Cross ↔️ to the other half to keep your speed'); } }
   if(e.type === 'zone'){ K.tone(880, 0.1, {type: 'sine'}); setTimeout(() => K.tone(1175, 0.15, {type: 'sine'}), 100); banner('✨ In the zone! Full focus = a little faster'); }
-  if(e.type === 'ribbon'){ UISound.play('success'); banner('🎀 SNAP! You broke the ribbon — the candles are lit! 🕯️'); } }
+  if(e.type === 'ribbon'){ OLD.play('success'); banner('🎀 SNAP! You broke the ribbon — the candles are lit! 🕯️'); } }
 function trackPill(){ const P = G && G.S && G.S.run && G.S.run[G.me]; if(!P || P.focus == null) return; const E = DBE.ST.track;
   $('t-h').classList.toggle('hidden', !(G.ph === 'play' && E.canHelp(G.S, G.me) >= 0));   /* 🤝 */
   if(!G.trCartTold && G.ph === 'play' && P.st === 'run' && G.S.obs.some(ob => ob.k === 'cart' && P.z - ob.z > 0 && P.z - ob.z < E.CARTSEE && ob.h === E.half(P.lane))){ G.trCartTold = true; UISound.play('pop'); banner('🛒 A candy cart is rolling into your half — flick across the middle ↔️ (Space)!'); } const el = $('db-focus'); el.querySelector('i').style.width = Math.round(Math.max(0, P.focus) * 100) + '%'; el.classList.toggle('low', P.focus < 0.35 && P.st === 'run'); el.classList.toggle('zone', !!P.zone); }
 function trackIn(o){ if(!G || G.paused || G.ph !== 'play' || !cur() || cur().st !== 'track' || !G.S) return false; DBE.ST.track.input(G.S, G.me, o); return true; }
-function roadEvent(e, mine){ const K = D3.K;
+function roadEvent(e, mine){ const K = OLD;
   if(e.type === 'honk' && G.S && G.S.run[G.me] && Math.abs(G.S.lanes[e.k].z0 - G.S.run[G.me].z) < 3.4) K.tone(392, 0.09, {type: 'square'}), setTimeout(() => K.tone(330, 0.12, {type: 'square'}), 110);
   if(e.type === 'boing' && mine && !G.roadBoingTold){ G.roadBoingTold = true; banner('🛒 Boing! Wait for the gap — listen for the 📯 honk'); }
-  if(e.type === 'splash'){ K.tone(mine ? 240 : 200, 0.2, {type: 'sine'}); if(mine){ UISound.play('error'); banner(G.S.hard ? '💦 Splash — out!' : '💦 Splash! 🦭 Sealy the lifeguard pops you back on the bank'); } }
+  if(e.type === 'splash'){ K.tone(mine ? 240 : 200, 0.2, {type: 'sine'}); if(mine){ OLD.play('error'); banner(G.S.hard ? '💦 Splash — out!' : '💦 Splash! 🦭 Sealy the lifeguard pops you back on the bank'); } }
   if(e.type === 'seal' && mine) K.tone(700, 0.08, {type: 'triangle'});
   if(e.type === 'toss'){ const me = G.S && G.S.run[G.me]; if(me && Math.hypot(e.b.x - me.x, e.b.z - me.z) < 2.5) K.tone(620, 0.12, {type: 'sine'}); if(!G.roadTossTold){ G.roadTossTold = true; banner('🎈 The otters toss water balloons! Step out of the 🔵 blue ring'); } }
   if(e.type === 'pop') K.tone(180, 0.08, {type: 'triangle'});
   if(e.type === 'whistle'){ K.tone(880, 0.3, {type: 'sine'}); setTimeout(() => K.tone(1046, 0.4, {type: 'sine'}), 320); if(!G.roadTrainTold){ G.roadTrainTold = true; banner('🚂 Toot toot! The dock train brings the finale fireworks — wait on the yellow-black kerb'); } }
-  if(e.type === 'soak' && mine){ UISound.play('error'); banner(e.by === 'gull' ? '🐦 Whoosh! The gull got you — step aside or 🎈 jump next time' : e.by === 'wave' ? '🌊 Soaked by the wave — 🎈 jump it next time!' : '💦 Soaked! Watch the 🔵 ring'); }
+  if(e.type === 'soak' && mine){ OLD.play('error'); banner(e.by === 'gull' ? '🐦 Whoosh! The gull got you — step aside or 🎈 jump next time' : e.by === 'wave' ? '🌊 Soaked by the wave — 🎈 jump it next time!' : '💦 Soaked! Watch the 🔵 ring'); }
   if(e.type === 'gull'){ K.tone(1200, 0.08, {type: 'square'}); if(!G.roadGullTold){ G.roadGullTold = true; banner('🐦 A gull swoops from the lighthouse — get off its shadow line or 🎈 jump!'); } }
   if(e.type === 'wave'){ K.tone(120, 0.35, {type: 'sine'}); if(!G.roadWaveTold){ G.roadWaveTold = true; banner('🌊 A big wave rolls in from behind — 🎈 jump it!'); } }
-  if(e.type === 'drop' && mine){ UISound.play('error'); banner(G.S.hard ? '🕳️ Down the hatch — out!' : '🕳️ Down the hatch! 🦭 Sealy brings you back — wait while the lid rattles'); }
+  if(e.type === 'drop' && mine){ OLD.play('error'); banner(G.S.hard ? '🕳️ Down the hatch — out!' : '🕳️ Down the hatch! 🦭 Sealy brings you back — wait while the lid rattles'); }
   if(e.type === 'ring'){ [988, 1319, 988].forEach((f, q) => setTimeout(() => K.tone(f, 0.25, {type: 'sine'}), q * 160)); } }
 /* 🪜 Trick Stairs (db-r1a): the colour rule · icy slips · rolling balls */
 function stairsRule(){ const r = G.S.rule, C = DBE.ST.stairs.COLS; return r ? C[r.A].e + ' then ' + C[r.B].e + ' = 💥' : ''; }
-function stairsEvent(e, mine){ const K = D3.K;
-  if(e.type === 'slip'){ K.tone(mine ? 420 : 360, 0.22, {type: 'sine'}); setTimeout(() => K.tone(220, 0.18, {type: 'sine'}), 120); if(mine){ UISound.play('error'); banner('🛝 Wheee — an icy step! 🎈 Jump OVER the shiny blue ones'); } }
+function stairsEvent(e, mine){ const K = OLD;
+  if(e.type === 'slip'){ K.tone(mine ? 420 : 360, 0.22, {type: 'sine'}); setTimeout(() => K.tone(220, 0.18, {type: 'sine'}), 120); if(mine){ OLD.play('error'); banner('🛝 Wheee — an icy step! 🎈 Jump OVER the shiny blue ones'); } }
   if(e.type === 'bonk' && e.by === 'ball' && mine && !G.ballTold){ G.ballTold = true; banner('🎳 Bonk! Step up or down the screen to dodge the balls — or 🎈 hop them'); }
   if(e.type === 'roll' && (e.w || 0) < 2) K.tone(110, 0.35, {type: 'triangle'});
   if(e.type === 'block' && e.i === G.me){ K.tone(180, 0.08, {type: 'square'}); if(!G.blockTold){ G.blockTold = true; banner('🚧 A block wall! Go round through the open gap — balls bounce over the blocks'); } }
   if(e.type === 'reach' && e.j === G.me){ K.tone(760, 0.07, {type: 'square'}); if(!G.reachTold){ G.reachTold = true; banner('❗ Someone is reaching for you — 🎈 jump to break free!'); } }
-  if(e.type === 'grab'){ if(e.i === G.me){ UISound.play('pop'); K.tone(640, 0.12, {type: 'triangle'}); } if(e.j === G.me){ UISound.play('error'); banner('✋ ' + ((G.R[e.i] && G.R[e.i].name) || 'A friend') + ' is holding you! Jump when you see ❗'); } if(e.i !== G.me && e.j !== G.me) K.tone(330, 0.06, {type: 'triangle'}); } }
+  if(e.type === 'grab'){ if(e.i === G.me){ OLD.play('pop'); K.tone(640, 0.12, {type: 'triangle'}); } if(e.j === G.me){ OLD.play('error'); banner('✋ ' + ((G.R[e.i] && G.R[e.i].name) || 'A friend') + ' is holding you! Jump when you see ❗'); } if(e.i !== G.me && e.j !== G.me) K.tone(330, 0.06, {type: 'triangle'}); } }
 /* 🗺️ db-r1b the gardener's map (top left) — db-r1b2 (Aowu 09:05): it only draws the paths YOU walked, the rest is fog · 🏁 always marked · your arrow = where you face */
 function mazeMap(){ const cv = $('db-map'), on = !!(G && G.S && ['ready', 'play', 'over'].includes(G.ph) && cur() && cur().st === 'maze' && G.S.key === 'maze'); if(cv.classList.contains('hidden') === on) cv.classList.toggle('hidden', !on); if(!on) return;
   const now = performance.now(); if(G.mapT && now - G.mapT < 80) return; G.mapT = now;
@@ -1309,76 +1319,76 @@ function puzPick(j){ if(!G || G.puz == null) return; const k = G.puz, r = DBE.ST
   if(r === true){ puzClose(); return; } if(r === 'step'){ UISound.play('success'); puzDraw(); return; }
   UISound.play('error'); const c = document.querySelector('#db-puz .card'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); setTimeout(() => { if(G && G.puz === k) puzDraw(); }, 450); }
 /* 🧭 Chase Maze (db-r1b): the gate clock · Wobbles' tickle · first steps in */
-function mazeEvent(e, mine){ const K = D3.K;
+function mazeEvent(e, mine){ const K = OLD;
   if(e.type === 'warn'){ K.tone(1320, 0.05, {type: 'sine'}); setTimeout(() => K.tone(990, 0.05, {type: 'sine'}), 160); }
   if(e.type === 'flip'){ K.tone(260, 0.2, {type: 'triangle'}); setTimeout(() => K.tone(390, 0.14, {type: 'triangle'}), 110); if(!G.flipTold){ G.flipTold = true; banner('⏱️ Swish! The purple gates swing every 6 s — a closed way opens somewhere else'); } }
   if(e.type === 'tickle'){ K.tone(700, 0.08, {type: 'square'}); setTimeout(() => K.tone(880, 0.08, {type: 'square'}), 90); setTimeout(() => K.tone(1040, 0.1, {type: 'square'}), 180);
-    if(mine){ puzClose(); UISound.play('error'); try { navigator.vibrate && navigator.vibrate(40); } catch(x){} banner(G.S.hard ? '🐙 Tickle! Out this time — watch where Wobbles walks' : '🐙 Hee hee! Wobbles hides in the wrong ways — back you go!'); } }
+    if(mine){ puzClose(); OLD.play('error'); try { navigator.vibrate && navigator.vibrate(40); } catch(x){} banner(G.S.hard ? '🐙 Tickle! Out this time — watch where Wobbles walks' : '🐙 Hee hee! Wobbles hides in the wrong ways — back you go!'); } }
   if(e.type === 'enter' && mine && !G.mazeTold){ G.mazeTold = true; K.tone(660, 0.08, {type: 'sine'}); }
   if(e.type === 'secret'){ K.tone(520, 0.12, {type: 'triangle'}); setTimeout(() => K.tone(780, 0.12, {type: 'triangle'}), 120); setTimeout(() => K.tone(1040, 0.16, {type: 'triangle'}), 240);
-    banner(mine ? '🌿 The hedge opens — a gardener\'s shortcut! It stays open for everyone' : '🌿 ' + ((G.R[e.i] && G.R[e.i].name) || 'Someone') + ' opened a secret hedge!'); if(mine) UISound.play('success'); }
+    banner(mine ? '🌿 The hedge opens — a gardener\'s shortcut! It stays open for everyone' : '🌿 ' + ((G.R[e.i] && G.R[e.i].name) || 'Someone') + ' opened a secret hedge!'); if(mine) OLD.play('success'); }
   if(e.type === 'step' && mine) banner('✅ One right — one more pattern!');
   if(e.type === 'nope' && mine) banner('🌸 Not that one — here is a new pattern'); }
 /* 🔓 the first time you stand at a flower lock: tell you what it is */
 function mazeLockTip(){ if(G && G.ph === 'play' && !G.lockTold && mazeLock() >= 0){ G.lockTold = true; banner('🔓 A flower lock! Tap 🔓 Lock to solve its pattern and open a shortcut — or run back'); } }
 function grabHold(on){ if(!G || G.ph !== 'play' || !cur() || cur().st !== 'stairs') return false; DBE.ST.stairs.input(G.S, G.me, {grab: on}); return true; }   /* ✋ db-r1a2: hold the action button (or E / F) */
 /* 🌀 Gravity Drop: the ⬆️ box · 3-2-1 · whoosh · safe! */
-function gravityEvent(e, mine){ const K = D3.K;
+function gravityEvent(e, mine){ const K = OLD;
   if(e.type === 'lit'){ K.tone(990, 0.12, {type: 'triangle'}); const H = G.S.help || {}; if(!G.litTold){ G.litTold = true; banner(H.face === 'blink' ? '💀 The ⬆️ face glows only ONCE — remember that box and run!' : '🌀 That box has a glowing ⬆️ face — that face goes UP. Stand on its box!'); }
     else if(e.k === H.ring && H.beacon && !G.ringTold){ G.ringTold = true; banner('🔦 No more circle — follow the beacon to the ⬆️ box!'); } }
   if(e.type === 'fake'){ K.tone(1500, 0.05, {type: 'square'}); setTimeout(() => K.tone(1300, 0.05, {type: 'square'}), 90); if(!G.fakeTold){ G.fakeTold = true; banner('✨ A flicker is a fake-out — wait for the STEADY glow!'); } }   /* 🪜 db-gd1 */
   if(e.type === 'crumble'){ K.tone(200, 0.25, {type: 'triangle'}); if(!G.crumbleTold){ G.crumbleTold = true; banner('🧱 Edge bricks fall away — the top gets smaller!'); } }
   if(e.type === 'count'){ big(String(e.n)); say321(e.n); }
   if(e.type === 'tip'){ big('🌀 Whoosh!'); K.tone(140, 0.45, {type: 'sawtooth'}); setTimeout(() => K.tone(90, 0.3, {type: 'sine'}), 260); }
-  if(e.type === 'stay' && mine){ UISound.play('success'); G.tags.float(G.me, '⭐', 1.2, G.t); } }
+  if(e.type === 'stay' && mine){ OLD.play('success'); G.tags.float(G.me, '⭐', 1.2, G.t); } }
 /* 🎯 Target Dash: new kit · hit · miss */
 const KIT_SAY = {bow: '🏹 A bow!', lance: '🔱 A lance — throw it!', ball: '⚽ A ball — kick it!', disc: '🥏 A frisbee!', water: '💦 A water balloon!'};
-function targetEvent(e, mine){ const K = D3.K, S0 = G.S;
-  if(e.type === 'bull'){ K.tone(1200, 0.1, {type: 'square'}); if(mine){ UISound.play('success'); big('🎯 Hit! ' + S0.run[G.me].hits + '/3'); } }
+function targetEvent(e, mine){ const K = OLD, S0 = G.S;
+  if(e.type === 'bull'){ K.tone(1200, 0.1, {type: 'square'}); if(mine){ OLD.play('success'); big('🎯 Hit! ' + S0.run[G.me].hits + '/3'); } }
   if(e.type === 'spot' && mine) banner('➡️ Spot ' + (e.k + 1) + ': ' + (KIT_SAY[e.kit] || ''));
-  if(e.type === 'miss'){ K.tone(220, 0.1, {type: 'sine'}); if(mine){ UISound.play('error'); banner(e.kit === 'water' ? '💦 Splash — missed! Grab another…' : '💨 Missed — grab another from the rack!'); } } }
+  if(e.type === 'miss'){ K.tone(220, 0.1, {type: 'sine'}); if(mine){ OLD.play('error'); banner(e.kit === 'water' ? '💦 Splash — missed! Grab another…' : '💨 Missed — grab another from the rack!'); } } }
 /* 🍪 db-r2a1 Spot Swap = the Cookie Floor: Grandma Baker's order card (big + goal pill + read aloud) · 🐙 swap tell · 🔔 bell · crunch */
 function spotCard(c){ return !c ? '' : c.k === 'pic' ? c.show + ' starts with…?' : c.k === 'sum' ? c.show + ' = ?' : c.show; }
 function spotSay(text){ try { if(!text || !window.speechSynthesis || !UISound.get().enabled || navigator.webdriver) return; const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.speak(u); } catch(e){} }
-function spotEvent(e, mine){ const K = D3.K, S0 = G.S, P = S0.run[G.me], gt = $('db-goal').querySelector('.gt');
+function spotEvent(e, mine){ const K = OLD, S0 = G.S, P = S0.run[G.me], gt = $('db-goal').querySelector('.gt');
   if(e.type === 'shuffle'){ K.tone(520, 0.08, {type: 'triangle'}); setTimeout(() => K.tone(700, 0.08, {type: 'triangle'}), 120); if(gt) gt.textContent = '🔀 The tray turns…'; if(e.r === 0) banner('🐧 Dash: Grandma Baker\'s cookies slide about! Wait for your order card 🃏'); }
-  if(e.type === 'deal' && P && P.card){ const txt = spotCard(P.card); big('🃏 ' + txt); if(gt) gt.textContent = '🍪 Find: ' + txt; spotSay(P.card.say); UISound.play('pop');
+  if(e.type === 'deal' && P && P.card){ const txt = spotCard(P.card); big('🃏 ' + txt); if(gt) gt.textContent = '🍪 Find: ' + txt; spotSay(P.card.say); OLD.play('pop');
     if(e.r === 0) setTimeout(() => banner(P.card.k === 'sum' ? '🧮 Add them up — then stand on that cookie!' : P.card.k === 'pic' ? '🔤 What letter does it start with? Stand on that cookie!' : '🏃 Run and stand on YOUR cookie before the 🔔 bell!'), 900); }
   if(e.type === 'tell'){ K.tone(300, 0.2, {type: 'sine'}); if(!G.spotTold){ G.spotTold = true; banner('🐙 Wobbles: "I\'ll help sort!" — watch the 💜 purple cookies!'); } }
   if(e.type === 'swap') K.tone(240, 0.12, {type: 'sawtooth'}), setTimeout(() => K.tone(480, 0.1, {type: 'sine'}), 100);
   if(e.type === 'count'){ big(String(e.n)); say321(e.n); }
   if(e.type === 'lock'){ K.tone(1320, 0.18, {type: 'triangle'}); setTimeout(() => K.tone(1760, 0.22, {type: 'triangle'}), 140); }
-  if(e.type === 'right' && mine){ UISound.play('success'); big(e.rank === 0 ? '🍪 Yum — first!' : '🍪 Right cookie!'); }
-  if(e.type === 'wrong'){ K.tone(160, 0.14, {type: 'square'}); if(mine){ UISound.play('error'); big('🍓 Crunch — sticky!'); if(P && P.card) banner('🧁 Your card said ' + spotCard(P.card).replace(' = ?', '') + ' → the cookie with ' + P.card.ans + '. Next one!'); } }
+  if(e.type === 'right' && mine){ OLD.play('success'); big(e.rank === 0 ? '🍪 Yum — first!' : '🍪 Right cookie!'); }
+  if(e.type === 'wrong'){ K.tone(160, 0.14, {type: 'square'}); if(mine){ OLD.play('error'); big('🍓 Crunch — sticky!'); if(P && P.card) banner('🧁 Your card said ' + spotCard(P.card).replace(' = ?', '') + ' → the cookie with ' + P.card.ans + '. Next one!'); } }
   if(e.type === 'back' && gt) gt.textContent = DBE.STATIONS.spot.goal; }
 /* 🎵 db-r2b1 Beat Hop = the Lily-Pad Band: frogs count in · kick every beat + ribbit on 2 and 4 · every landing plays its lane's note · 🤫 rests · splash tips (each once) */
-function beatEvent(e, mine){ const K = D3.K, S0 = G.S, NOTE = DBV.beat.NOTE;
+function beatEvent(e, mine){ const K = OLD, S0 = G.S, NOTE = DBV.beat.NOTE;
   if(e.type === 'count'){ big(['', '1', '2', '3', '4'][5 - e.n] || ''); K.tone(e.n === 1 ? 880 : 660, 0.09, {type: 'triangle', gain: 0.3});
     if(e.n === 4) banner(S0.L === 0 ? '🐸 The frogs count you in! Press 🎈 and your hop lands ON the beat · 🕹️ left / right picks the pad' : '🐸 Press 🎈 ON the beat — you land on the next one · 🌸 pink pads only!'); }
-  if(e.type === 'beat'){ K.tone(e.rest ? 300 : 110, e.rest ? 0.05 : 0.12, {type: 'sine', gain: e.rest ? 0.12 : 0.42}); if(e.k % 2 === 1) K.tone(e.rest ? 0 : 340, 0.08, {type: 'square', gain: 0.07});
+  if(e.type === 'beat'){ K.tone(e.rest ? 300 : 110, e.rest ? 0.05 : 0.12, {type: 'sine', gain: e.rest ? 0.12 : 0.42}); if(e.k % 2 === 1 && !(SN && SN.croaked(e.k))) D3.K.tone(e.rest ? 0 : 340, 0.08, {type: 'square', gain: 0.07});
     if(e.rest && !G.restTold){ G.restTold = true; banner('🤫 Shh beat! The pads close — don\'t land on it, wait one beat'); } }
-  if(e.type === 'note' && (mine || Math.random() < 0.25)) K.tone(NOTE[e.l] * (mine ? 1 : 0.5), mine ? 0.22 : 0.12, {type: 'triangle', gain: mine ? 0.32 : 0.08});
+  if(e.type === 'note' && (mine || Math.random() < 0.25)) D3.K.tone(NOTE[e.l] * (mine ? 1 : 0.5), mine ? 0.22 : 0.12, {type: 'triangle', gain: mine ? 0.32 : 0.08});
   if(e.type === 'fake' && S0.L >= 2 && !G.fakeTold){ G.fakeTold = true; banner('🐙 Wobbles\' tuba goes oom-PAH off the beat — 💜 purple pads are NOT the beat!'); }
-  if(e.type === 'splash' && mine){ UISound.play('error'); big('💦 Splash!'); const why = {offbeat: '🥁 Too early or too late — press right ON the beat', rest: '🤫 That was a shh beat — wait one', fake: '🐙 That was Wobbles\' purple fake!', bud: '🌱 Closed bud — hop to a pink 🌸 pad'}[e.why];
+  if(e.type === 'splash' && mine){ OLD.play('error'); big('💦 Splash!'); const why = {offbeat: '🥁 Too early or too late — press right ON the beat', rest: '🤫 That was a shh beat — wait one', fake: '🐙 That was Wobbles\' purple fake!', bud: '🌱 Closed bud — hop to a pink 🌸 pad'}[e.why];
     if(!G.splTold || G.splTold !== e.why){ G.splTold = e.why; banner(why); } }
-  if(e.type === 'finish'){ if(mine){ UISound.play('success'); big(e.rank === 0 ? '🎆 First to the bandstand!' : '🎼 Made it!'); } else if(e.rank === 0) K.tone(1047, 0.3, {type: 'triangle', gain: 0.2}); } }
+  if(e.type === 'finish'){ if(mine){ OLD.play('success'); big(e.rank === 0 ? '🎆 First to the bandstand!' : '🎼 Made it!'); } else if(e.rank === 0) K.tone(1047, 0.3, {type: 'triangle', gain: 0.2}); } }
 /* 📦 db-r2c1b Team Tower v2 = the Lookout Tower: a SHAPE from shaped pieces · 🔁 turn together · 🧷 hold it up · 🔭 the spyglass rock · ONE tip at a time (each once) */
-function towerEvent(e, mine){ const K = D3.K, S0 = G.S, nm = i => (G.R[i] && G.R[i].name) || 'A friend', once = k => { G.twTold = G.twTold || {}; if(G.twTold[k]) return false; G.twTold[k] = true; return true; },
+function towerEvent(e, mine){ const K = OLD, S0 = G.S, nm = i => (G.R[i] && G.R[i].name) || 'A friend', once = k => { G.twTold = G.twTold || {}; if(G.twTold[k]) return false; G.twTold[k] = true; return true; },
     me2 = a => a && a.includes(G.me), PN = {crate: '📦 crate', ladder: '🪜 ladder crate', barrel: '🛢️ barrel', plank: '🪵 plank', L: '🧱 L-crate'}, pn = c => PN[(S0.parts[c] || {}).kind] || 'piece';
-  if(e.type === 'lift' && mine){ UISound.play('pop'); K.tone(330, 0.1, {type: 'triangle', gain: 0.3}); if(once('lift')) banner('📦 Hup! Find where it fits in Dash\'s sand plan — the squares glow where something is already under them'); }
+  if(e.type === 'lift' && mine){ OLD.play('pop'); K.tone(330, 0.1, {type: 'triangle', gain: 0.3}); if(once('lift')) banner('📦 Hup! Find where it fits in Dash\'s sand plan — the squares glow where something is already under them'); }
   if(e.type === 'help'){ K.tone(740, 0.09, {type: 'square', gain: 0.12}); if(mine) banner('🙋 A ' + pn(e.c) + ' needs TWO — hold on, a friend comes to take the other end'); else if(once('help')) banner('🙋 ' + nm(e.i) + ' holds one end of a ' + pn(e.c) + ' — ✋ at the other end to lift together!'); }
-  if(e.type === 'lift2'){ K.tone(392, 0.12, {type: 'triangle', gain: 0.3}); if(e.i === G.me || e.j === G.me){ UISound.play('success'); big('🤝 Lift together!'); if(once('two')) banner('🤝 Which spot has its shape? ✋ = 🔁 turn it (you BOTH press) · 🎈 = put it down'); } }
+  if(e.type === 'lift2'){ K.tone(392, 0.12, {type: 'triangle', gain: 0.3}); if(e.i === G.me || e.j === G.me){ OLD.play('success'); big('🤝 Lift together!'); if(once('two')) banner('🤝 Which spot has its shape? ✋ = 🔁 turn it (you BOTH press) · 🎈 = put it down'); } }
   if(e.type === 'turnask' && (e.i === G.me || e.j === G.me)){ K.tone(660, 0.07, {type: 'triangle', gain: 0.2}); if(e.j === G.me) banner('🔁 ' + nm(e.i) + ' wants to turn it — press ✋ too!'); else if(once('turnask')) banner('🔁 Turning needs both of you — your friend presses ✋ too'); }
-  if(e.type === 'turn' && me2(e.by)){ K.tone(523, 0.08, {type: 'triangle', gain: 0.25}); UISound.play('pop'); }
-  if(e.type === 'noroom' && me2(e.by)){ UISound.play('error'); banner('↔️ No room to turn here — walk it out onto the open sand first'); }
-  if(e.type === 'set' && e.by.includes(G.me)){ UISound.play('success'); big(e.by.length > 1 ? '🤝 Teamwork!' : '📦 In the plan!'); }
+  if(e.type === 'turn' && me2(e.by)){ K.tone(523, 0.08, {type: 'triangle', gain: 0.25}); OLD.play('pop'); }
+  if(e.type === 'noroom' && me2(e.by)){ OLD.play('error'); banner('↔️ No room to turn here — walk it out onto the open sand first'); }
+  if(e.type === 'set' && e.by.includes(G.me)){ OLD.play('success'); big(e.by.length > 1 ? '🤝 Teamwork!' : '📦 In the plan!'); }
   if(e.type === 'place') K.tone(180 + (e.k || 0) * 40, 0.08, {type: 'square', gain: 0.16});
-  if(e.type === 'half'){ UISound.play('success'); K.tone(1175, 0.1, {type: 'triangle', gain: 0.2}); big('🧱 Halfway!'); }
-  if(e.type === 'nosup' && mine){ UISound.play('error'); banner('🧱 Nothing under it yet — fill the spot below first (or 🧷 hold it up while a friend does)'); }
-  if(e.type === 'roll'){ K.tone(200, 0.2, {type: 'sine', gain: 0.2}); if(mine){ UISound.play('error'); banner('🛢️ It rolled off! A barrel needs the spots BESIDE it filled first'); } }
+  if(e.type === 'half'){ OLD.play('success'); K.tone(1175, 0.1, {type: 'triangle', gain: 0.2}); big('🧱 Halfway!'); }
+  if(e.type === 'nosup' && mine){ OLD.play('error'); banner('🧱 Nothing under it yet — fill the spot below first (or 🧷 hold it up while a friend does)'); }
+  if(e.type === 'roll'){ K.tone(200, 0.2, {type: 'sine', gain: 0.2}); if(mine){ OLD.play('error'); banner('🛢️ It rolled off! A barrel needs the spots BESIDE it filled first'); } }
   if(e.type === 'wob'){ K.tone(300, 0.15, {type: 'sine', gain: 0.2}); if(mine) banner('🧷 Wobbly! Keep holding it — a friend fills the 🔵 spot under it'); else if(once('wobo')) banner('🧷 ' + nm(e.i) + ' is holding a piece up — fill the 🔵 spot under it!'); }
-  if(e.type === 'lock'){ UISound.play('success'); if(e.i === G.me) big('🧷 Locked in!'); }
-  if(e.type === 'slide' && (e.i === G.me || once('slide'))){ UISound.play('error'); banner('🧷 Let go too soon — it slid back down. Hold it till the spot under it is filled'); }
+  if(e.type === 'lock'){ OLD.play('success'); if(e.i === G.me) big('🧷 Locked in!'); }
+  if(e.type === 'slide' && (e.i === G.me || once('slide'))){ OLD.play('error'); banner('🧷 Let go too soon — it slid back down. Hold it till the spot under it is filled'); }
   if(e.type === 'drop' && mine && once('drop')) banner('⬇️ Put down — a piece fits only where the plan has ITS shape');
   if(e.type === 'spy' && e.i === G.me){ K.tone(988, 0.12, {type: 'triangle', gain: 0.2}); banner('🔭 From the lookout rock you see EVERY piece\'s spot — tell your friends where things go!'); }
   if(e.type === 'whistle'){ K.tone(1568, 0.25, {type: 'square', gain: 0.12}); banner('🐧 Dash whistles: the ⏳ tide is nearly in — hurry!'); }
@@ -1388,14 +1398,14 @@ function towerEvent(e, mine){ const K = D3.K, S0 = G.S, nm = i => (G.R[i] && G.R
   if(e.type === 'raise'){ big(e.i === G.me ? '🚩 You raised the flag!' : '🚩 ' + nm(e.i) + ' raised the flag!'); K.tone(1047, 0.3, {type: 'triangle', gain: 0.25}); }
   /* db-r2c2: ⚖️ balance · 💨 gusts · 🐙 Wobbles · 💀 plan memory */
   if(e.type === 'tilt'){ K.tone(240, 0.25, {type: 'sine', gain: 0.22}); big('⚖️ It tips!'); banner(once('tilt') ? '⚖️ The top leans! Put a piece on the OTHER side (the 💗 pink spot) within ' + (S0.tiltT || DBE.ST.tower.TILTT) + ' s — or it slides off' : '⚖️ Other side — quick!'); }
-  if(e.type === 'level'){ K.tone(784, 0.12, {type: 'triangle', gain: 0.22}); if(me2(e.by)){ UISound.play('success'); big('⚖️ Balanced!'); } }
-  if(e.type === 'tip'){ UISound.play('error'); banner('⚖️ Too heavy on one side — it slid off. Bring pieces for BOTH sides together'); }
+  if(e.type === 'level'){ K.tone(784, 0.12, {type: 'triangle', gain: 0.22}); if(me2(e.by)){ OLD.play('success'); big('⚖️ Balanced!'); } }
+  if(e.type === 'tip'){ OLD.play('error'); banner('⚖️ Too heavy on one side — it slid off. Bring pieces for BOTH sides together'); }
   if(e.type === 'gust'){ K.tone(150, 0.4, {type: 'sine', gain: 0.12}); if(once('gust')) banner('💨 A sea gust! It pushes the top — keep both sides even'); }
   if(e.type === 'borrow'){ K.tone(392, 0.1, {type: 'square', gain: 0.12}); banner('🐙 Wobbles borrowed a ' + pn(e.c) + ' for his sandcastle throne! ✋ next to him to ask for it back'); }
   if(e.type === 'giveback'){ K.tone(659, 0.1, {type: 'triangle', gain: 0.22}); banner(e.i === G.me ? '🐙 "Oops, sorry! Here you go" — Wobbles gives it back' : '🐙 ' + nm(e.i) + ' asked nicely — Wobbles gives the ' + pn(e.c) + ' back'); }
   if(e.type === 'memo'){ big('💀 Remember the plan!'); banner('🐧 Dash shows the whole lookout for 5 s — then only the first layer stays in the sand (🔭 the spyglass rock still sees it all)'); }
   if(e.type === 'memoff'){ K.tone(330, 0.15, {type: 'sine', gain: 0.15}); banner('🌊 A wave washed the plan away — only the first layer is left. Who remembers?'); }
-  if(e.type === 'finish' && mine && e.rank > 0) UISound.play('success'); }
+  if(e.type === 'finish' && mine && e.rank > 0) OLD.play('success'); }
 function towerPill(){ const S0 = G.S, el = $('db-goal'); if(!S0 || !el || el.classList.contains('hidden')) return; const E = DBE.ST.tower, h = E.hintFor(S0, G.me);
   const HINT = {turn: '🔁 Turn it to fit', under: '🧱 Fill below first', roll: '🛢️ Fill its sides first', hold: '🧷 Set + hold it up', holding: '🧷 Hold it…', brace: '🙋 Need a friend', tips: '⚖️ One side tips it', ask: '🐙 Ask Wobbles'};
   const txt = S0.ph === 'climb' || S0.ph === 'flag' ? '🧗 Race to the 🚩!' : S0.ph === 'gulls' ? '🐦 The gulls help!' : S0.tip ? '⚖️ Other side! ' + Math.max(0, Math.ceil((S0.tiltT || E.TILTT) - S0.tip.acc)) + ' s' : S0.memo && S0.t < S0.memoT ? '💀 Remember it! ' + Math.ceil(S0.memoT - S0.t) + ' s' : HINT[h] ? HINT[h] + ' · ' + S0.nDone + '/' + S0.NT : E.SHAPES[S0.shape].name + ' ' + S0.nDone + '/' + S0.NT + ' · 🌊 ' + Math.max(0, Math.ceil(S0.tide - S0.t)) + ' s';
@@ -1403,22 +1413,22 @@ function towerPill(){ const S0 = G.S, el = $('db-goal'); if(!S0 || !el || el.cla
 
 /* 🎩 Magic Cups: Wobbles talks · 3-2-1 · right / wrong */
 const CUP_ITEM = {ball: '⚪ ball', apple: '🍎', fish: '🐟', star: '⭐'};
-function cupsEvent(e, mine){ const K = D3.K, S0 = G.S;
+function cupsEvent(e, mine){ const K = OLD, S0 = G.S;
   if(e.type === 'show'){ const Q = S0.rounds[e.r]; banner(Q.twist ? '🐙 Wobbles: 🍎 🐟 ⭐ — remember who is where!' : S0.L === 4 ? '🐙 Wobbles: Two balls this time… watch!' : '🐙 Wobbles: Watch the ' + (S0.isl === 'ship' ? '🪙 coin' : S0.isl === 'lantern' ? '🫧 pearl' : '⚪ ball') + '!'); K.tone(660, 0.12, {type: 'triangle'}); }
   if(e.type === 'swap') K.tone(e.fake ? 330 : 420 + (e.j % 3) * 60, 0.06, {type: 'sine'});
-  if(e.type === 'ask'){ const Q = S0.rounds[e.r]; big(Q.twist ? 'Find the ' + CUP_ITEM[e.target] + '!' : 'Where is it?'); banner(Q.twist ? '🐙 Wobbles: Where is the ' + CUP_ITEM[e.target] + '? Run to its ring!' : '🐙 Wobbles: Where is it? Run to the ring in front of the cup!'); UISound.play('pop'); }
+  if(e.type === 'ask'){ const Q = S0.rounds[e.r]; big(Q.twist ? 'Find the ' + CUP_ITEM[e.target] + '!' : 'Where is it?'); banner(Q.twist ? '🐙 Wobbles: Where is the ' + CUP_ITEM[e.target] + '? Run to its ring!' : '🐙 Wobbles: Where is it? Run to the ring in front of the cup!'); OLD.play('pop'); }
   if(e.type === 'count'){ big(String(e.n)); say321(e.n); }
   if(e.type === 'lock') K.tone(880, 0.1, {type: 'square'});
-  if(e.type === 'right' && mine){ UISound.play('success'); big(e.rank === 0 ? '🎉 Right — first!' : '🎉 Right!'); }
-  if(e.type === 'wrong' && mine){ UISound.play('error'); big({bubble: '🫧 Pop!', chicken: '🐔 Bawk!', confetti: '🎊 Poof!'}[e.kind] || 'Oops!'); }
+  if(e.type === 'right' && mine){ OLD.play('success'); big(e.rank === 0 ? '🎉 Right — first!' : '🎉 Right!'); }
+  if(e.type === 'wrong' && mine){ OLD.play('error'); big({bubble: '🫧 Pop!', chicken: '🐔 Bawk!', confetti: '🎊 Poof!'}[e.kind] || 'Oops!'); }
   if(e.type === 'round' || e.type === 'back'){ /* walking back to the line */ } }
-function trapSound(k){ const K = D3.K, f = {bubble: [700, 1100], slime: [160, 120], stinky: [120, 90], trapdoor: [400, 150], banana: [600, 300], spring: [300, 900], ice: [1200, 1500], whoopee: [140, 100], confetti: [900, 1300], tickle: [800, 1000]}[k] || [440, 440];
+function trapSound(k){ const K = OLD, f = {bubble: [700, 1100], slime: [160, 120], stinky: [120, 90], trapdoor: [400, 150], banana: [600, 300], spring: [300, 900], ice: [1200, 1500], whoopee: [140, 100], confetti: [900, 1300], tickle: [800, 1000]}[k] || [440, 440];
   K.tone(f[0], 0.12, {type: k === 'whoopee' || k === 'slime' ? 'sawtooth' : 'sine'}); setTimeout(() => K.tone(f[1], 0.14, {type: 'sine'}), 110); }
 const placeWord = p => ['1st!', '2nd!', '3rd!', '4th'][p] || (p + 1) + 'th';
 /* ---------- 🗳️ station result + Pass vote ---------- */
 /* 🎈 Tease Party events: a toss (the sitter waves it off) → it lands = a soft burst + a wobble, never an out */
 const TEASE_FX = {pillow: ['#FFFFFF', '#E8F1FF', '#FFFFFF'], balloon: ['#8FD0FF', '#39C6E8', '#FFFFFF'], confetti: ['#FF5DA2', '#FFC93C', '#39C6E8', '#7B5FE0', '#2EC4B6']};
-function teaseEvent(e){ const K = D3.K, now = performance.now() / 1000, T = DBE.TEASE;
+function teaseEvent(e){ const K = OLD, now = performance.now() / 1000, T = DBE.TEASE;
   if(e.type === 'toss'){ G.act[e.i] = 0.5; G.tags.float(e.i, '🎈', 1.0, now); try { K.tone(e.i === G.me ? 760 : 520, 0.08, {type: 'triangle'}); } catch(x){} if(e.i === G.me) actLabel(); return; }
   const r = G.R[e.i]; G.W.fx.burst(r.x, r.y + 1.2, r.z, TEASE_FX[e.kind], e.kind === 'confetti' ? 26 : 14, {up: e.kind === 'balloon' ? 2.2 : 3.2, spread: 1.6, life: 0.8, size: e.kind === 'pillow' ? 0.13 : 0.09, puff: e.kind === 'pillow'});
   G.tags.float(e.i, T.ICON[e.kind], 1.4, now); try { K.tone(e.kind === 'balloon' ? 240 : e.kind === 'pillow' ? 180 : 900, 0.12, {type: e.kind === 'confetti' ? 'square' : 'sine'}); } catch(x){}
@@ -1435,8 +1445,8 @@ function openVote(){ const st = DBE.STATIONS[G.run.plan.order[G.k - 1].st], at =
   if(ko >= 0) $('dv-ko').textContent = '👻 ' + (ko === G.me ? 'You sit' : G.R[ko].name + ' sits') + ' out the next station' + (G.run.mode === 'tease' ? ' — and gets 🎈 pillows to toss!' : ' as a ghost');
   stampMoment(st, at); dashHush();
   $('dv-pass').disabled = false; $('dv-pass').textContent = UI1 ? '🚩 Raise my ✅ flag' : '✅ Pass'; $('db-vote').classList.remove('hidden'); G.tags.hide(true); document.body.classList.remove('db-ctl'); board();
-  if(at[G.me] === 0) try { UISound.play('success'); } catch(e){} }
-function votePass(){ if(!G || G.ph !== 'vote' || G.vote.mine) return; G.vote.mine = true; G.vote.votes[G.me] = 0; $('dv-pass').disabled = true; $('dv-pass').textContent = UI1 ? '✅ Flag up!' : '✅ Passed!'; UISound.play('pop'); G.tags.float(G.me, '✅', 1.6, performance.now() / 1000); }
+  if(at[G.me] === 0 && !G.hatSnd) try { UISound.play('success'); } catch(e){} G.hatSnd = false; }   /* 🔊 the winner's helmet has its own sound */
+function votePass(){ if(!G || G.ph !== 'vote' || G.vote.mine) return; G.vote.mine = true; G.vote.votes[G.me] = 0; $('dv-pass').disabled = true; $('dv-pass').textContent = UI1 ? '✅ Flag up!' : '✅ Passed!'; snSay('flag') || UISound.play('pop'); G.tags.float(G.me, '✅', 1.6, performance.now() / 1000); }
 $('dv-pass').addEventListener('click', votePass);
 function voteTick(dt){ const v = G.vote; v.t += dt; v.left = Math.max(0, 10 - v.t);
   v.votes.forEach((s, i) => { const el = $('dv-v' + i); if(!el) return; if(UI1 && el.textContent === '⏳') el.textContent = '🏳️'; const yes = i === G.me ? v.mine : s >= 0 && v.t >= s; if(yes && el.textContent !== '✅'){ el.textContent = '✅'; if(i !== G.me){ G.tags.float(i, '✅', 1.4, performance.now() / 1000); G.R[i].pose = 'wave'; } } });
@@ -1452,16 +1462,16 @@ function finalPhase(){ const I = islOf(G.k - 1), rows = DBE.standings(G.run); G.
   rows.forEach(q => { const r = G.R[q.i], back = q.place > 3, s = back ? [(nb++ - (nBack - 1) / 2) * 1.2, 0] : spot[q.place], t = back ? 0 : (tie[q.place] = (tie[q.place] || 0) + 1) - 1;   /* 👥 5th–8th cheer from a row behind · a shared place stands side by side */
     const x = I.c.x + PODIUM[0] + s[0] + (back ? 0 : (t - (cnt[q.place] - 1) / 2) * 0.62), z = I.c.z + PODIUM[1] + (back ? 1.6 : 0); r.set(x, s[1] + 0.02, z, Math.PI); });
   const W = G.W, P0 = D3.H.local(I.k, PODIUM[0], 1.2, PODIUM[1]); W.fx.burst(P0.x, 3, P0.z, ['#FF5DA2', '#39C6E8', '#FFC93C', '#7B5FE0', '#FFFFFF'], 80, {up: 7, spread: 3, life: 1.8, size: 0.12});
-  const myPl = rows.find(q => q.i === G.me).place; big(myPl === 0 ? '🏆 You win the party!' : placeWord(myPl)); UISound.play(myPl === 0 ? 'win' : 'success'); setDay(dayAt(G.k - 1)); }
+  const myPl = rows.find(q => q.i === G.me).place; big(myPl === 0 ? '🏆 You win the party!' : placeWord(myPl)); myPl === 0 && snSay('win') || UISound.play(myPl === 0 ? 'win' : 'success'); setDay(dayAt(G.k - 1)); }
 function finalTick(now, dt){ const I = islOf(G.k - 1); camTo({pos: [PODIUM[0] + Math.sin(G.pt * 0.3) * 2.5, 3.4, PODIUM[1] - 7.2], look: [PODIUM[0], 1.3, PODIUM[1]], fov: D3.aspect < 0.8 ? 62 : 46}, I.c, dt, G.pt < 0.05);
   G.final.forEach(q => { const r = G.R[q.i]; r.pose = q.place === 0 ? 'jump' : q.place <= 1 ? 'wave' : q.place >= 3 ? 'sit' : 'idle'; r.air = -1; });
-  G.fw = (G.fw || 0) - dt; if(G.fw <= 0){ G.fw = 0.45; D3.H.fireworks(I.k); if(Math.random() < 0.5) try { D3.K.tone(300 + Math.random() * 500, 0.1, {type: 'triangle'}); } catch(e){} }   /* 🎆 db-r0b1: fireworks over the finale island */
+  G.fw = (G.fw || 0) - dt; if(G.fw <= 0){ G.fw = 0.45; D3.H.fireworks(I.k); G.fwN = (G.fwN || 0) + 1; if(G.fwN % 4 === 2 && !G.done && snSay('fireworks')) G.fwS = true; else if(!G.fwS && Math.random() < 0.5) try { D3.K.tone(300 + Math.random() * 500, 0.1, {type: 'triangle'}); } catch(e){} }   /* 🎆 db-r0b1: fireworks over the finale island */
   if(G.pt > 3.2 && !G.done) finishGame(); }
 /* ---------- HUD ---------- */
 const BAR = UI.gameBar($('gbar'), {game: GAME_ID, icon: GAME_ICON, name: GAME_NAME, levelId: 'hud-level',
   levels: () => leavePlay(), playing: () => !!(G && !G.done), onLeave: () => stopMood(),
   pause: {pause: () => setPaused(true, 'bar'), resume: () => setPaused(false, 'bar')}, pauseButton: true});
-function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(G.mood && G.mood.pause) G.mood.pause(G.paused); }
+function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(G.mood && G.mood.pause) G.mood.pause(G.paused); if(SN && G.paused) SN.hush(); }
 function hud(){ if(!G) return; const n = G.run.plan.order.length, k = Math.min(G.k + 1, n); BAR.score(G.run.pts[G.me]);
   if(UI1) passport(); else BAR.count('st', cur() ? stIcon(cur().st) : '🏁', k + '/' + n, 'Station');
   if(teaseMine() || $('b-act').dataset.lb || (G.ph === 'play' && cur() && (cur().st === 'stairs' || cur().st === 'dodge' || cur().st === 'maze'))) actLabel();
@@ -1569,7 +1579,7 @@ function stampMoment(st, at){ const pl = at[G.me], el = $('dv-sp'); if(!UI1){ el
   const mc = pl == null ? '#B9C2D4' : MC[pl] || MC[3]; G.ppKey = null;
   el.innerHTML = '<div class="stamp" style="--mc:' + mc + '">' + stStamp(G.run.plan.order[G.k - 1].st) + '<span class="md">' + (pl == null ? '👻' : MEDAL[pl]) + '</span></div><div class="pg"><b>' + (pl == null ? '👻 Ghost run' : placeWord(pl)) + '</b><div class="db-pp">' + ppHtml(true) + '</div></div>';
   $('db-vote').classList.remove('skip');
-  setTimeout(() => { try { D3.K.tone(140, 0.12, {type: 'square'}); D3.K.tone(90, 0.16, {type: 'sine'}); } catch(e){} }, 440);   /* THUNK */
+  setTimeout(() => { try { if(G && snSay('stamp')) return; D3.K.tone(140, 0.12, {type: 'square'}); D3.K.tone(90, 0.16, {type: 'sine'}); } catch(e){} }, 440);   /* THUNK */
   setTimeout(() => { try { UISound.play('pop'); } catch(e){} }, 820); }
 $('db-vote').addEventListener('pointerdown', () => $('db-vote').classList.add('skip'));   /* tap = skip the stamp */
 function startMood(){ try{ if(!(window.UISound && UISound.mood) || window.MOOD_TEST === false) return null; const known = UISound.MOODS && Object.prototype.hasOwnProperty.call(UISound.MOODS, GAME_ID);
@@ -1632,7 +1642,7 @@ function labFrame(dt, now){ const K = D3.K, H = D3.H, L = LB; if(!L) return; L.t
   if(v === 'traps'){ if(!P0.trap || St.t > P0.trap.until + 0.5){ const kind = keys[L.kind % 10]; L.kind = P0.trap ? (L.kind + 1) % 10 : L.kind; const k2 = keys[L.kind];
       const real = DBE.ST.tiles.realLanes(St, 0)[0], fake = [0, 1, 2, 3].find(l => !St.tiles[1][l].real);
       P0.st = 'trap'; P0.row = 0; P0.lane = real; P0.trap = {kind: k2, t0: St.t, until: St.t + DBE.ST.tiles.KINDS[k2].sec, back: false, at: {row: 1, lane: fake}, ret: {row: 0, lane: real}};
-      DBV.tiles.onEvent(L.tiles, St, C, {type: 'trap', kind: k2, row: 1, lane: fake}, now); trapSound(k2); tip(); } }
+      DBV.tiles.onEvent(L.tiles, St, C, {type: 'trap', kind: k2, row: 1, lane: fake}, now); OLD = BEEP; trapSound(k2); tip(); } }
   else { P0.st = 'idle'; P0.trap = null; P0.row = -1; }
   St.run.forEach((Q, i) => { if(i) { Q.st = 'idle'; Q.row = -1; Q.lane = i; } });
   DBV.tiles.sync(L.tiles, St, C, now, dt, 0); DBV.tiles.trapFx(L.tiles, St, C, now); L.tiles.fx.tick(dt);
@@ -1749,4 +1759,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (db-r0a+db-r0b1+db-r0b2+db-r0b3+db-r0b4+db-r1a+db-r1a2+db-r1a3+db-r1b+db-r1b2+db-fb1+db-r1e1+db-r1e2+db-r1d1+db-r1d1b+db-r1d2+db-uo1+db-uo2+db-sel1+db-sel2+db-gd1+db-sc1+db-r2c3+3d-pr7+db-t1+db-fx2+psw-1+db-lk1) END OF Dashboree.html -->
+<!-- (db-r0a+db-r0b1+db-r0b2+db-r0b3+db-r0b4+db-r1a+db-r1a2+db-r1a3+db-r1b+db-r1b2+db-fb1+db-r1e1+db-r1e2+db-r1d1+db-r1d1b+db-r1d2+db-uo1+db-uo2+db-sel1+db-sel2+db-gd1+db-sc1+db-r2c3+3d-pr7+db-t1+db-fx2+psw-1+db-lk1+db-snd1+db-snd1b) END OF Dashboree.html -->

@@ -205,6 +205,12 @@
   .off-row input{flex:1 1 220px;min-width:0;padding:10px 12px;border-radius:12px;border:2px solid rgba(0,0,0,.12);font:inherit;background:var(--card, #fff);color:var(--ink, #37474F)}
   .off-dev{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 0;border-top:1px dashed rgba(0,0,0,.12);font-size:.9rem}
   .off-dev b{min-width:90px}
+  /* 🏡 b5d family days */
+  .fd-row{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:6px;border-radius:14px;background:var(--panel,#FFF6EC);color:var(--ink);font-weight:800;}
+  .fd-row .fd-n{flex:1;min-width:0;overflow-wrap:anywhere;} .fd-row small{font-weight:700;color:var(--ink-soft);}
+  .fd-icons{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;max-width:300px;} .fd-icons button{width:44px;height:44px;border:2px solid transparent;border-radius:12px;background:var(--panel,#FFF6EC);font-size:1.35rem;line-height:1;cursor:pointer;}
+  .fd-icons button.on{border-color:var(--accent,#7C3AED);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent,#7C3AED) 30%,transparent);}
+  .fd-add{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 4px;} .fd-add input{flex:1 1 180px;min-width:0;} .fd-add input,.fd-add select{font:inherit;font-weight:700;font-size:16px;min-height:44px;padding:0 12px;border:2px solid color-mix(in srgb,var(--ink-soft) 40%,transparent);border-radius:12px;background:var(--card,#fff);color:var(--ink);}
 </style>
 <script src="inc/UiKit.js"></script>
 <script src="inc/UiKitTouch.js"></script>
@@ -277,6 +283,25 @@
     <div class="section t-card">
       <h2 class="t-head">Players</h2>
       <div id="player-list"></div>
+    </div>
+
+    <div class="section t-card" id="fd-panel">   <!-- 🎪 b5d: family days + app birthday + events switch (Events.gs saveFamilyDays) -->
+      <h2 class="t-head">🎪 Family events</h2>
+      <div class="field-row">
+        <label for="toggle-events">Show events: special days, STEAM weeks and the 🏆 Weekend Cup (save with the button at the bottom)</label>
+        <label class="switch">
+          <input type="checkbox" id="toggle-events" checked>
+          <span class="track"></span>
+        </label>
+      </div>
+      <h3>🏡 Family days</h3>
+      <p class="roadmap-note">Your own special days, every year, like "Grandma visits". The app dresses up and gives the family one goal.</p>
+      <div id="fd-list"></div>
+      <div class="fd-icons" id="fd-icons" role="group" aria-label="Picture"></div>
+      <div class="fd-add"><input id="fd-name" maxlength="30" placeholder="e.g. Grandma visits" aria-label="Name of the day"><select id="fd-m" aria-label="Month"></select><select id="fd-d" aria-label="Day"></select>
+        <button class="btn sp-btn sp-go" id="fd-go" onclick="fdAdd(this)">➕ Add</button></div>
+      <h3>🎮 STEAM Playground's birthday</h3>
+      <div class="fd-add"><select id="ab-m" aria-label="Month"></select><select id="ab-d" aria-label="Day"></select><button class="btn sp-btn sp-go" onclick="fdSave(FD, this)">Save</button></div>
     </div>
 
     <div class="section t-card">
@@ -512,6 +537,7 @@ function saveAllSettings(btn){
     SoundEnabled: document.getElementById('toggle-sound').checked ? 'TRUE' : 'FALSE',
     SoundVolume: document.getElementById('sound-volume').value,
     MazeEffects: document.getElementById('toggle-maze-fx').checked ? 'TRUE' : 'FALSE',
+    EventsOff: document.getElementById('toggle-events').checked ? 'no' : 'yes',   // 🎪 b5d
     GuidesAutoOpen: document.getElementById('toggle-guide-auto').checked ? 'TRUE' : 'FALSE'   // ❓ ws-4
   };
   try { localStorage.setItem('sp_guide_auto', payload.GuidesAutoOpen === 'TRUE' ? '1' : '0'); } catch(e){}   // this device follows at once
@@ -645,7 +671,7 @@ function renderFeedback(){
 /* ---------- ADMIN DATA: one call for players + settings ---------- */
 function loadAdmin(){
   google.script.run
-    .withSuccessHandler(d=>{ ADMIN_SETTINGS = d.settings || {}; fillSettingsForm(d.settings); onPlayers(d.players || []); markLoaded(); })
+    .withSuccessHandler(d=>{ ADMIN_SETTINGS = d.settings || {}; fillSettingsForm(d.settings); fdInit(); onPlayers(d.players || []); markLoaded(); })
     .withFailureHandler(()=>{ fillSettingsForm({}); onPlayers([]); markLoaded(); UI.toast('Could not load everything — try reopening Admin', 'err'); })
     .getAdminData();
 }
@@ -684,6 +710,22 @@ function editBirthday(name, row){
   btns[0].onclick = () => { const m = box.querySelector('.bm').value, d = box.querySelector('.bd').value; if(!m || !d){ UI.toast('Pick a month and a day', 'err'); return; } save(m + '-' + d, btns[0]); };
   if(btns[1]) btns[1].onclick = () => save('', btns[1]);
 }
+// 🏡 b5d: family days (Settings FamilyDays = [{md, name, icon}]) + the app's birthday (AppBirthday). The server checks the grown-up PIN again.
+const FD_ICONS = ['🏡', '👵', '👴', '✈️', '🎓', '🏖️', '⛺', '🍰', '💍', '🐶', '⚽', '🎵'];
+let FD = [], FD_ICON = '🏡';
+function fdOpts(m, d, v){ const c = /^(\d{2})-(\d{2})$/.exec(v || '') || [0, '', ''], p = i => String(i).padStart(2, '0');
+  m.innerHTML = '<option value="">Month</option>' + BDAY_MONTHS.map((x, i) => '<option value="' + p(i + 1) + '"' + (c[1] === p(i + 1) ? ' selected' : '') + '>' + x + '</option>').join('');
+  d.innerHTML = '<option value="">Day</option>' + Array.from({length: 31}, (_, i) => '<option value="' + p(i + 1) + '"' + (c[2] === p(i + 1) ? ' selected' : '') + '>' + (i + 1) + '</option>').join(''); }
+function fdInit(){ const g = id => document.getElementById(id); try { FD = JSON.parse(ADMIN_SETTINGS.FamilyDays || '[]'); } catch(e){ FD = []; } if(!Array.isArray(FD)) FD = [];
+  g('toggle-events').checked = ADMIN_SETTINGS.EventsOff !== 'yes'; fdOpts(g('fd-m'), g('fd-d')); fdOpts(g('ab-m'), g('ab-d'), ADMIN_SETTINGS.AppBirthday || '09-01');
+  g('fd-icons').innerHTML = FD_ICONS.map(x => '<button type="button" data-sound="tap" aria-pressed="' + (x === FD_ICON) + '" class="' + (x === FD_ICON ? 'on' : '') + '">' + x + '</button>').join('');
+  g('fd-icons').querySelectorAll('button').forEach(b => b.onclick = () => { FD_ICON = b.textContent; g('fd-icons').querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); }); fdList(); }
+function fdList(){ const box = document.getElementById('fd-list'); box.innerHTML = FD.length ? FD.map((f, i) => '<div class="fd-row"><span>' + UI.esc(f.icon || '🏡') + '</span><span class="fd-n">' + UI.esc(f.name) + ' <small>' + bdayLabel(f.md) + '</small></span><button class="mini-btn danger" data-i="' + i + '">Remove</button></div>').join('') : '<p class="roadmap-note">No family days yet.</p>';
+  box.querySelectorAll('[data-i]').forEach(b => b.onclick = () => fdSave(FD.filter((_, i) => i !== +b.dataset.i), b)); }
+function fdSave(list, btn){ const m = document.getElementById('ab-m').value, d = document.getElementById('ab-d').value; if(!m || !d){ UI.toast('Pick a month and a day', 'err'); return Promise.resolve(false); }
+  return UI.call('saveFamilyDays', [list, m + '-' + d, enteredPin], {btn, kind: 'save', text: 'Saving'}).then(r => { FD = r.days; ADMIN_SETTINGS.FamilyDays = JSON.stringify(r.days); ADMIN_SETTINGS.AppBirthday = r.appBday; UISound.play('success'); UI.toast('🎪 Family events saved'); fdList(); return true; }).catch(() => false); }
+function fdAdd(btn){ const g = id => document.getElementById(id), name = g('fd-name').value.trim(), m = g('fd-m').value, d = g('fd-d').value; if(!name || !m || !d){ UI.toast('Write a name and pick a month and a day', 'err'); return; } if(FD.length >= 20){ UI.toast('20 family days is the most', 'err'); return; }
+  fdSave(FD.concat([{md: m + '-' + d, name, icon: FD_ICON}]), btn).then(ok => { if(ok){ g('fd-name').value = ''; g('fd-m').value = ''; g('fd-d').value = ''; } }); }
 function renderPlayerList(){
   const box = document.getElementById('player-list');
   box.innerHTML = '';
@@ -796,4 +838,4 @@ async function offSave(btn){
 </script>
 </body>
 </html>
-<!-- (r20+ws-4+off-2+sa-1+sw-1a+24g-3+24g-3b+fbm-1) END OF Setup.html -->
+<!-- (r20+ws-4+off-2+sa-1+sw-1a+24g-3+24g-3b+fbm-1+b5d) END OF Setup.html -->
