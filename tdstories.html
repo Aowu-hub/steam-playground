@@ -198,6 +198,7 @@
 <script src="inc/UiKitPlay.js"></script>
 <script src="inc/UiKitMusic.js"></script>
 <script src="inc/SfxKit.js"></script>
+<script src="inc/SongKit.js"></script>
 <script src="inc/BallSkins.js"></script>
 <script src="inc/AvatarKit.js"></script>
 <script src="inc/AvatarActing.js"></script>
@@ -460,7 +461,7 @@ function lastBar(book){ const r = saveRow(null, book); if(!r.last) return []; re
    Test Harness/parts/build_parts.py from parts/TDStories/<book>.js — edit those. A book opens once its file is in (GameParts.need + the 🏰 loader);
    📲 offline app + tests: both books inline (Code.gs INCLUDE_ALSO_ TDStoriesParts) → there at once. The shelf, menus and shared play stay HERE. */
 const TD_BOOK_FILE = id => 'TDBook_' + (id === 'farmer' ? 'farmer' : 'dragon');
-const TD_BOOK_FILES = id => id === 'farmer' ? ['TDBook_farmer', 'TDBook_farmer2'] : id === 'coral' ? ['TDBook_farmer', 'TDBook_farmer2', 'TDBook_coral'] : [TD_BOOK_FILE(id)];   // 🐙 cp-1a: book 3 runs on book 2's engine + page (born split: TDBook_coral)   // 🎃 fd-3c: book 2 = its engine + farm page AND the 🎃 chapter · moves · scenes (born split)
+const TD_BOOK_FILES = id => id === 'farmer' ? ['TDBook_farmer', 'TDBook_farmer2'] : id === 'coral' ? ['TDBook_farmer', 'TDBook_farmer2', 'TDBook_coral', 'TDBook_coral2'] : [TD_BOOK_FILE(id)];   // 🐙 cp-1a: book 3 runs on book 2's engine + page (born split: TDBook_coral)   // 🎃 fd-3c: book 2 = its engine + farm page AND the 🎃 chapter · moves · scenes (born split)
 function tdBookHas(id){ return typeof GameParts !== 'undefined' && TD_BOOK_FILES(id).every(f => GameParts.has(f)); }
 function tdBookLevels(){ LEVELS = typeof TD !== 'undefined' ? TD.LEVELS : typeof FD !== 'undefined' ? FD.LEVELS : LEVELS; }   // both tables share name · emoji · guide · hardcore · mult
 function tdBookNeed(id, go){
@@ -518,9 +519,9 @@ function openDiary(ch, lvl, when){
   // ch = 1–6, or 'jail' (💍 Jailbreak pages: 'intro' before it, 'outro' = "I OBJECT!!"); when = 'intro' | 'outro' | 'ending' (after chapter 6)
   const jail = ch === 'jail', D = DIARY[S.book][ch], C = jail ? BOOK(S.book).jail : BOOK(S.book).chapters[ch - 1], soonNext = ch < 6 && (!BOOK(S.book).chapters[ch] || BOOK(S.book).chapters[ch].soon || !DIARY[S.book][ch + 1]);
   const ls = when === 'ending' ? D.endingLesson : D.lessons[when === 'intro' ? 0 : 1];
-  const JW = (S.book === 'farmer' && window.FD2 && FD2.JAIL) || {intro: '💍 Jailbreak! — the Dragon breaks out', outro: '💍 "I OBJECT!!"', go: '🐉 Break out! ▶', heart: '❤️', back: '🏰'};   // 🎃 fd-3c: each book's own loss chapter words
+  const JW = (S.book === 'farmer' && window.FD2 && FD2.JAIL) || (S.book === 'coral' && window.CPB && CPB.JAIL) || {intro: '💍 Jailbreak! — the Dragon breaks out', outro: '💍 "I OBJECT!!"', go: '🐉 Break out! ▶', heart: '❤️', back: '🏰'};   // 🎃 fd-3c: each book's own loss chapter words
   const head = jail ? (when === 'intro' ? JW.intro : JW.outro) : when === 'ending' ? '📖 The very last page' : when === 'intro' ? 'Chapter ' + ch + ': ' + UI.esc(C.title) : 'The end of chapter ' + ch;
-  $('diary').innerHTML = '<div class="dh' + (jail ? ' jail' + (S.book === 'farmer' ? ' fd' : '') : when === 'ending' ? ' ending' : '') + '">📔 ' + head + '</div><canvas id="diary-cv" width="840" height="300"></canvas><div class="dt">' + UI.esc(when === 'ending' ? D.ending : D[when]) + '</div>';
+  $('diary').innerHTML = '<div class="dh' + (jail ? ' jail' + (S.book === 'farmer' ? ' fd' : S.book === 'coral' ? ' cp' : '') : when === 'ending' ? ' ending' : '') + '">📔 ' + head + '</div><canvas id="diary-cv" width="840" height="300"></canvas><div class="dt">' + UI.esc(when === 'ending' ? D.ending : D[when]) + '</div>';
   $('lesson').innerHTML = '<span class="li">' + ls[0] + '</span><div><div class="lh">💡 Did you know? · ' + UI.esc(ls[1]) + '</div><div class="lt">' + UI.esc(ls[2]) + '</div></div>';
   const from = S.jail || {ch: S.chapter, lvl}, B = [];
   if(jail && when === 'intro') B.push('<button class="sp-btn sp-secondary" id="diary-lv" data-sound="tap">🎚️ Levels</button>', '<button class="sp-btn sp-primary sp-lg" id="diary-go" data-sound="pop">' + JW.go + '</button>');
@@ -535,6 +536,7 @@ function openDiary(ch, lvl, when){
   if($('diary-shelf')) $('diary-shelf').onclick = () => openShelf();
   if($('diary-end')) $('diary-end').onclick = () => openDiary(6, lvl, 'ending');
   if($('diary-next')) $('diary-next').onclick = () => { S.chapter = ch + 1; openDiary(ch + 1, lvl, 'intro'); };
+  NAV_INNER.diary[0] = '◀ ' + BOOK(S.book).title;   // 🐞 cp-3b: every book said "Dra-Princess Diary" here
   showScreen('diary'); drawDiaryPicture($('diary-cv'), ch, when);
 }
 const JAIL_BONUS = 3;   // 💍 after a won Jailbreak the lost chapter starts with +3 ❤️
@@ -567,7 +569,7 @@ function scSky(g, W, H, top, bot, night, t){
 // 📔 the diary picture (840 × 300): replaces the old ride-on dragon + plain-dress princess
 function drawDiaryPicture(cv, ch, when){
   if(S.book === 'farmer') return fdDiaryPic(cv, ch, when);   // 👨‍🌾 fd-1
-  if(S.book === 'coral') return CPG.diaryPic(cv, ch, when);   // 🐙 cp-1a
+  if(S.book === 'coral') return CPB.diaryPic(cv, ch, when);   // 🐙 cp-1a
   const g = cv.getContext('2d'), W = cv.width, H = cv.height, t = performance.now() / 1000, jail = ch === 'jail', key = jail ? 'jail' : when === 'ending' ? 'ending' : ch;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
   const sk = DIARY_SKY[jail && when === 'outro' ? 6 : key] || DIARY_SKY[1];
@@ -634,6 +636,7 @@ function drawDiaryPicture(cv, ch, when){
 /* 🎬 TD SCENES (td-scenes) END */
 /* ================= 🎮 PLAY ================= */
 function startGame(ch, lvl, opt){
+  if(window.CPB){ CPB.close(); if(S.book === 'coral' && opt && opt.jail) return CPB.start(ch, lvl); }   // 🧹 cp-3b: the clean-up chapter is its own little game
   if(S.book === 'farmer' || S.book === 'coral') return fdStart(ch, lvl, Object.assign({book: S.book}, opt)); fdLeave();   // 👨‍🌾 fd-1 · 🐙 cp-1a: book 3 on the same page
   opt = opt || {}; S.chapter = ch; S.level = lvl; stopLoop(); hideResult(); S.jail = opt.jail ? {ch, lvl} : null;
   G = TD.newMatch({book: S.book, chapter: ch, level: lvl, auto: autoOn, jail: !!opt.jail, bonusHearts: opt.bonus || 0});
@@ -650,7 +653,7 @@ function startGame(ch, lvl, opt){
   setTimeout(nextPick, FX ? 450 : 0);
 }
 function stopLoop(){ cancelAnimationFrame(raf); raf = 0; }
-function leavePlay(){ stopLoop(); hideHand(); fdLeave(); goStop(); const s = document.querySelector('#scr-play .skk-sheet'); if(s) s.remove(); pickOpen = false; G = null; hideResult(); openBook(S.book); }
+function leavePlay(){ stopLoop(); hideHand(); if(window.CPB) CPB.close(); fdLeave(); goStop(); const s = document.querySelector('#scr-play .skk-sheet'); if(s) s.remove(); pickOpen = false; G = null; hideResult(); openBook(S.book); }
 function toggleSpeed(){ if(!G) return; speedOn = !speedOn; G.speed = speedOn ? 2 : 1; $('speed-btn').textContent = speedOn ? '⏩×2' : '⏩'; $('speed-btn').classList.toggle('on', speedOn); UI.toast(speedOn ? '⏩ Double speed' : '▶ Normal speed'); }
 /* 📏 s-td dragon#4 → TDBook_dragon.html */
 function paintAuto(){ const b = $('auto-btn'); if(!b) return; b.textContent = autoOn ? '🤖 Auto ✅' : '🤖 Auto'; b.title = 'Auto skills: ' + (autoOn ? 'on' : 'off'); b.classList.toggle('on', autoOn); }
@@ -659,6 +662,7 @@ function paintAuto(){ const b = $('auto-btn'); if(!b) return; b.textContent = au
 /* ---------- 📐 layout: stage square + hero panel; nothing ever scrolls ---------- */
 function layout(){
   const sp = $('scr-play'); if(!sp || sp.classList.contains('hidden')) return;
+  if(G && G.cb) return CPB.layout();   // 🧹 cp-3b
   if(G && fdLayout()) return;   // 👨‍🌾 fd-1a2: phone layouts, both books (sideways: [plants left] · map · hero 3×2 / pet 3×2 right)
   const A = $('arena'), st = $('stage'), P = $('panel');
   const W = A.clientWidth - 16, H = A.clientHeight - 6 - (parseFloat(getComputedStyle(A).paddingBottom) || 18);
@@ -1039,6 +1043,7 @@ function fdTap(e){
   if(FDR.spin) return;   // 🔄 no planting mid-spin
   if(!isFarm() || pickOpen || G.paused || G.state === 'won' || G.state === 'lost' || G.state === 'pick') return;
   const r = $('cv').getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, c0 = fdCellAt(px, py);
+  if(FDP.mode !== 'move' && G.B && G.B.tapMap && G.B.tapMap(G, fdWorldAt(px, py))) return;   // 🛢️ cp-3a: a book's own tap on the map (scrub the oil)
   const again = FDP.mode !== 'move' && fdTall() && FDP.pick && fdNearPick(px, py) && !FD.plantAt(G, c0.i, c0.j), c = again ? {i: FDP.pick.i, j: FDP.pick.j} : fdSnap(px, py);   // 👆 fd-5: a 2nd tap near the 👻 ghost = plant it · else the nearest free tile
   let P = FD.plantAt(G, c.i, c.j); if(FDP.mode !== 'move' && !again){ const H = fdPlantHit(px, py); if(H && (!P || fdDep(H.x, H.y) > fdDep(P.x, P.y))){ fdOpenCard(H); return; } }   // 👆 fd-1d: the top of a tall plant IN FRONT wins (it is what you see there)
   if(P && FDP.mode !== 'move'){ fdOpenCard(P); return; }
@@ -1581,7 +1586,8 @@ boot();   // 📏 s-td: window.TD = TD now comes with TDBook_dragon
 <script src="inc/TDBook_dragon.js"></script>
 <script src="inc/TDBook_farmer.js"></script>
 <script src="inc/TDBook_farmer2.js"></script>
-<script src="inc/TDBook_coral.js"></script>   <!-- 📏 s-td: the book loader + (offline app / tests) both books inline, after the page script -->
+<script src="inc/TDBook_coral.js"></script>
+<script src="inc/TDBook_coral2.js"></script>   <!-- 📏 s-td: the book loader + (offline app / tests) both books inline, after the page script -->
 <script>/* 🏷️ TD LOGO (td-logo) START — Aowu's TD Stories picture as the style guide, drawn in code (no picture file) */
 /* 🏷️ TdLogo (td-logo) — the TD-Stories logo, DRAWN IN CODE (Aowu's picture 2026-11-16 14:03 = the style guide, no picture file).
    TdLogo.pic(kind, look, px) → cached canvas · TdLogo.url(kind, look, px) → data URL for <img> · TdLogo.draw(g, kind, x, y, px, look) (x, y = centre, px = width)
@@ -1858,4 +1864,4 @@ function tdResultBadge(){
 <script src="inc/BestGuide.js"></script><script>if(window.BestGuide) BestGuide.menu('tdstories');</script>   <!-- 🥇 bs-1: the best-score note in the menu (kit BestGuide.html) -->
 </body>
 </html>
-<!-- (td-2+td-logo+iso2-b+act-2+td-scenes+fd-1a+fd-1a2+fd-1b+fd-1c+fd-1d+fd-1e+fd-2a+wr-1+fd-2b+td-wear+mo-td+td-turn+s-td+iso-turn+fd-3a+fd-3c+fd-5+cp-1a+cp-2a+bs-1+cp-chk1+td-mk1) END OF TDStories.html -->
+<!-- (td-2+td-logo+iso2-b+act-2+td-scenes+fd-1a+fd-1a2+fd-1b+fd-1c+fd-1d+fd-1e+fd-2a+wr-1+fd-2b+td-wear+mo-td+td-turn+s-td+iso-turn+fd-3a+fd-3c+fd-5+cp-1a+cp-2a+bs-1+cp-chk1+td-mk1+cp-3a+cp-3b) END OF TDStories.html -->
