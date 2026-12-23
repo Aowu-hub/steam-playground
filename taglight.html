@@ -299,6 +299,7 @@ body.tg-story :is(#scr-menu,#scr-player) .pick > .gf-tick{top:-9px;right:-9px;bo
 <script src="inc/StelloreGlow.js"></script>   <!-- 🎇 the shader light -->
 <script src="inc/TaglightFX.js"></script>   <!-- 🎇 tg-fx1: Taglight's own effects (VFX chat) -->
 <script src="inc/TaglightEngine.js"></script>
+<script src="inc/TaglightHide.js"></script>   <!-- 🙈 tg-r2a: Hide & Seek rules -->
 <script src="inc/TaglightArena.js"></script>
 </head>
 <body ontouchstart="" class="tg-story">
@@ -348,7 +349,7 @@ body.tg-story :is(#scr-menu,#scr-player) .pick > .gf-tick{top:-9px;right:-9px;bo
 const GAME_ID = 'taglight';            // GameID (Games tab · LEVEL_GAMES · boards · UI.KINDS · GameCovers block · 🎭 block)
 const GAME_NAME = 'Taglight';
 const GAME_ICON = '💡';
-const GAME_VERSION = '0.5';           // tg-ui2: 🎨 Bedtime toy box setup (crayon tabs · mini maps · crew glow · 🎒 Backpack) + cover 🦉 Glowl / 🌙 Dimmer
+const GAME_VERSION = '0.6';           // tg-r2a: 🏊 Pocket quick rounds + 🙈 Hide & Seek · tg-ui2: 🎨 Bedtime toy box setup (crayon tabs · mini maps · crew glow · 🎒 Backpack) + cover 🦉 Glowl / 🌙 Dimmer
            // tg-ui1: 🎨 story UI (Glow Jars · lamp clock · Glowl hints · tip flight lines · jar-pop result) · tg-r1b: 🎯 7 tips + 🌸 tip wheel · tg-r0: 🧺 Toy Yard · you vs 🤖 · first to 5 tags or 3 min · 🌱 🐣 · tg-r1a2: 👥 2v2 Crew Match + 🛤️ Three Lanes
 const GAME_GOAL = 'Light the jar, then see the stars.';   /* 🎨 tg-ui2: the kid line from the story (pitch tg-ui1p §1) */
 const GAME_STEPS = ['adapt', 'plan', 'improvise'];
@@ -377,24 +378,29 @@ const LEVELS = ENG.LEVELS.map((k, i) => ({k, name: ['Basic', 'Junior', 'Intermed
   live: ENG.live(k), hardcore: k === 'hardcore', mult: ENG.LV[k].mult,
   blurb: {basic: '2 hits to dim you · big auto-aim · ❄️ aims itself', beginner: '1 hit dims you · smaller auto-aim · ❄️ needs the right pull', intermediate: 'the 🤖 step aside and hide after a shot · small auto-aim',
     hard: 'the 🤖 crew tells each other where you are', extreme: 'fast 🤖 · you aim almost alone', hardcore: 'the fastest 🤖 · tiny aim help · points ×3'}[k]}));
-// 🗺️ maps: tg-r0 = 🧺 Toy Yard (S, 1v1) · 🛤️ Three Lanes (M) · 🏊 Pocket = 🔜 tg-r1
-const MAPS = [{k: 'yard', icon: '🧺', name: 'Toy Yard', sub: 'S · best for 1v1 + 👑', live: true}, {k: 'lanes', icon: '🛤️', name: 'Three Lanes', sub: 'M · best for crews · 3 lanes', live: true}, {k: 'pocket', icon: '🏊', name: 'Pocket', sub: '🔜 quick 30-s rounds', live: false}];
+// 🗺️ maps: tg-r0 = 🧺 Toy Yard (S, 1v1) · 🛤️ Three Lanes (M) · 🏊 Pocket (XS, quick rounds) tg-r2a
+const MAPS = [{k: 'yard', icon: '🧺', name: 'Toy Yard', sub: 'S · best for 1v1 + 👑', live: true}, {k: 'lanes', icon: '🛤️', name: 'Three Lanes', sub: 'M · best for crews · 3 lanes', live: true}, {k: 'pocket', icon: '🏊', name: 'Pocket', sub: 'XS · the paddling pool · quick 1v1 rounds', live: true}];
 const MODE_GROUPS = [{k: 'tag', icon: '💡', en: 'Tag', th: 'แท็ก', c: '#2EC4FF'}, {k: 'more', icon: '🎪', en: 'More ways', th: 'แบบอื่น', c: '#7B5FE0'}];
 const MODES = [{k: 'match', g: 'tag', icon: '⚔️', name: 'Tag Match', sub: 'First to 5 tags · 3 min', live: true},
+  {k: 'quick', g: 'tag', icon: '🏊', name: 'Quick Rounds', sub: '1v1 in the pool · 3 hits a round · first to 3', live: true},
   {k: 'crews', g: 'tag', icon: '👥', name: 'Crew Match', sub: '2v2 · you + 🤖 buddy · first crew to 5', live: true}, {k: 'squad', g: 'tag', icon: '🎉', name: 'Big Crew Match', sub: '3v3 · you + 2 🤖 buddies · first crew to 8', live: true},
   {k: 'rumble', g: 'more', icon: '👑', name: 'Royal Rumble', sub: 'You vs 3 🤖 · everyone for themselves · first to 5', live: true},
-  {k: 'hide', g: 'more', icon: '🙈', name: 'Hide & Seek', sub: '🔜 one seeker with a lamp'}].map(m => Object.assign(m, {soon: !m.live}));
-window.MODE_TYPE = {match: 'A tag game', crews: 'A team tag game', squad: 'A big team tag game', rumble: 'A free-for-all tag game'};
+  {k: 'hide', g: 'more', icon: '🙈', name: 'Hide & Seek', sub: 'One seeker with a lamp · freeze and free · you pick a side', live: true}].map(m => Object.assign(m, {soon: !m.live}));
+window.MODE_TYPE = {match: 'A tag game', crews: 'A team tag game', squad: 'A big team tag game', rumble: 'A free-for-all tag game', quick: 'A quick 1v1 tag game', hide: 'A hide and seek game'};
 const PART_OF = mode => null;   // 🌱 born split: TaglightMaps · TaglightSea · TaglightRides · TaglightTricks are born as parts later
 const RIDES = [{k: 'foot', icon: '🏃', name: 'On foot', live: true}, {k: 'horse', icon: '🐎', name: 'Horse', live: false}];
 const BOT = {name: 'Dimbot', em: '🤖'};
 /* 👥 tg-r1a2 (Aowu 2026-12-06 "go next" = tg-r1 plan §3 ⭐): team size = the way to play (⚔️ 1v1 · 👥 2v2) · picking one sets its best map (you can still change it) */
-const TEAMS = [{k: 1, icon: '🧍', name: '1v1', live: true}, {k: 2, icon: '👥', name: '2v2', live: true}, {k: 3, icon: '🎉', name: '3v3', live: true}, {k: 4, icon: '👑', name: 'All vs all', live: true}];
-const CREW = {c2: {name: 'Beambot', side: 'c'}, p2: {name: 'Duskbot', side: 'p'}, c3: {name: 'Sparkbot', side: 'c'}, p3: {name: 'Gloombot', side: 'p'}, q: {name: 'Emberbot', side: 'q'}, r: {name: 'Mossbot', side: 'r'}};
+const TEAMS = [{k: 1, icon: '🧍', name: '1v1', live: true}, {k: 2, icon: '👥', name: '2v2', live: true}, {k: 3, icon: '🎉', name: '3v3', live: true}, {k: 4, icon: '👑', name: 'All vs all', live: true}, {k: 5, icon: '🙈', name: 'Hide & Seek', live: true}, {k: 6, icon: '🏊', name: 'Quick 1v1', live: true}];
+/* 🙈 tg-r2a: which side are you on? */
+const ROLES = [{k: 'hide', icon: '🙈', name: 'I hide', live: true}, {k: 'seek', icon: '🔦', name: 'I seek', live: true}];
+const CREW = {c2: {name: 'Beambot', side: 'c'}, p2: {name: 'Duskbot', side: 'p'}, c3: {name: 'Sparkbot', side: 'c'}, p3: {name: 'Gloombot', side: 'p'}, c4: {name: 'Glimbot', side: 'c'}, c5: {name: 'Flickbot', side: 'c'}, p4: {name: 'Shadebot', side: 'p'}, p5: {name: 'Mistbot', side: 'p'}, q: {name: 'Emberbot', side: 'q'}, r: {name: 'Mossbot', side: 'r'}};
 /* 👥 tg-r1d: who plays, in line-up order · the words of each way to play */
-const DOT = {c: '🔵', p: '🩷', q: '🟠', r: '🟢'}, WHO = {1: ['c', 'p'], 2: ['c', 'c2', 'p', 'p2'], 3: ['c', 'c2', 'c3', 'p', 'p2', 'p3'], 4: ['c', 'p', 'q', 'r']}, isCrew = n => n === 2 || n === 3, WAY = {1: '', 2: '👥 2v2', 3: '🎉 3v3', 4: '👑 All vs all'};
-const botName = k => k === 'p' ? BOT.name : CREW[k].name, isMate = k => k === 'c2' || k === 'c3', rowName = k => DOT[k[0]] + ' ' + (k === 'c' ? UI.esc(human()) : '🤖 ' + (isMate(k) ? '⭐ ' : '') + botName(k));
-const MODE_TEAM = {match: 1, crews: 2, squad: 3, rumble: 4}, TEAM_MODE = {1: 'match', 2: 'crews', 3: 'squad', 4: 'rumble'}, BEST_MAP = {1: 'yard', 2: 'lanes', 3: 'lanes', 4: 'yard'};
+const DOT = {c: '🔵', p: '🩷', q: '🟠', r: '🟢'}, WHO = {1: ['c', 'p'], 2: ['c', 'c2', 'p', 'p2'], 3: ['c', 'c2', 'c3', 'p', 'p2', 'p3'], 4: ['c', 'p', 'q', 'r'], 6: ['c', 'p']}, whoIn = (n, role, lvl) => n === 5 ? TaglightHide.keys(role, lvl) : WHO[n], isCrew = n => n === 2 || n === 3, WAY = {1: '', 2: '👥 2v2', 3: '🎉 3v3', 4: '👑 All vs all', 5: '🙈 Hide & Seek', 6: '🏊 Quick Rounds'};
+const botName = k => k === 'p' ? BOT.name : CREW[k].name, isMate = k => k[0] === 'c' && k.length > 1, rowName = k => DOT[k[0]] + ' ' + (k === 'c' ? UI.esc(human()) : '🤖 ' + (isMate(k) ? '⭐ ' : '') + botName(k));
+const MODE_TEAM = {match: 1, crews: 2, squad: 3, rumble: 4, hide: 5, quick: 6}, TEAM_MODE = {1: 'match', 2: 'crews', 3: 'squad', 4: 'rumble', 5: 'hide', 6: 'quick'}, BEST_MAP = {1: 'yard', 2: 'lanes', 3: 'lanes', 4: 'yard', 5: 'yard', 6: 'pocket'};
+/* 🏊 the pool is only for quick rounds, quick rounds are only in the pool */
+const mapFits = (team, map) => (team === 6) === (map === 'pocket');
 const MAP_NAME = k => { const m = MAPS.find(x => x.k === k) || MAPS[0]; return m.icon + ' ' + m.name; };
 
 /* ================= ④ SETUP PAGE — cover first, then ONE page; a tap PICKS, ▶ Start names the picks ================= */
@@ -403,7 +409,9 @@ UI.navBar($('back-btn'), {onclick: false});
 const pickKey = k => 'sp_' + GAME_ID + '_' + k + ':' + (S.player || '');
 const ls = {get: k => { try{ return localStorage.getItem(pickKey(k)); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(pickKey(k), String(v)); }catch(e){} }};
 const gfPick = (el, on) => { if(window.GF && GF.pick) GF.pick(el, on); };
-const PICK = {mode: 'match', map: 'yard', team: 1, lvl: 0, ride: 'foot', cross: 'ring', look: 'fast', mark: 'tip'};
+const PICK = {role: 'hide', mode: 'match', map: 'yard', team: 1, lvl: 0, ride: 'foot', cross: 'ring', look: 'fast', mark: 'tip'};
+/* the saved way to play and the saved map must go together */
+function fitMap(){ if(mapFits(PICK.team, PICK.map)) return; if(PICK.map === 'pocket') PICK.team = 6; else PICK.map = BEST_MAP[PICK.team]; PICK.mode = TEAM_MODE[PICK.team]; }
 function setTeam(n){ PICK.team = n; PICK.mode = TEAM_MODE[n]; PICK.map = BEST_MAP[n]; ls.set('team', n); ls.set('map', PICK.map); }
 function myAvatar(name){ const a = S.avatars[name || S.player]; return a ? fixAv(a) : defaultAvatar(name || S.player || GAME_ID); }
 function showScreen(name){
@@ -425,7 +433,7 @@ function choosePlayer(name){
   UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true}));
   const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
   PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.cross = ls.get('cross') || 'ring'; PICK.look = ls.get('look') || 'fast'; PICK.mark = ls.get('mark') || 'tip';
-  PICK.team = TEAM_MODE[ls.get('team')] ? Number(ls.get('team')) : 1; PICK.mode = TEAM_MODE[PICK.team]; PICK.map = MAPS.some(m => m.live && m.k === ls.get('map')) ? ls.get('map') : BEST_MAP[PICK.team]; if(MAP_URL) PICK.map = MAP_URL;
+  PICK.team = TEAM_MODE[ls.get('team')] ? Number(ls.get('team')) : 1; PICK.mode = TEAM_MODE[PICK.team]; PICK.role = ls.get('role') === 'seek' ? 'seek' : 'hide'; PICK.map = MAPS.some(m => m.live && m.k === ls.get('map')) ? ls.get('map') : BEST_MAP[PICK.team]; if(MAP_URL) PICK.map = MAP_URL; fitMap();
   LINEUP = null; $('who-name').textContent = name; renderSetup(); showScreen('menu');
   if(MODE_LINK === 'match') startSetup(); else openCover();
   if(UI.guideOnce) UI.guideOnce(GAME_ID, [{icon: GAME_ICON, title: GAME_NAME, text: GAME_GOAL}], {btn: '.gf-cover:not(.gf-hide) .gf-help'});
@@ -446,7 +454,8 @@ function tgMiniMap(cv, k){ try {
   g.clearRect(0, 0, W, H); const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
   rr(0, 0, W, H, 18); g.fillStyle = '#4F8F4A'; g.fill(); g.save(); g.clip();
   g.fillStyle = 'rgba(255,255,255,.07)'; for(let x = 0; x < W; x += 32) g.fillRect(x, 0, 16, H);
-  const M = Y && (k === 'yard' ? Y.toyYard() : k === 'lanes' ? Y.threeLanes() : null);
+  if(k === 'pocket'){ const q = H - 14; rr((W - q) / 2, 7, q, q, 22); g.fillStyle = '#6FD0F1'; g.fill(); g.strokeStyle = '#FF7AC6'; g.lineWidth = 7; g.stroke(); g.strokeStyle = '#FFFFFF'; g.lineWidth = 2; g.stroke(); }   /* 🏊 the pool */
+  const M = Y && (k === 'yard' ? Y.toyYard() : k === 'lanes' ? Y.threeLanes() : k === 'pocket' ? Y.pocket() : null);
   if(!M){ /* 🏊 a map still in the fog: a pond sketch + a question mark */
     g.fillStyle = 'rgba(27,21,64,.35)'; g.fillRect(0, 0, W, H); g.fillStyle = '#5BC0EB'; g.beginPath(); g.ellipse(W / 2, H / 2, W * 0.28, H * 0.26, 0, 0, 7); g.fill();
     g.fillStyle = '#FFF8E6'; g.font = '900 56px Fredoka,system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', W / 2, H / 2 + 2); g.restore(); return; }
@@ -475,7 +484,7 @@ function renderSetup(){
   MAPS.forEach(m => { const b = document.createElement('button'); b.className = 'pick card map' + (m.live ? '' : ' locked'); b.dataset.k = m.k; b.setAttribute('data-sound', m.live ? 'pop' : 'none');
     b.innerHTML = '<canvas class="tg-mm" width="256" height="160" aria-hidden="true"></canvas><div class="big">' + m.icon + '</div><div class="nm">' + m.icon + ' ' + m.name + '</div><div class="sub">' + m.sub + '</div>';
     tgMiniMap(b.querySelector('canvas'), m.k);
-    b.onclick = () => { if(!m.live){ UISound.play('error'); UI.toast('🔜 ' + m.name + ' comes in a later round — play 🧺 Toy Yard or 🛤️ Three Lanes now!'); return; } PICK.map = m.k; ls.set('map', m.k); markPicks(); }; mb.appendChild(b); });
+    b.onclick = () => { if(!m.live){ UISound.play('error'); UI.toast('🔜 ' + m.name + ' comes in a later round — play 🧺 Toy Yard or 🛤️ Three Lanes now!'); return; } PICK.map = m.k; ls.set('map', m.k); if(!mapFits(PICK.team, m.k)){ PICK.team = m.k === 'pocket' ? 6 : 1; PICK.mode = TEAM_MODE[PICK.team]; ls.set('team', PICK.team); renderSetup(); return; } markPicks(); }; mb.appendChild(b); });
   // 🎚️ 3. levels
   const lb = $('level-list'); lb.innerHTML = ''; const pr = progressOf(S.player);
   LEVELS.forEach((L, i) => { const open = canPlay(i), done = (pr.unlocked || 0) > i, b = document.createElement('button');
@@ -487,8 +496,9 @@ function renderSetup(){
   // 👥 4. players: team size row (1v1 · 2v2 · 3v3 · 👑 all vs all) + the line-up
   const pb = $('players-box'); pb.innerHTML = ''; const tr = document.createElement('div'); tr.className = 'opts'; tr.id = 'team-list'; tr.setAttribute('aria-label', 'Team size'); pb.appendChild(tr);
   chips(tr, TEAMS, PICK.team, k => { setTeam(k); renderSetup(); });
+  if(PICK.team === 5){ const rl = document.createElement('div'); rl.className = 'opts'; rl.id = 'role-list'; rl.setAttribute('aria-label', 'Your side'); pb.appendChild(rl); chips(rl, ROLES, PICK.role, k => { PICK.role = k; ls.set('role', k); renderSetup(); }, () => ''); }
   const lu = document.createElement('div'); lu.className = 'opts'; lu.id = 'lineup'; pb.appendChild(lu);
-  WHO[PICK.team].map(k => k === 'c' ? ['🔵 🧒 ' + human(), 'me c'] : [DOT[k[0]] + ' 🤖 ' + (isMate(k) ? '⭐ ' : '') + botName(k), 'bot ' + k[0]])
+  whoIn(PICK.team, PICK.role, LEVELS[PICK.lvl].k).map(k => k === 'c' ? ['🔵 🧒 ' + human(), 'me c'] : [DOT[k[0]] + ' 🤖 ' + (isMate(k) ? '⭐ ' : '') + botName(k), 'bot ' + k[0]])
     .forEach(([t, k]) => { const s = document.createElement('span'); s.className = 'sp-btn sp-secondary chip ' + k; s.textContent = t; lu.appendChild(s); });
   // ⚙️ 5. options: 🏃 on foot (🐎 horse = 🔜 when the 🧊 3DKit horse body lands)
   chips($('opt-list'), RIDES, PICK.ride, k => { PICK.ride = k; markPicks(); }, x => '🔜 ' + x.icon + ' ' + x.name + ' rides in when the 3D horse is ready — 🏃 on foot for now!');
@@ -505,11 +515,12 @@ function markPicks(){
   document.querySelectorAll('#level-list .lvl').forEach(b => gfPick(b, Number(b.dataset.i) === PICK.lvl));
   document.querySelectorAll('#opt-list .chip').forEach(b => gfPick(b, b.dataset.k === PICK.ride));
   document.querySelectorAll('#team-list .chip').forEach(b => gfPick(b, Number(b.dataset.k) === PICK.team));
+  document.querySelectorAll('#role-list .chip').forEach(b => gfPick(b, b.dataset.k === PICK.role));
   document.querySelectorAll('#cross-list .chip').forEach(b => gfPick(b, b.dataset.k === PICK.cross));
   document.querySelectorAll('#mark-list .chip').forEach(b => gfPick(b, b.dataset.k === PICK.mark));
   document.querySelectorAll('#look-list .chip').forEach(b => gfPick(b, b.dataset.k === PICK.look));
   const L = LEVELS[PICK.lvl], M = MODES.find(m => m.k === PICK.mode);
-  $('btn-start').textContent = '✨ Light the jar · ' + M.icon + ' ' + M.name + ' · ' + MAP_NAME(PICK.map) + ' · ' + L.emoji + ' ' + L.name;
+  $('btn-start').textContent = (PICK.team === 5 ? PICK.role === 'seek' ? '🔦 Light the lamp' : '🙈 Go and hide' : '✨ Light the jar') + ' · ' + M.icon + ' ' + M.name + ' · ' + MAP_NAME(PICK.map) + ' · ' + L.emoji + ' ' + L.name;
   const nm = (L2, k) => { const x = (L2 || []).find(o => o.k === k); return x ? x.name : ''; }; $('tg-pk-x').textContent = nm(TaglightArena.CROSSHAIRS, PICK.cross); $('tg-pk-m').textContent = nm(TaglightArena.MARKS, PICK.mark); $('tg-pk-l').textContent = nm(TaglightArena.LOOK_SPEEDS, PICK.look);   /* 🎒 tg-ui2 */
 }
 function startSetup(){ if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; }
@@ -524,7 +535,7 @@ const BAR = UI.gameBar($('gbar'), {game: GAME_ID, icon: GAME_ICON, name: GAME_NA
 function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(FIELD) FIELD.pause(G.paused); if(G.mood && G.mood.pause) G.mood.pause(G.paused); }
 /* 🛤️ tg-r1a: &map=lanes opens Three Lanes (tg-r1a2: the 🗺️ row picks it too; the link is how a map change reopens the page) */
 let MAP_URL = null;
-(function mapParam(){ const fin = v => { if(v === 'lanes' || v === 'yard'){ MAP_URL = v; PICK.map = v; if(document.getElementById('map-list').children.length) markPicks(); } };
+(function mapParam(){ const fin = v => { if(v === 'lanes' || v === 'yard' || v === 'pocket'){ MAP_URL = v; PICK.map = v; if(S.player) fitMap(); if(document.getElementById('map-list').children.length) markPicks(); } };
   try { const q = new URLSearchParams(location.search).get('map'); if(q) return fin(q); } catch(e){}
   try { if(window.google && google.script && google.script.url && google.script.url.getLocation) google.script.url.getLocation(l => fin(((l && l.parameter) || {}).map)); } catch(e){} })();
 /* 🧍 tg-av1: the family body pick (3d-base1), dressed as a paper doll from the toy box */
@@ -550,21 +561,24 @@ function startGame(lvl){
   const L = LEVELS[lvl], my = (G && G.run || 0) + 1, name = human();
   SEED = (Date.now() % 100000) + my * 37;
   const mapNow = (FIELD && TaglightArena.mapId) || PICK.map;
-  G = {run: my, lvl, L, pz: {}, paused: false, over: false, t0: performance.now(), mood: null, tags: {c: 0, p: 0, q: 0, r: 0}, team: PICK.team, map: mapNow, ind: {}};
-  BAR.level(L.emoji + ' ' + L.name + ' · ' + MAP_NAME(mapNow) + (WAY[PICK.team] ? ' · ' + WAY[PICK.team] : ''), L.hardcore ? 'hc' : ''); BAR.score(0); BAR.count('tags', '💡', '0', 'Tags'); standings();
+  G = {run: my, lvl, L, pz: {}, paused: false, over: false, t0: performance.now(), mood: null, tags: {c: 0, p: 0, q: 0, r: 0}, team: PICK.team, role: PICK.role, map: mapNow, ind: {}};
+  BAR.level(L.emoji + ' ' + L.name + ' · ' + MAP_NAME(mapNow) + (WAY[PICK.team] ? ' · ' + WAY[PICK.team] : ''), L.hardcore ? 'hc' : ''); BAR.score(0); { const h = G.team === 5; BAR.count('tags', h ? G.role === 'seek' ? '🧊' : '💛' : '💡', '0', h ? G.role === 'seek' ? 'Found' : 'Freed' : 'Tags'); } standings();
   showScreen('play'); BAR.fit();
   needField(F => { if(!G || G.run !== my) return; F.fit(); F.crosshair(PICK.cross); F.mark(PICK.mark); F.lookSpeed(PICK.look); try { F.setLook(JSON.parse(ls.get('lookv') || 'null')); } catch(e){} F.onLook = v => ls.set('lookv', JSON.stringify(v));   /* 🎥 tg-r0e in-game camera box, remembered */ G.mood = startMood(); calloutSetup();
     (window.TG_AUTO ? Promise.resolve() : bodyPick(F, name)).then(() => { if(!G || G.run !== my) return;
-    F.match({seed: SEED, level: L.k, team: G.team, me: {name, look: myAvatar(name)}, bot: BOT, on: (type, d) => onField(type, d, my)}).then(r => { if(!G || G.run !== my || !r) return; G.over = true; G.result = r; setTimeout(() => finishGame(), 200); }); }); });
+    F.match({seed: SEED, level: L.k, team: G.team === 6 ? 1 : G.team, quick: G.team === 6, role: G.role, me: {name, look: myAvatar(name)}, bot: BOT, on: (type, d) => onField(type, d, my)}).then(r => { if(!G || G.run !== my || !r) return; G.over = true; G.result = r; setTimeout(() => finishGame(), 200); }); }); });
 }
 function onField(type, d, my){ if(!G || G.run !== my) return; try { onField0(type, d); } catch(e){ console.error('Taglight onField', e); } }
 function onField0(type, d){
   if(type === 'tag'){ G.tags[d.by]++; if(d.who) G.ind[d.who] = (G.ind[d.who] || 0) + 1; BAR.count('tags', '💡', String(G.tags.c), 'Tags'); BAR.score(G.tags.c * 100); standings();
     if(G.mood && G.mood.lift && d.by === 'c') try { G.mood.lift(); } catch(e){} }
+  /* 🙈 tg-r2a: found (you seek) · friends freed (you hide) */
+  if(type === 'freeze'){ G.out = G.out || {}; G.out[d.who] = 1; if(G.role === 'seek' && d.by === 'c'){ G.found = (G.found || 0) + 1; BAR.count('tags', '🧊', String(G.found), 'Found'); BAR.score(G.found * 100); } standings(); }
+  if(type === 'thaw'){ G.out = G.out || {}; G.out[d.who] = 0; if(G.role === 'hide' && d.by === 'c'){ G.freed = (G.freed || 0) + 1; BAR.count('tags', '💛', String(G.freed), 'Freed'); BAR.score(G.freed * 100); } standings(); }
   if(type === 'rush' && G.mood && G.mood.tension) try { G.mood.tension(); } catch(e){}
 }
-function standings(){ try { const all = WHO[G ? G.team : 1], list = all.length > 3 && innerWidth < 560 ? all.filter(k => k[0] === 'c') : all;   /* 📱 a tall phone has room for your own side only (the jars show the others) */
-  BAR.players(list.map(k => ({k, name: k === 'c' ? human() : (isMate(k) ? '⭐ ' : '') + botName(k), av: DOT[k[0]], score: String((G && G.ind[k]) || 0), on: k === 'c', bot: k !== 'c'}))); } catch(e){} }
+function standings(){ try { const hs = G && G.team === 5, all = G ? whoIn(G.team, G.role, G.L.k) : WHO[1], list = all.length > 3 && innerWidth < 560 ? all.filter(k => hs ? k === 'c' : k[0] === 'c') : all;   /* 📱 a tall phone has room for your own side only (the jars show the others) */
+  BAR.players(list.map(k => ({k, name: k === 'c' ? human() : (isMate(k) ? '⭐ ' : '') + botName(k), av: DOT[k[0]], score: hs ? k === (G.role === 'seek' ? 'c' : 'p') ? '🔦' : G.out && G.out[k] ? '🧊' : '🙈' : String((G && G.ind[k]) || 0), on: k === 'c', bot: k !== 'c'}))); } catch(e){} }
 function say(text, rank){ try{ if(UI.callout) UI.callout(text, {who: 'me', rank: rank || 'small'}); }catch(e){} }
 function startMood(){ try{ if(!(window.UISound && UISound.mood)) return null; const known = UISound.MOODS && Object.prototype.hasOwnProperty.call(UISound.MOODS, GAME_ID);
   return UISound.mood(known ? GAME_ID : {fam: MOOD_FAMILY, id: GAME_ID}); }catch(e){ return null; } }
@@ -586,12 +600,24 @@ const TIPN = {'🥊': 'Glove', '🪠': 'Suction', '🧽': 'Foam dart', '🎨': '
 function finishGame(){
   if(!G || G.done) return; G.done = true; try { finishGame0(); } catch(e){ console.error('Taglight finish', e); try { UI.toast('🏁 Match over — ' + G.result.tags.c + ' – ' + G.result.tags.p); } catch(x){} backToMenu(); } }
 /* 🎨 tg-ui1 🏁 the story ending (Tiny in the Toy Yard): the jar pops in the winner's colour, fireflies fly out, then the stars — 🦉 Glowl (bright) + 🌙 Dimmer (stars) both get what they want */
-function jarScene(how, by){ const w = how === 'win' ? '#2EC4FF' : how === 'draw' ? '#B98CFF' : ({q: '#FF9A2E', r: '#7CDB3A'})[by] || '#FF4FA3'; let ff = '', sx = '';
+function jarScene(how, by, gl, dm){ const w = how === 'win' ? '#2EC4FF' : how === 'draw' ? '#B98CFF' : ({q: '#FF9A2E', r: '#7CDB3A'})[by] || '#FF4FA3'; let ff = '', sx = '';
   for(let i = 0; i < 14; i++){ const a = -Math.PI * (0.1 + 0.8 * i / 13), r = 60 + (i % 3) * 22; ff += '<i class="ff" style="--dx:' + Math.round(Math.cos(a) * r * 1.7) + 'px;--dy:' + Math.round(Math.sin(a) * r * 0.9) + 'px;animation-delay:' + (0.5 + i * 0.04).toFixed(2) + 's"></i>'; }
   for(let i = 0; i < 16; i++) sx += '<i class="sx" style="left:' + ((i * 37) % 96 + 2) + '%;top:' + ((i * 23) % 50 + 18) + '%;animation-delay:' + (1.4 + (i % 5) * 0.15).toFixed(2) + 's">✦</i>';
-  const g = {win: 'So bright! Nobody trips 💡', draw: 'Both colours glow!', lose: 'Next jar is yours!'}[how], d = how === 'win' ? 'Now the stars come out ✨' : 'Lights out… stars on! ✨';
+  const g = gl || {win: 'So bright! Nobody trips 💡', draw: 'Both colours glow!', lose: 'Next jar is yours!'}[how], d = dm || (how === 'win' ? 'Now the stars come out ✨' : 'Lights out… stars on! ✨');
   return '<div class="tg-scene" style="--w:' + w + '" aria-hidden="true">' + sx + '<div class="fe"></div><div class="gr"></div><div class="jar"></div>' + ff + '<div class="ln">Light the jar, then see the stars.</div>' +
     '<div class="who l"><b>🦉</b><span>Glowl: ' + g + '</span></div><div class="who r"><b>🌙</b><span>Dimmer: ' + d + '</span></div></div>'; }
+/* 🙈 tg-r2a the Hide & Seek card: who is still free, who thawed whom */
+function finishHide(thisGame, L, r, hasNext, nextL){ const seek = r.hide === 'seek', n = r.first;
+  const card = '<table class="sc-card"><tr><th></th><th>' + (seek ? '' : '💛 Freed') + '</th><th>At the end</th></tr>' + r.crew.map(x => '<tr class="' + x.k[0] + '"><td>' + rowName(x.k) + '</td><td>' + (x.seeker ? '🔦' : seek ? '' : x.saves) + '</td><td>' + (x.seeker ? x.tags + ' found' : x.frozen ? '🧊 frozen' : '🙈 free') + '</td></tr>').join('') + '</table>';
+  setTimeout(() => { if(G !== thisGame) return;
+    GF.result({wrap: $('result'), card: $('result-card'), win: r.win, icon: r.win ? '🏆' : seek ? '🙈' : '🧊',
+      title: seek ? r.win ? 'You found everyone!' : 'Some hid too well this time' : r.win ? r.dimmed.c ? 'Your team stayed hidden!' : 'Nobody found you!' : 'The lamp found everyone',
+      sub: seek ? r.frozen + ' of ' + n + ' found' + (r.win ? ' · ' + r.left + ' s left' : '') : r.free + ' of ' + n + ' still free', stars: r.stars, steps: GAME_STEPS, misses: 0, first: thisGame.firstClear, score: r.score,
+      stats: seek ? [['🧊', r.frozen + ' found'], ['⏱️', r.secs + ' s'], ['🎯', r.best ? r.best + ' best' : 'no tags']] : [['💛', r.saves + ' freed'], ['🧊', r.dimmed.c + '× frozen'], ['⏱️', r.secs + ' s']],
+      save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()}, levels: () => backToMenu(), again: () => startGame(thisGame.lvl),
+      next: hasNext ? () => { hideResult(); if(canPlay(nextL)){ PICK.lvl = nextL; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); } : null, nextText: 'Next level ▶', againText: seek ? '🔦 Seek again' : '🙈 Hide again'});
+    const rc = $('result-card'); if(!rc) return; (rc.querySelector('h2,h3') || rc.firstChild).insertAdjacentHTML('afterend', card); rc.classList.add('tg-story');
+    rc.insertAdjacentHTML('afterbegin', jarScene(r.win ? 'win' : 'lose', r.winner, seek ? r.win ? 'My lamp found them all!' : 'My lamp needs a rest…' : r.win ? 'Where did they all go?' : 'Peekaboo!', seek ? r.win ? 'Everyone out, stars on ✨' : 'The dark hid them well ✨' : r.win ? 'The dark kept you safe ✨' : 'Try a darker corner ✨')); }, 200); }
 function finishGame0(){ const thisGame = G, L = G.L, r = G.result;
   const secs = Math.max(1, Math.round((performance.now() - G.t0) / 1000));
   try { stopMood(); } catch(e){} try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){}
@@ -599,13 +625,14 @@ function finishGame0(){ const thisGame = G, L = G.L, r = G.result;
   thisGame.firstClear = cleared && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
   saveWin(human(), G.lvl, {timeSec: r.secs || secs, stars: st, score: pts, theme: MAP_NAME(G.map) + (WAY[r.team] ? ' · ' + WAY[r.team] : '') + ' · ' + r.tags.c + '–' + r.tags.p, cleared, stats: r.feats});
   const nextL = G.lvl + 1, hasNext = cleared && LEVELS[nextL] && LEVELS[nextL].live;
+  if(r.hide) return finishHide(thisGame, L, r, hasNext, nextL);
   const crew = isCrew(r.team), title = win ? (crew ? 'Your crew lit it up — you win!' : r.ffa ? 'Brightest in the yard — you win!' : 'The jar is full — you win!') : r.winner === 'd' ? (r.ffa ? 'A draw — two jars glow the same!' : 'A draw — the yard glows both colours!') : crew ? 'The pink crew wins this one' : botName(r.winner) + ' wins this one';
   const card = '<table class="sc-card"><tr><th></th><th>💡 Tags</th><th>😵 Dimmed</th></tr>' + r.crew.slice().sort((x, y) => (r.ffa ? y.tags - x.tags : 0) || (x.k < y.k ? -1 : 1))
     .map(x => '<tr class="' + x.k[0] + '"><td>' + rowName(x.k) + '</td><td>' + x.tags + '</td><td>' + x.dimmed + '</td></tr>').join('') + (crew ? '<tr><td>👥 Crews</td><td colspan="2" style="white-space:nowrap">🔵 ' + r.tags.c + ' – ' + r.tags.p + ' 🩷</td></tr>' : '') + '</table>' + (r.photo ? '<figure class="tg-photo"><img src="' + r.photo + '" alt="The yard from above with every mark"><figcaption>🖌️ ' + r.marks + ' marks left in the yard</figcaption></figure>' : '');
   setTimeout(() => {
     if(G !== thisGame) return;
     GF.result({wrap: $('result'), card: $('result-card'), win, icon: win ? '🏆' : r.winner === 'd' ? '🤝' : '🌙',
-      title, sub: r.tags.c + ' – ' + r.tags.p + ' · ' + Math.floor(r.secs / 60) + ':' + String(r.secs % 60).padStart(2, '0') + (r.best ? ' · best tip ' + r.best + ' ' + TIPN[r.best] : ''), stars: st,
+      title, sub: (r.rounds ? 'Rounds ' : '') + r.tags.c + ' – ' + r.tags.p + ' · ' + Math.floor(r.secs / 60) + ':' + String(r.secs % 60).padStart(2, '0') + (r.best ? ' · best tip ' + r.best + ' ' + TIPN[r.best] : ''), stars: st,
       steps: GAME_STEPS, misses: 0, first: thisGame.firstClear, score: pts,
       stats: [['💡', (crew ? r.mine + ' of ' + r.tags.c : r.tags.c) + ' tags'], ['😵', r.dimmed.c + ' dimmed'], ['🎯', r.best ? r.best + ' best' : 'no tags'], ['⏱️', r.secs + ' s']].concat(r.byTip['🛢️'] ? [['💥', r.byTip['🛢️'] + ' splash']] : []),
       save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()},
@@ -660,4 +687,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (tg-r0c) END OF Taglight.html (+tg-r1a2+tg-r1b+tg-ui1+tg-ui2+psw-1+tg-look1+tg-r1c+tg-r1d+tg-fx2) -->
+<!-- (tg-r0c) END OF Taglight.html (+tg-r1a2+tg-r1b+tg-ui1+tg-ui2+psw-1+tg-look1+tg-r1c+tg-r1d+tg-fx2+tg-r2a) -->
