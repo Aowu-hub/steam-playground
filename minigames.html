@@ -92,6 +92,7 @@
   .pill{background:var(--card);border-radius:14px;padding:7px 12px;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:0.92rem;box-shadow:0 3px 0 rgba(0,0,0,0.06);
     display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border:none;}
   button.pill{cursor:pointer;} button.pill:active{transform:translateY(2px);}
+  @media (max-width:560px){ #scr-game.mg-speed #g-name .nm,#scr-game.mg-speed #g-stage .nm{display:none;} }   /* tu-1: speed round on a phone = icon + stage number, so ⏱ and ⭐ fit beside the ◀ and ⚙️ */
   .pill.game-pill{color:#fff;background:linear-gradient(135deg,var(--c1),var(--c2));}
   .dots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;}
   .dots i{width:14px;height:14px;border-radius:50%;background:var(--panel);display:inline-block;transition:transform .2s;}
@@ -264,6 +265,18 @@ body.mg-story .screen .stage-card:nth-child(3n){border-color:#FFB43F !important;
 body.mg-story .screen .stage-card.sel{background:#FFF27A !important;border:3px solid #FF5C8A !important;box-shadow:0 0 0 3px #fff,0 4px 0 #C7366A !important;}
 body.mg-story .screen .stage-card *{color:inherit;}
 /* 🎨 ui-st4 END */
+/* 🎨 gs-st3 START — 🧸 the play screen is the playroom too (Aowu 2026-12-23 15:59 "Game screens get their story"): paintPlayroom() = wall, toy shelves, rug and a big sheet of drawing paper taped up behind the question; each little game brings its own toys. Buttons = crayon-edged paper cards */
+.story-bg{position:fixed;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none;}
+body.mg-story #scr-game .opt,body.mg-story #scr-game .group,body.mg-story #scr-game .numbtn,body.mg-story #scr-game .show{background:#FFFDF6;box-shadow:inset 0 0 0 3px var(--c1),0 6px 0 var(--c2);}
+body.mg-story #scr-game .opt.right{background:#E8FBEF;box-shadow:0 0 0 4px #4CB963,0 6px 0 #2E8B47;}
+body.mg-story #scr-game .target{background:#FFF9E2;box-shadow:inset 0 0 0 4px #F2C75C,0 6px 0 #D9A23A;}
+body.mg-story #scr-game .rgrid{background:#FFFDF6;box-shadow:inset 0 0 0 3px var(--c1),0 6px 0 var(--c2);}
+body.mg-story #scr-game .arrows button:not(.go){background:#FFFDF6;box-shadow:inset 0 0 0 2.5px var(--c1),0 4px 0 var(--c2);}
+body.mg-story #scr-game .ask{color:#4A2E1A;} body.mg-story #scr-game .ask b{-webkit-text-stroke:3px #4A2E1A;paint-order:stroke fill;letter-spacing:.06em;}
+body.mg-story #scr-game .number{color:var(--c2);-webkit-text-stroke:7px #fff;paint-order:stroke fill;text-shadow:0 5px 0 rgba(74,46,26,.22);}
+body.mg-story #scr-game .dots{background:#FFFDF6;border-radius:999px;padding:4px 10px;box-shadow:0 2px 0 rgba(90,50,20,.3);} body.mg-story #scr-game .dots i{background:#EAD9C2;box-shadow:inset 0 0 0 2px #C9AC86;} body.mg-story #scr-game .dots i.on{background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:none;}
+body.mg-story #scr-game .timebar{background:#EAD9C2;box-shadow:0 0 0 3px #FFFDF6,0 0 0 4.5px #C9AC86;}
+/* 🎨 gs-st3 END */
 </style>
 <script src="inc/UiKit.js"></script>
 <script src="inc/UiKitTouch.js"></script>
@@ -606,11 +619,12 @@ function openGame(id, stage){
   const root = $('scr-game');
   root.style.setProperty('--c1', G.c1); root.style.setProperty('--c2', G.c2);
   document.body.style.setProperty('--c1', G.c1); document.body.style.setProperty('--c2', G.c2);
-  $('g-name').textContent = G.icon + ' ' + G.name;
-  $('g-stage').textContent = 'Stage ' + (stage + 1) + ' · ' + M.st.name + ' ▾';
+  root.classList.toggle('mg-speed', !!M.st.speed);
+  $('g-name').innerHTML = G.icon + '<span class="nm"> ' + UI.esc(G.name) + '</span>';
+  $('g-stage').innerHTML = 'Stage ' + (stage + 1) + '<span class="nm"> · ' + UI.esc(M.st.name) + '</span> ▾';
   $('g-left').classList.add('hidden');
-  showScreen('game');
-  if(M.st.speed) startSpeed(); else { renderDots(); nextRound(); }
+  showScreen('game'); if(BAR && BAR.fit) BAR.fit();   // tu-1: the pills changed width
+  if(M.st.speed) startSpeed(); else { renderDots(); nextRound(); } paintPlayroom();   /* 🎨 gs-st3 */
 }
 function renderDots(){
   const box = $('g-progress');
@@ -629,6 +643,59 @@ function banner(text, bad){
   b.textContent = text; b.classList.toggle('bad', !!bad); b.classList.add('on');
   clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.remove('on'), 2200);
 }
+/* 🎨 gs-st3 START (playroom) — 🧸 the playroom behind the question: one still canvas, drawn again only on a new size or another little game */
+const PLAYROOM = {key: ''};
+function storyCanvas(id, box, W, H){
+  let cv = $(id); if(!cv){ cv = document.createElement('canvas'); cv.id = id; cv.className = 'story-bg'; cv.setAttribute('aria-hidden', 'true'); box.insertBefore(cv, box.firstChild); }
+  const d = Math.min(2, window.devicePixelRatio || 1), g = cv.getContext('2d'); cv.width = W * d; cv.height = H * d; g.scale(d, d); g.lineJoin = g.lineCap = 'round';
+  let seed = 11; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const disc = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }, rr = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); };
+  const line = (pts, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }, poly = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); };
+  const planks = (y0, h, a, b) => { for(let y = y0, k = 0; y < H; y += h, k++){ const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(0, y, W, h); for(let i = 0; i < 5; i++){ const yy = y + 6 + R() * (h - 12), x = R() * W * .8, w = 80 + R() * W * .4; g.strokeStyle = 'rgba(60,25,5,' + (.06 + R() * .08) + ')'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, yy); g.bezierCurveTo(x + w * .3, yy - 4, x + w * .6, yy + 5, x + w, yy); g.stroke(); } g.fillStyle = 'rgba(40,15,0,.32)'; g.fillRect(0, y + h - 2, W, 2); g.fillStyle = 'rgba(255,235,200,.16)'; g.fillRect(0, y, W, 1.4); } };
+  const at = (x, y, k, a, f) => { g.save(); g.translate(x, y); g.rotate(a || 0); g.scale(k, k); f(); g.restore(); };
+  return {g, R, disc, rr, line, poly, planks, at};
+}
+function paintPlayroom(){
+  const box = $('scr-game'), W = box.clientWidth, H = box.clientHeight; if(!W || !H || !M) return; const O = box.getBoundingClientRect(), a = $('arena').getBoundingClientRect(), G0 = GAMES[M.id];
+  const at0 = a.top - O.top, ab = a.bottom - O.top, key = [M.id, W, H, Math.round(at0 / 3), Math.round(ab / 3)].join(); if(key === PLAYROOM.key && $('playroom')) return; PLAYROOM.key = key;
+  const {g, R, disc, rr, line, poly, planks, at} = storyCanvas('playroom', box, W, H), wide = W > 760, pw = Math.min(W - 12, wide ? Math.max(620, W * .6) : W), px = (W - pw) / 2, side = px, fy = H * .8, k = Math.max(.55, Math.min(1.25, Math.min(side / 190, H / 760)));
+  // wall + floor + rug
+  const wl = g.createLinearGradient(0, 0, 0, fy); wl.addColorStop(0, '#FFE9C9'); wl.addColorStop(1, '#FFD9BE'); g.fillStyle = wl; g.fillRect(0, 0, W, fy); g.fillStyle = 'rgba(255,255,255,.30)'; for(let x = 0; x < W; x += 60) g.fillRect(x, 0, 30, fy);
+  for(let y = 40, j = 0; y < fy - 30; y += 64, j++) for(let x = j % 2 ? 15 : 45; x < W; x += 60) disc(x, y, 2.6, 'rgba(255,120,130,.28)');
+  planks(fy, (H - fy) / 3, '#E9BB82', '#D9A264'); rr(0, fy - 11, W, 13, 0, '#FFF7E8'); g.fillStyle = 'rgba(120,70,30,.3)'; g.fillRect(0, fy + 2, W, 2);
+  ['#FF9DB5', '#FFF3D6', '#8CCDF5', '#FFF3D6', '#9BDB9B', '#FFF3D6'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.ellipse(W / 2, H * .955, W * (.52 - i * .07), H * (.13 - i * .0175), 0, 0, 7); g.fill(); });
+  // the shelves, crayon pictures and toys at the sides
+  const frame = (x, y, w, h, ang, f) => at(x, y, 1, ang, () => { rr(-w / 2 + 2, -h / 2 + 4, w, h, 3, 'rgba(90,50,20,.22)'); rr(-w / 2, -h / 2, w, h, 3, '#FFFFFF'); g.save(); g.beginPath(); g.rect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6); g.clip(); f(w, h); g.restore(); rr(-14, -h / 2 - 6, 28, 11, 1, 'rgba(255,214,90,.9)'); });
+  const house = (w, h) => { line([[-w * .3, h * .3], [-w * .3, -h * .05], [0, -h * .3], [w * .3, -h * .05], [w * .3, h * .3], [-w * .3, h * .3]], '#E5484D', 3); line([[-w * .06, h * .3], [-w * .06, h * .08], [w * .08, h * .08], [w * .08, h * .3]], '#2F8FD0', 3); line([[-w * .5, h * .34], [w * .5, h * .34]], '#4CB963', 4); disc(w * .32, -h * .3, 7, '#FFC93C'); };
+  const cat = (w, h) => { g.strokeStyle = '#8C5BD0'; g.lineWidth = 3; g.beginPath(); g.arc(0, h * .06, h * .24, 0, 7); g.stroke(); line([[-h * .2, -h * .06], [-h * .18, -h * .3], [-h * .04, -h * .17]], '#8C5BD0', 3); line([[h * .2, -h * .06], [h * .18, -h * .3], [h * .04, -h * .17]], '#8C5BD0', 3); disc(-h * .08, h * .02, 2.6, '#3A2A4A'); disc(h * .08, h * .02, 2.6, '#3A2A4A'); line([[-h * .05, h * .13], [0, h * .16], [h * .05, h * .13]], '#E5484D', 2.4); };
+  const block = (x, y, z, c, t) => { rr(x, y - z, z, z, z * .14, c); rr(x + z * .13, y - z * .87, z * .74, z * .74, z * .08, 'rgba(255,255,255,.75)'); g.fillStyle = c; g.font = '700 ' + z * .6 + 'px Fredoka,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + z / 2, y - z * .47); };
+  const ball = (x, y, r) => { disc(x, y, r, '#FFFFFF'); ['#FF6B7E', '#4FB3F0', '#FFC93C'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, i * 2.094 - .5, i * 2.094 + .55); g.fill(); }); disc(x, y, r * .2, '#FFFFFF'); disc(x - r * .35, y - r * .4, r * .16, 'rgba(255,255,255,.7)'); };
+  const shelf = (x, y, w) => { rr(x + 3, y + 5, w, 11, 4, 'rgba(90,50,20,.25)'); rr(x, y, w, 11, 4, '#C98B4B'); rr(x, y, w, 4, 3, '#DDA365'); [x + 16, x + w - 24].forEach(q => rr(q, y + 11, 8, 13, 3, '#A86C33')); };
+  const teddy = (x, y, q) => at(x, y, q, 0, () => { g.fillStyle = '#C4905A'; g.beginPath(); g.ellipse(0, -20, 19, 22, 0, 0, 7); g.fill(); disc(-15, -4, 8, '#B47F49'); disc(15, -4, 8, '#B47F49'); disc(-12, -62, 7, '#B47F49'); disc(12, -62, 7, '#B47F49'); disc(0, -50, 17, '#D0A06B'); g.fillStyle = '#F3DDBE'; g.beginPath(); g.ellipse(0, -45, 8, 6.5, 0, 0, 7); g.fill(); disc(0, -48, 2.4, '#4A2E1A'); disc(-6, -54, 2, '#4A2E1A'); disc(6, -54, 2, '#4A2E1A'); });
+  const crayons = (x, y, q) => at(x, y, q, 0, () => { [['#E5484D', -16, -.18], ['#FFC93C', -6, -.06], ['#4CB963', 5, .06], ['#2F8FD0', 15, .2]].forEach(([c, a, r]) => at(a, -34, 1, r, () => { rr(-5, -40, 10, 52, 2, c); poly([[-5, -40], [5, -40], [0, -52]], c); rr(-5, -26, 10, 4, 0, 'rgba(255,255,255,.55)'); })); rr(-25, -42, 50, 42, 6, '#FFF3D6'); rr(-25, -30, 50, 9, 0, '#FF8FB1'); });
+  const robot = (x, y, q) => at(x, y, q, 0, () => { rr(-16, -14, 10, 14, 3, '#6E7C92'); rr(6, -14, 10, 14, 3, '#6E7C92'); rr(-22, -52, 44, 40, 7, '#9FB0C8'); rr(-13, -44, 26, 16, 4, '#5B4BC4'); [-7, 0, 7].forEach((p, i) => disc(p, -36, 2.6, ['#FFC93C', '#7ED957', '#FF6B7E'][i])); rr(-17, -80, 34, 25, 7, '#B8C6DA'); disc(-7, -68, 4.5, '#fff'); disc(7, -68, 4.5, '#fff'); disc(-7, -68, 2, '#2B2250'); disc(7, -68, 2, '#2B2250'); line([[0, -80], [0, -90]], '#6E7C92', 3); disc(0, -92, 4, '#FF6B7E'); });
+  const abacus = (x, y, q) => at(x, y, q, 0, () => { rr(-36, -74, 72, 74, 6, '#A86C33'); rr(-29, -67, 58, 60, 3, '#FFF3D6'); ['#E5484D', '#FFC93C', '#4CB963', '#2F8FD0'].forEach((c, i) => { const yy = -57 + i * 14; line([[-29, yy], [29, yy]], '#8A5424', 2); for(let j = 0; j < 4; j++) disc(-22 + j * 10 + (j > i ? 14 : 0), yy, 5, c); }); });
+  const basket = (x, y, q) => at(x, y, q, 0, () => { ball(-14, -44, 13); block(2, -32, 22, '#4FB3F0', 'A'); poly([[-34, -36], [34, -36], [27, 0], [-27, 0]], '#7ED27E'); for(let i = -2; i < 3; i++) line([[i * 12, -32], [i * 10, -4]], 'rgba(30,110,60,.35)', 3); rr(-37, -41, 74, 9, 4, '#4CB963'); });
+  if(side > 92){
+    const sw = side - 34, ly = H * .4, rx = W - side + 17, by = H * .955;
+    if(H > 480) frame(side * .5, H * .22, Math.min(118, sw), Math.min(118, sw) * .74, -.05, house); if(H > 480) frame(W - side * .5, H * .22, Math.min(118, sw), Math.min(118, sw) * .74, .05, cat);
+    shelf(17, ly + 62 * k, sw); shelf(rx, ly + 62 * k, sw); const z = Math.min(30, sw * .17) , sy = ly + 62 * k;
+    block(25, sy, z, '#FF6B7E', '1'); block(25 + z * 1.08, sy, z, '#4FB3F0', '2'); block(25 + z * .54, sy - z, z, '#4CB963', '3'); teddy(17 + sw * .76, sy, Math.min(1, k * .95));
+    ball(rx + sw * .2, sy - 17 * k, 17 * k); rr(rx + sw * .42, sy - 40 * k, 11 * k, 40 * k, 2, '#8C5BD0'); rr(rx + sw * .42 + 12 * k, sy - 46 * k, 13 * k, 46 * k, 2, '#FFB43F'); rr(rx + sw * .42 + 26 * k, sy - 36 * k, 10 * k, 36 * k, 2, '#4CB963'); disc(rx + sw * .86, sy - 9 * k, 9 * k, '#FF8FB1'); disc(rx + sw * .86, sy - 24 * k, 7 * k, '#FFC93C');
+    const t = {'color-match': crayons, 'count-match': abacus, 'code-robot': robot, 'trash-pointer': basket}[M.id] || crayons, q = Math.min(1.7, side / 100); t(side * .5, by, q); (t === basket ? teddy : t === robot ? abacus : t === crayons ? basket : crayons)(W - side * .5, by, q * .9);
+  }
+  // the sheet of drawing paper, taped to the wall
+  const y0 = at0 - 3, ph = ab - at0 + 8, x0 = Math.max(6, px), w0 = W - 2 * x0; rr(x0 + 3, y0 + 6, w0, ph, 8, 'rgba(90,50,20,.24)'); rr(x0, y0, w0, ph, 8, '#FFFEF8');
+  g.save(); g.globalAlpha = .75; g.strokeStyle = G0.c1; for(let n = 0; n < 2; n++){ g.lineWidth = n ? 2 : 4; g.beginPath(); const m = 9 + n * 2; for(let i = 0; i <= 160; i++){ const p = i / 40, e = p % 1, j = (R() - .5) * 2.4, X = p < 1 ? e : p < 2 ? 1 : p < 3 ? 1 - e : 0, Y = p < 1 ? 0 : p < 2 ? e : p < 3 ? 1 : 1 - (p >= 4 ? 1 : e); g[i ? 'lineTo' : 'moveTo'](x0 + m + X * (w0 - m * 2) + j, y0 + m + Y * (ph - m * 2) + j); } g.stroke(); } g.restore();
+  [[x0 + 5, y0 + 5, -.78, '#FFD65A'], [x0 + w0 - 5, y0 + 5, .78, '#8CCDF5'], [x0 + 5, y0 + ph - 5, .78, '#9BDB9B'], [x0 + w0 - 5, y0 + ph - 5, -.78, '#FF9DB5']].forEach(([x, y, r, c]) => at(x, y, 1, r, () => { g.globalAlpha = .88; rr(-22, -7, 44, 14, 1, c); g.globalAlpha = 1; }));
+}
+if(window.ResizeObserver) new ResizeObserver(() => { if(M) paintPlayroom(); }).observe($('arena'));
+window.addEventListener('resize', () => { if(M) paintPlayroom(); });
+// 🔊 the playroom's own sounds: a star chime for a right answer, the tin robot's steps, rubbish landing in the bin
+UISound.hold && UISound.hold();   // 🔇 rel-1: old sounds until the new picks pass the sound rule (SfxKit.html)
+UISound.need && UISound.need(['win', 'metal', 'body']);
+function snd(code, old, o){ if(UISound.sfx) UISound.sfx(code, Object.assign({or: old}, o)); else if(old) UISound.play(old); }   // the old sound plays while a real one is not there yet
+/* 🎨 gs-st3 END */
 function nextRound(){
   if(!M) return;
   M.wait = false;
@@ -639,7 +706,7 @@ function nextRound(){
 function correct(el){
   if(!M || M.wait) return; // a double tap must not count twice
   M.wait = true;
-  UISound.play('success');
+  if(M.id === 'trash-pointer') snd('bag.drop'); snd('star.string', 'success', {v: .8});   /* 🔊 gs-st3 */
   if(el){ el.classList.remove('yay'); void el.offsetWidth; el.classList.add('yay'); }
   sparkle(el);
   M.streak = (M.streak || 0) + 1; M.bestStreak = Math.max(M.bestStreak || 0, M.streak);
@@ -684,7 +751,7 @@ function startSpeed(){
   later(() => {
     cd.innerHTML = '<span>GO!</span>'; UISound.play('success'); later(() => cd.remove(), 700);
     M.speedEnd = performance.now() + M.st.speed * 1000;
-    $('g-left').classList.remove('hidden'); updateSpeed();
+    $('g-left').classList.remove('hidden'); updateSpeed(); if(BAR && BAR.fit) BAR.fit();
     M.tick = setInterval(updateSpeed, 250);
     nextRound();
   }, 2400);
@@ -703,7 +770,7 @@ function stageCleared(){
   const stars = M.mistakes === 0 ? 3 : M.mistakes <= 2 ? 2 : 1;
   const score = 100 * (stage + 1) + Math.max(0, 300 - secs * 5) + stars * 50;
   const pr = pick(PRAISE);
-  UISound.play('success'); praise(pr + ', ' + S.player + '!'); say(pr + ', ' + S.player + '!');
+  snd('win.string', 'success'); praise(pr + ', ' + S.player + '!'); say(pr + ', ' + S.player + '!');
   confetti([GAMES[id].icon, '⭐', '🎉', '✨'], 36);
   const nextOk = stage < STAGES[id].length - 1;
   later(() => miniCard({win: true, icon: GAMES[id].icon, title: pr + '!', sub: 'Stage ' + (stage + 1) + ' · ' + st.name + ' cleared', stars, score,   /* 🧱 b3w6a: the shared 🏁 card */
@@ -716,7 +783,7 @@ function speedOver(){
   const id = M.id, stage = M.stage, n = M.score, st = M.st;
   $('arena').innerHTML = '';
   const stars = n >= 20 ? 3 : n >= 10 ? 2 : 1, score = n * 25;
-  UISound.play('success'); praise(n + ' in ' + st.speed + ' seconds!'); say("Time's up! You got " + n + '!');
+  snd('win.string', 'success'); praise(n + ' in ' + st.speed + ' seconds!'); say("Time's up! You got " + n + '!');
   confetti(['⏱️', '⭐', '🎉'], 30);
   later(() => miniCard({win: true, icon: '⏱️', title: "Time's up!", sub: 'You got ' + n + ' right in ' + st.speed + ' seconds', stars, score,   /* 🧱 b3w6a: the shared 🏁 card */
     stats: [['⭐', n], ['❌', M.mistakes], ['🔥', M.bestStreak || 0]],
@@ -885,7 +952,7 @@ function robotRun(){
       M.busy = false; wrong($('robot'), B.rocks.has(k) ? 'Bonk! A rock 🪨 is in the way' : 'Whoa! That is the edge');
       later(() => { placeRobot(B.start); M.prog = []; robotSlots(); }, 900); return;
     }
-    c = k; placeRobot(c); UISound.play('tap'); i++;
+    c = k; placeRobot(c); snd('tin.hit', 'tap', {v: .6}); i++;
     if(c === B.goal){ i = M.prog.length; }
     later(step, 420);
   };
@@ -1079,4 +1146,4 @@ const GMOOD = (function(){
 </script>
 </body>
 </html>
-<!-- (r9+back-1+p1d+p6d+24u-c+b3w6a+ui-st4) END OF steam-playground.html -->
+<!-- (r9+back-1+p1d+p6d+24u-c+b3w6a+ui-st4+gs-st3) END OF steam-playground.html -->

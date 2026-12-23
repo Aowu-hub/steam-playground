@@ -218,6 +218,12 @@ body.du-story .result-card .sp-secondary{background:#FFF6E6 !important;border:3p
 body.du-story #scr-play{background:radial-gradient(circle at 20% 30%,rgba(255,255,255,.3) 0 2px,transparent 3px) 0 0/34px 41px,repeating-linear-gradient(180deg,#D9A26B 0 54px,#C98E57 54px 56px) !important;color:#3A1F08 !important;}
 body.du-story #board{box-shadow:0 0 0 9px #B8BEC6,0 0 0 11px #8E959E,0 14px 24px rgba(60,30,10,.4) !important;}
 /* 🎨 ui-st2 END */
+/* 🎨 gs-st4 START — 🥐 the play screen is the bakery table (Aowu 2026-12-23 15:59 "Game screens get their story"): paintBakery() = floury table, baking things and the warm oven door round the tray; dough-coloured arrow buttons, the goal on a recipe strip */
+.story-bg{position:fixed;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none;}
+body.du-story #ladder{background:#FFF9EA;border-radius:6px;box-shadow:0 0 0 4px #FFF9EA,0 0 0 5px #D9BE94,0 5px 5px 2px rgba(80,40,10,.25);color:#4A2A12;}
+body.du-story .pad button,body.du-story .pad-side button{background:radial-gradient(circle at 38% 28%,#FFF6DF,#F3D6A2 62%,#E2B672);color:#6B3A12;border-radius:20px;box-shadow:0 4px 0 #B9803F,0 7px 8px rgba(70,35,10,.3);}
+body.du-story .pad button:active,body.du-story .pad-side button:active{box-shadow:0 1px 0 #B9803F;}
+/* 🎨 gs-st4 END */
 </style>
 </head>
 <body ontouchstart="" class="du-story">
@@ -663,6 +669,51 @@ function startGame(lvl){ if(FXB){ FXB.clear(); setTimeout(FXB.warm, 60); } setTi
   showBanner('🎯 Make ' + (T.pics ? picOf(L.goal, T) + ' ' : '') + L.goal + '!', L.hardcore ? 'bad' : 'gold');
   say('Slide the tiles. Make ' + (gname ? 'the ' + gname + ', ' : '') + L.goal + '!');
 }
+/* 🎨 gs-st4 START (bakery) — 🥐 the bakery table round the tray: one still canvas, drawn again only on a new size */
+const BAKERY = {key: ''};
+function storyCanvas(id, box, W, H){
+  let cv = $(id); if(!cv){ cv = document.createElement('canvas'); cv.id = id; cv.className = 'story-bg'; cv.setAttribute('aria-hidden', 'true'); box.insertBefore(cv, box.firstChild); }
+  const d = Math.min(2, window.devicePixelRatio || 1), g = cv.getContext('2d'); cv.width = W * d; cv.height = H * d; g.scale(d, d); g.lineJoin = g.lineCap = 'round';
+  let seed = 11; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const disc = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }, rr = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); };
+  const line = (pts, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }, poly = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); };
+  const planks = (y0, h, a, b) => { for(let y = y0, k = 0; y < H; y += h, k++){ const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(0, y, W, h); for(let i = 0; i < 5; i++){ const yy = y + 6 + R() * (h - 12), x = R() * W * .8, w = 80 + R() * W * .4; g.strokeStyle = 'rgba(60,25,5,' + (.06 + R() * .08) + ')'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, yy); g.bezierCurveTo(x + w * .3, yy - 4, x + w * .6, yy + 5, x + w, yy); g.stroke(); } g.fillStyle = 'rgba(40,15,0,.32)'; g.fillRect(0, y + h - 2, W, 2); g.fillStyle = 'rgba(255,235,200,.16)'; g.fillRect(0, y, W, 1.4); } };
+  const at = (x, y, k, a, f) => { g.save(); g.translate(x, y); g.rotate(a || 0); g.scale(k, k); f(); g.restore(); };
+  return {g, R, disc, rr, line, poly, planks, at};
+}
+function paintBakery(){
+  const box = $('scr-play'), W = box.clientWidth, H = box.clientHeight; if(!W || !H) return; const O = box.getBoundingClientRect(), b = $('board').getBoundingClientRect(), a = $('arena').getBoundingClientRect(), bx = b.left - O.left, by = b.top - O.top, bb = by + b.height, top = a.top - O.top;
+  const key = [W, H, bx, by, b.width].map(Math.round).join(); if(key === BAKERY.key && $('bakery')) return; BAKERY.key = key;
+  const {g, R, disc, rr, line, poly, planks, at} = storyCanvas('bakery', box, W, H), side = bx - 12, k = Math.max(.5, Math.min(1.45, Math.min(side / 170, H / 620)));
+  planks(0, 58, '#DDA972', '#CC935B');
+  // flour: a soft cloud under the tray, dustings and specks
+  const dust = (x, y, r, o) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(255,252,242,' + o + ')'); q.addColorStop(1, 'rgba(255,252,242,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  dust(W / 2, by + b.height / 2, b.width * .78, .75); for(let i = 0; i < 9; i++) dust(R() * W, top + R() * (H - top), 40 + R() * 90, .3); for(let i = 0; i < 150; i++) disc(R() * W, R() * H, .6 + R() * 1.5, 'rgba(255,253,246,.7)');
+  const sh = (rx, ry, y) => { g.fillStyle = 'rgba(80,38,8,.24)'; g.beginPath(); g.ellipse(3, y, rx, ry, 0, 0, 7); g.fill(); };
+  // — baking things, seen from above —
+  const pin = (x, y, q, r) => at(x, y, q, r, () => { rr(-78, -8, 160, 26, 13, 'rgba(80,38,8,.24)'); rr(-84, -6, 168, 12, 6, '#A8602C'); const c = g.createLinearGradient(0, -15, 0, 15); c.addColorStop(0, '#F2CC94'); c.addColorStop(.5, '#E0AE6C'); c.addColorStop(1, '#BC8444'); rr(-56, -15, 112, 30, 8, c); rr(-52, -11, 104, 4, 2, 'rgba(255,255,255,.4)'); disc(20, 4, 9, 'rgba(255,252,242,.6)'); disc(32, -2, 6, 'rgba(255,252,242,.5)'); });
+  const bowl = (x, y, q) => at(x, y, q, 0, () => { sh(46, 44, 6); disc(0, 0, 44, '#4E8FBF'); disc(0, 0, 39, '#E9F4FA'); disc(0, 1, 34, '#F6E2B0'); g.strokeStyle = 'rgba(206,160,84,.7)'; g.lineWidth = 3; for(let i = 0; i < 3; i++){ g.beginPath(); g.arc(0, 1, 9 + i * 8, i, i + 4.4); g.stroke(); }
+    g.save(); g.rotate(-.7); rr(6, -4, 58, 8, 4, '#A8602C'); g.strokeStyle = '#9AA3AD'; g.lineWidth = 2.2; [5, 10, 15].forEach(h => { g.beginPath(); g.ellipse(-10, 0, 20, h, 0, 0, 7); g.stroke(); }); g.restore(); });
+  const eggs = (x, y, q, r) => at(x, y, q, r, () => { rr(-46, -26, 96, 60, 10, 'rgba(80,38,8,.24)'); rr(-48, -31, 96, 62, 10, '#A9B7A0'); for(let i = 0; i < 6; i++){ const ex = -31 + (i % 3) * 31, ey = i < 3 ? -14 : 14; disc(ex, ey, 13, '#8D9C84'); if(i !== 4){ g.fillStyle = i % 2 ? '#FFF3E2' : '#EFC59C'; g.beginPath(); g.ellipse(ex, ey, 9.5, 11, .3, 0, 7); g.fill(); disc(ex - 3, ey - 4, 2.6, 'rgba(255,255,255,.75)'); } } });
+  const flour = (x, y, q, r) => at(x, y, q, r, () => { sh(38, 12, 50); poly([[-34, -48], [34, -48], [38, 50], [-38, 50]], '#F7EFDD'); poly([[-34, -48], [34, -48], [35, -34], [-35, -34]], '#E3D3B2'); for(let i = -3; i < 4; i++) line([[i * 10, -47], [i * 10, -36]], 'rgba(150,115,70,.4)', 1.5); rr(-27, -20, 54, 48, 8, '#D9534A'); g.fillStyle = '#FFF9EA'; g.font = '700 15px Fredoka,sans-serif'; g.textAlign = 'center'; g.fillText('FLOUR', 0, -2); line([[0, 22], [0, 6]], '#FFF9EA', 2); [-1, 1].forEach(d => [7, 12, 17].forEach(p => { g.fillStyle = '#FFE09A'; g.beginPath(); g.ellipse(d * 5, p, 5, 2.4, d * -.7, 0, 7); g.fill(); })); });
+  const dough = (x, y, q) => at(x, y, q, 0, () => { sh(38, 26, 9); const c = g.createRadialGradient(-10, -10, 4, 0, 0, 38); c.addColorStop(0, '#FFF4D8'); c.addColorStop(1, '#EBCB93'); g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, 38, 28, .1, 0, 7); g.fill(); g.strokeStyle = 'rgba(176,122,60,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(-4, 4, 15, .3, 2.2); g.stroke(); });
+  const cookies = (x, y, q, r) => at(x, y, q, r, () => { rr(-49, -34, 104, 78, 8, 'rgba(80,38,8,.24)'); rr(-52, -39, 104, 78, 8, '#8E959E'); rr(-47, -34, 94, 68, 5, '#C3C9D0'); for(let i = 0; i < 6; i++){ const cx = -30 + (i % 3) * 30, cy = i < 3 ? -16 : 16; if(i === 5){ disc(cx, cy, 11, 'rgba(110,118,128,.25)'); continue; } disc(cx, cy + 1.5, 13, '#A8682E'); disc(cx, cy, 12.5, '#DDA05A'); if(i % 2){ disc(cx, cy, 8.5, '#FFB3C6'); [0, 1, 2, 3].forEach(p => rr(cx - 5 + p * 3, cy - 3 + (p % 2) * 5, 3, 1.6, .8, ['#fff', '#6EC6F0', '#FFE066', '#fff'][p])); } else [[-4, -3], [4, -1], [-1, 5], [5, 6]].forEach(p => disc(cx + p[0], cy + p[1], 2.1, '#5A2E12')); } });
+  const card = (x, y, q, r) => at(x, y, q, r, () => { rr(-44, -52, 94, 112, 4, 'rgba(80,38,8,.22)'); rr(-47, -56, 94, 112, 4, '#FFFBEF'); rr(-47, -56, 94, 20, 4, '#F0A83C'); g.fillStyle = '#5A3010'; g.font = '700 13px Fredoka,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('RECIPE', 0, -45); [['2', '2', '4'], ['4', '4', '8'], ['8', '8', '16']].forEach((v, i) => { const y0 = -20 + i * 27; [-33, -8, 24].forEach((x0, j) => { rr(x0 - 10, y0 - 10, 20, 20, 5, ['#F3E3C3', '#F3E3C3', '#F7B46A'][j]); g.fillStyle = '#5A3010'; g.font = '700 12px Fredoka,sans-serif'; g.fillText(v[j], x0, y0 + 1); }); g.fillText('+', -20.5, y0); g.fillText('=', 8, y0); }); });
+  const cutter = (x, y, q, r) => at(x, y, q, r, () => { const st = o => { g.beginPath(); for(let i = 0; i < 10; i++){ const a0 = i * .6283 - 1.57, d = i % 2 ? 9 : 19; g.lineTo(Math.cos(a0) * d + o, Math.sin(a0) * d + o); } g.closePath(); g.stroke(); }; g.lineWidth = 4; g.strokeStyle = 'rgba(80,38,8,.25)'; st(3); g.strokeStyle = '#AEB6BF'; st(0); });
+  const oven = (x, w) => { const q = g.createLinearGradient(x ? W : 0, 0, x ? W - w : w, 0); q.addColorStop(0, 'rgba(255,140,40,.55)'); q.addColorStop(1, 'rgba(255,170,70,0)'); g.fillStyle = q; g.fillRect(x ? W - w : 0, 0, w, H); };
+  oven(1, Math.min(W * .3, 330)); const m = side / 2;
+  if(side > 110){   // wide: the crowd stands in the middle, things above and below it
+    const lo = H * .86, hi = top + Math.min(100, H * .15);
+    if(H > 480){ card(m * .72, hi + 24 * k, k, -.07); pin(W - m, hi, k, -.16); } if(side > 230 && H > 480) cutter(m * 1.4, hi + 8, k, .3), cutter(W - m * 1.5, hi + 62 * k, k * .8, -.2);
+    if(H > 480){ const big = side > 280, q = big ? k * .88 : k * .84; flour(m * (big ? .36 : .5), lo - 12 * k, q, -.04); dough(m * (big ? 1.62 : 1.42), lo + 22 * k, q); if(big) bowl(m, lo + 2 * k, q); cookies(W - m * (side > 230 ? 1.3 : 1), lo, k, .06); if(side > 262) eggs(W - m * .52, lo + 14 * k, k * .82, -.12); }
+    else { cookies(m, lo - 4, k * .95, -.08); pin(W - m * .8, lo + 4, k * .95, -.16); }
+  } else {   // upright phone or tablet: the strips above and below the tray
+    const u = Math.min(1.5, W / 400), ga = by - top, gb = H - bb;
+    if(ga > 60){ pin(W * .17, top + ga * .5, u * .72, -.35); eggs(W * .85, top + ga * .5, u * .66, .14); }
+    if(gb > 150){ cookies(W * .15, bb + gb * .34, u * .72, -.12); bowl(W * .86, bb + gb * .34, u * .74); if(gb > 230){ flour(W * .13, bb + gb * .72, u * .7, -.06); dough(W * .87, bb + gb * .72, u * .75); } }
+  }
+}
+/* 🎨 gs-st4 END */
 function layout(){
   if(!G) return;
   const ar = $('arena'), n = G.B.n, side = getComputedStyle($('pad-side')).display !== 'none' ? $('pad-side').offsetWidth + 20 : 0;
@@ -671,7 +722,7 @@ function layout(){
   const b = $('board'), size = CELL * n + GAP * (n + 1); b.style.width = b.style.height = size + 'px';
   b.innerHTML = ''; G.els = {};
   for(let i = 0; i < n * n; i++){ const s = document.createElement('div'); s.className = G.B.c[i] === ROCK ? 'rock' : 'slot'; place(s, i); if(G.B.c[i] === ROCK) s.innerHTML = '<span style="font-size:' + Math.round(CELL * 0.55) + 'px">🪨</span>'; b.appendChild(s); }
-  render(true);
+  render(true); paintBakery();   /* 🎨 gs-st4 */
 }
 window.addEventListener('resize', () => { if(G) layout(); });
 if(window.ResizeObserver){ let lastWH = ''; new ResizeObserver(() => { const r = $('scr-play').getBoundingClientRect(), wh = Math.round(r.width) + 'x' + Math.round(r.height); if(wh === lastWH) return; lastWH = wh; if(G && !$('scr-play').classList.contains('hidden')) layout(); }).observe($('scr-play')); }   /* 📱 ls-1: iPhone sideways first open — follow the play screen, only when its size really changed */
@@ -713,6 +764,11 @@ function vfxMerge(res, newBest, dir){ const T = THEMES[G.theme], pos = {}; G.B.c
     if(m.v >= 32) FXB.play('pop', p, {u: CELL * 0.9, col, delay: 0.1, bits: true}); if(best && m.v >= 16) FXB.play('born', p, {u: CELL * (m.v >= 64 ? 0.95 : 0.7), col, delay: 0.1});
     if(best && m.v >= 256) FXB.play('boom', p, {u: CELL * 0.6, col, delay: 0.12}); if(best) FXB.fly(p, $('ladder').querySelector('.top'), {u: CELL * 0.6, col, n: m.v >= 16 ? 3 : 1, delay: 0.22}); });
   const D = {left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1]}[dir]; FXB.kick(CELL * Math.min(0.09, 0.018 + res.merges.length * 0.01 + (newBest && res.best >= 32 ? 0.035 : 0)), D, 0.08); }
+/* 🎨 gs-st4 START (sound) 🔊 */
+function snd(code, old, o){ if(UISound.sfx) UISound.sfx(code, Object.assign({or: old}, o)); else if(old) UISound.play(old); }   // the old sound plays while a real one is not there yet
+UISound.hold && UISound.hold();   // 🔇 rel-1: old sounds until the new picks pass the sound rule (SfxKit.html)
+UISound.need && UISound.need(['body', 'win']);
+/* 🎨 gs-st4 END */
 function move(dir){
   if(!G || G.over || G.paused || G.busy) return;
   const before = cloneB(G.B), res = slide(G.B, dir);
@@ -723,7 +779,8 @@ function move(dir){
   G.busy = true; setTimeout(() => { if(G) G.busy = false; }, 90);
   render(false, true);
   const T = THEMES[G.theme], V = vfx(), up = res.best > G.best; famMoved(res, G.best);   // 🧑‍🤝‍🧑 24r-c
-  if(res.merges.length){ UISound.play(res.best >= 64 ? 'success' : 'pop'); res.merges.forEach(m => { const el = G.els[m.id]; if(el && m.v >= 32 && !V) setTimeout(() => sparkle(el), 120); }); }
+  snd('cloth', res.merges.length ? '' : 'tap', {v: .45});   /* 🔊 gs-st4: the tray slides */
+  if(res.merges.length){ if(up && res.best >= 16) snd('star.steel', res.best >= 64 ? 'success' : 'pop', {v: .8}); else UISound.play('pop'); res.merges.forEach(m => { const el = G.els[m.id]; if(el && m.v >= 32 && !V) setTimeout(() => sparkle(el), 120); }); }
   else UISound.play('tap');
   if(res.best > G.best){ G.best = res.best; renderLadder(true); if(res.best >= 16) cheerSay(res.best >= 64 ? 'big' : 'goal', 'tile'); /* 📣 cs-4a */
     if(res.best >= 16){ const nm = T.names ? T.names[lg(res.best) - 1] : ''; showBanner('✨ New: ' + (T.fam ? famTxt(res.best) : picOf(res.best) + (nm ? ' ' + nm : '')) + ' (' + res.best + ')!', 'gold'); say((T.fam ? famWho(res.best) + '! ' : nm ? 'A ' + nm + '! ' : '') + res.best + '!'); } }
@@ -789,7 +846,7 @@ function finishGame(why){
   const nm = T.names ? T.names[lg(g.best) - 1] : T.fam ? famTxt(g.best) : '', pt = v => T.fam ? (famTxt(v) || '🙂') : picOf(v, T);   // 🧑‍🤝‍🧑 24r-c: words, not pictures, on the card
   cheerEnd(cleared); /* 📣 cs-4a */ famEnd(cleared); if(cleared && vfx()) FXB.win(T.fam ? null : T.col.slice(3), CELL * 0.7);
   if(cleared){ const pr = pick(PRAISE); party('🎉 ' + pr + ', ' + S.player + '!'); say(pr + ', ' + S.player + '! You made ' + L.goal + '!'); confetti(T.fam || !T.pics ? ['🔀', '⭐', '🎉', '👑', '🌈'] : ['🔀', '⭐', '🎉', picOf(L.goal, T), picOf(L.goal / 2, T)], 40); UISound.play('success'); }
-  else { UISound.play('pop'); say('No more moves! Your best was ' + (nm ? 'the ' + nm + ', ' : '') + g.best + '.'); }
+  else { snd('soft.string', 'pop'); say('No more moves! Your best was ' + (nm ? 'the ' + nm + ', ' : '') + g.best + '.'); }
   setTimeout(() => {
     if(G !== g) return;
     const next = cleared && !L.challenge && g.lvl < 5, cb = L.challenge ? chBest() : null;
@@ -954,4 +1011,4 @@ const GMOOD = (function(){
 </script>
 </body>
 </html>
-<!-- (11n+back-1+modes-3+p1b+p2+p6e+cs-4a+b3w2+24u-b+24y-b+24r-c+ui-st2+psw-1+vfx-3) END OF DoubleUp.html -->
+<!-- (11n+back-1+modes-3+p1b+p2+p6e+cs-4a+b3w2+24u-b+24y-b+24r-c+ui-st2+psw-1+vfx-3+gs-st4) END OF DoubleUp.html -->

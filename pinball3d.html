@@ -213,16 +213,20 @@
 <script src="inc/ThreeProps_gk.js"></script>
 <script src="inc/ThreeProps_cr.js"></script>
 <script src="inc/ThreeProps_cf.js"></script>
+<script src="inc/ThreeProps_ck.js"></script>
 <script src="inc/ThreeProps_rf.js"></script>
 <script src="inc/ThreeProps_ds.js"></script>
 <script src="inc/ThreeProps_lv.js"></script>
 <script src="inc/ThreeProps_sl.js"></script>
-<script src="inc/ThreeProps_cs.js"></script>   <!-- 🗂️ the 3D pool — family lv (🧊 3DKit 3d-lv1: Rexy the T-rex · dino eggs · the fossil skeleton), booted with props: ['lv', 'rc', 'ds'] (rc = 🤖 Rust City, c3-pb6c1 · ds = 🐋 Deep Song, c3-pb6d) -->
+<script src="inc/ThreeProps_cs.js"></script>
+<script src="inc/ThreeProps_yd.js"></script>   <!-- 🗂️ the 3D pool — family lv (🧊 3DKit 3d-lv1: Rexy the T-rex · dino eggs · the fossil skeleton), booted with props: ['lv', 'rc', 'ds'] (rc = 🤖 Rust City, c3-pb6c1 · ds = 🐋 Deep Song, c3-pb6d) -->
+<script src="inc/VfxKit.js"></script>   <!-- 🎇 the shared effects engine: the big moments on Two Shores (c3-pb7c) -->
 <script src="inc/MarkKit.js"></script>   <!-- 🎯 the master selection circles + lines (🎇 VFX): petals rings on the seeded shots (c3-pb6c3) -->
 <script src="inc/Pinball3DEngine.js"></script>   <!-- 🎯 ball physics (tests/pinball3d.test.mjs) -->
 <script src="inc/Pinball3DTable_valley.js"></script>   <!-- 🦕 Lost Valley table + its rules + the Peak (c3-pb6a: one file per machine) -->
 <script src="inc/Pinball3DTable_rust.js"></script>   <!-- 🤖 Rust City table + its rules (c3-pb6b) -->
 <script src="inc/Pinball3DTable_deep.js"></script>   <!-- 🐋 Deep Song table + its rules (c3-pb6d) -->
+<script src="inc/Pinball3DTable_shores.js"></script>   <!-- 👥 Two Shores: the long table for two players (c3-pb7a) -->
 <script src="inc/Pinball3DView.js"></script>   <!-- 🦕 the machine in 3D · auto-fit camera · loop -->
 <script src="inc/Pinball3DPaint.js"></script>   <!-- 🎨 painted playfields, glass lamps, guides, slings, flippers (c3-pb9) -->
 <script src="inc/Pinball3DView_valley.js"></script>   <!-- 🦕 Lost Valley's own look (c3-pb6b: one view part per machine) -->
@@ -230,6 +234,7 @@
 <script src="inc/ActionFX.js"></script>   <!-- 🎬 the shared hit-effect kit (stars · rings · sparks by element) -->
 <script src="inc/Pinball3DFx.js"></script>   <!-- ✨ hit effects + story score pops over the table (c3-pb8b) -->
 <script src="inc/Pinball3DView_deep.js"></script>   <!-- 🐋 Deep Song's own look + its hit-effect theme (c3-pb6d, after Pinball3DFx) -->
+<script src="inc/Pinball3DView_shores.js"></script>   <!-- 👥 Two Shores in 3D: one long table, two ways to sit (c3-pb7b) -->
 </head>
 <body ontouchstart="">
 <button class="top-btn" id="back-btn" data-sound="none" onclick="goBack()">◀ Pinball</button>
@@ -249,6 +254,7 @@
     <div class="machines" id="machines"></div>
     <div class="head">🪙 2. Pick your coin</div>
     <div class="coins" id="coins"></div>
+    <button class="duo-btn" id="duo-btn" data-sound="pop" onclick="duoSetup()"><big>🐋</big><span><b>👥 Two Shores</b>a long table for two players: sit at each end</span><big>🐳</big></button>
     <div class="head">📚 3. Worlds I woke</div>
     <button class="alb-strip" id="alb-strip" data-sound="pop" onclick="showAlbum()"></button>
   </div>
@@ -263,9 +269,11 @@
     <button class="pb-chip" id="pb-follow" data-sound="tap">🎥 Follow</button>
     <div class="pb-pad l" id="pad-l">◀ flip</div><div class="pb-pad r" id="pad-r">flip ▶</div>
     <div class="pb-plunge hidden" id="pb-plunge"><b>🪙</b>Hold, then let go<div class="bar"><i id="pb-pull"></i></div></div>
+    <div class="seats" id="seats"></div>
   </div>
 </section>
 <div class="tk-wrap hidden" id="ticket"><div class="tk" id="tk"></div></div>
+<div class="alb-wrap hidden" id="duo-wrap"><div class="duo" id="duo"></div></div>
 <div class="alb-wrap hidden" id="album"><div class="alb" id="alb"></div></div>
 
 <script>
@@ -351,9 +359,9 @@ function hideAlbum(){ $('album').classList.add('hidden'); }
 const BAR = UI.gameBar($('gbar'), {game: GAME_ID, icon: GAME_ICON, name: GAME_NAME, levelId: 'hud-level',
   levels: () => leaveGame(), playing: () => !!(G && !G.over), pause: {pause: () => setPaused(true, 'bar'), resume: () => setPaused(false, 'bar')}, pauseButton: true, onFit: () => fitMargins()});
 let VIEW = null, VIEW_P = null;
-function viewReady(go){
+function viewReady(go, kind){
   if(VIEW) return go(VIEW);
-  if(!VIEW_P) VIEW_P = Pinball3DView.boot({canvas: $('cv'), root: $('stage'), player: S.player}).then(V => { VIEW = V; return V; });
+  if(!VIEW_P) VIEW_P = Pinball3DView.boot({canvas: $('cv'), root: $('stage'), player: S.player, kind}).then(V => { VIEW = V; return V; });
   VIEW_P.then(go, () => { VIEW_P = null; UI.toast('📡 The 3D machine did not load — check the internet, then tap Wake a world again', 'err'); showScreen('room'); });
 }
 /* HUD space the camera keeps clear (NDC margins: top, right, bottom, left) — measured from the real overlays */
@@ -361,7 +369,7 @@ function fitMargins(){ if(!VIEW) return; const st = $('stage').getBoundingClient
   const side = $('pb-ch').getBoundingClientRect(), land = matchMedia('(orientation:landscape) and (max-height:560px)').matches;
   const top = land ? 0.04 : Math.min(0.3, (side.bottom - st.top + 6) / st.height * 2), lr = land ? Math.min(0.3, (side.right - st.left + 8) / st.width * 2) : 0.03;
   VIEW.margins({port: [top, 0.03, 0.03, 0.03], land: [0.04, lr, 0.03, lr]}); }
-function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(VIEW) VIEW.pause(G.paused); }
+function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(G.duo){ duoPause(G.paused); return; } if(VIEW) VIEW.pause(G.paused); }
 function wake(){
   hideTicket();
   if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a coin that is open 🔓'); return; }
@@ -475,9 +483,9 @@ function laneChip(on){ $('pb-plunge').classList.toggle('hidden', !on); }
 /* ✨ c3-pb8b hit effects + story score pops (Pinball3DFx over the stage): each hit's points fly from where it happened into the score chip; the chip counts up as they land */
 let FX = null;
 function fxReady(map){ if(!window.Pinball3DFx || !VIEW) return null;
-  if(!FX) FX = Pinball3DFx.mount($('stage'), {screen: p => { const q = VIEW && VIEW.screen(p); if(!q) return null; const st = $('stage').getBoundingClientRect(); return [q[0] + st.left, q[1] + st.top, q[2]]; },
-    target: () => { const c = document.querySelector('#gbar .gb-score'); if(!c) return null; const r = c.getBoundingClientRect(); return r.width ? [r.left + r.width / 2, r.top + r.height / 2] : null; },
-    onLand: () => { if(G) BAR.score(FX.shown(G.R.score)); }});
+  if(!FX) FX = Pinball3DFx.mount($('stage'), {screen: (p, side) => { const q = G && G.duo ? DUO.V && DUO.V.screen(p, side) : VIEW && VIEW.screen(p); if(!q) return null; const st = $('stage').getBoundingClientRect(); return [q[0] + st.left, q[1] + st.top, q[2], q[3]]; },
+    target: q => { const c = G && G.duo ? document.querySelector('#seat' + (q && (q.side || String(q.id || '')[0]) === 'B' ? 1 : 0) + ' .sc2') : document.querySelector('#gbar .gb-score'); if(!c) return null; const r = c.getBoundingClientRect(); return r.width ? [r.left + r.width / 2, r.top + r.height / 2] : null; },
+    onLand: () => { if(G && !G.duo) BAR.score(FX.shown(G.R.score)); }});
   FX.clear(); FX.theme(map); return FX; }
 function fxEvents(ev, out, gained, W){ if(!FX) return; let given = 0;
   out.forEach(o => { if(o.kind !== 'pts') return; const e = ev.find(x => x.t === o.t && x.id === o.id && x.p && !x.fxUsed); if(e) e.fxUsed = 1; given += o.pts; FX.hit(e || {t: o.t, id: o.id, p: null}, o.pts); });
@@ -501,14 +509,14 @@ function leaveGame(){
   setPaused(true, 'leave');
   UI.confirm({icon: '🎪', title: 'Back to the Back Room?', body: 'This game ends here (no score saved).', okText: 'Back to the room', cancelText: 'Keep playing'}).then(ok => { if(!G) return; setPaused(false, 'leave'); if(ok) backToRoom(); });
 }
-function backToRoom(){ if(VIEW) VIEW.stop(); G = null; hideTicket(); renderRoom(); showScreen('room'); }
+function backToRoom(){ duoOff(); if(VIEW) VIEW.stop(); G = null; hideTicket(); renderRoom(); showScreen('room'); }
 $('pb-follow').onclick = e => { e.stopPropagation(); if(!VIEW) return; const on = VIEW.follow(!VIEW.state().follow); $('pb-follow').classList.toggle('on', on); };
 
 /* ================= 👆 touch + keys: left / right half = flipper · right side while a ball waits = 🪙 plunger ================= */
 const TOUCH = new Map();
 function flipKeys(){ const v = [...TOUCH.values()]; const L = v.includes('L') || KB.L, R = v.includes('R') || KB.R; if(VIEW) VIEW.keys({L, R}); $('pad-l').classList.toggle('down', L); $('pad-r').classList.toggle('down', R); }
 const KB = {L: false, R: false};
-$('stage').addEventListener('pointerdown', e => { if(!G || G.over || G.paused || !VIEW || e.target.closest('.pb-chip')) return; e.preventDefault();
+$('stage').addEventListener('pointerdown', e => { if(G && G.duo){ duoTouch(e); return; } if(!G || G.over || G.paused || !VIEW || e.target.closest('.pb-chip')) return; e.preventDefault();
   const r = $('stage').getBoundingClientRect(), right = e.clientX > r.left + r.width / 2;
   const fly = VIEW.flying && VIEW.flying();
   if(!fly && G.R.crane){ said(G.R.craneDrop(VIEW.world())); return; }
@@ -517,10 +525,10 @@ $('stage').addEventListener('pointerdown', e => { if(!G || G.over || G.paused ||
   if(!fly) G.R.laneChange(right ? 1 : -1);
   if(right && VIEW.inLane() && VIEW.pullStart()){ TOUCH.set(e.pointerId, 'P'); pullBar(); return; }
   TOUCH.set(e.pointerId, right ? 'R' : 'L'); flipKeys(); }, {passive: false});
-const endTouch = e => { const k = TOUCH.get(e.pointerId); if(k == null) return; TOUCH.delete(e.pointerId); if(k === 'P' && VIEW) VIEW.pullEnd(); flipKeys(); };
+const endTouch = e => { if(G && G.duo){ DUO.T.delete(e.pointerId); duoKeys(); return; } const k = TOUCH.get(e.pointerId); if(k == null) return; TOUCH.delete(e.pointerId); if(k === 'P' && VIEW) VIEW.pullEnd(); flipKeys(); };
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => $('stage').addEventListener(t, endTouch));
 function pullBar(){ if(!VIEW || ![...TOUCH.values()].includes('P') && !KB.P) { $('pb-pull').style.width = '0'; return; } $('pb-pull').style.width = Math.round(VIEW.pullLevel() * 100) + '%'; requestAnimationFrame(pullBar); }
-addEventListener('keydown', e => { if(!G || G.over || e.repeat) return; const c = e.code;
+addEventListener('keydown', e => { if(G && G.duo){ duoKey(e, true); return; } if(!G || G.over || e.repeat) return; const c = e.code;
   const lk = ['ArrowLeft', 'KeyZ', 'ShiftLeft'].includes(c), rk = ['ArrowRight', 'KeyM', 'ShiftRight', 'Slash'].includes(c);
   const fly = VIEW && VIEW.flying && VIEW.flying();
   if(!fly && (lk || rk) && G.R.crane){ said(G.R.craneDrop(VIEW.world())); e.preventDefault(); return; }
@@ -530,12 +538,12 @@ addEventListener('keydown', e => { if(!G || G.over || e.repeat) return; const c 
   if(lk){ KB.L = true; flipKeys(); e.preventDefault(); }
   if(rk){ KB.R = true; flipKeys(); e.preventDefault(); }
   if((c === 'Space' || c === 'ArrowDown' || c === 'Enter') && VIEW && VIEW.pullStart()){ KB.P = true; pullBar(); e.preventDefault(); } });
-addEventListener('keyup', e => { const c = e.code;
+addEventListener('keyup', e => { if(G && G.duo){ duoKey(e, false); return; } const c = e.code;
   if(['ArrowLeft', 'KeyZ', 'ShiftLeft'].includes(c)){ KB.L = false; flipKeys(); }
   if(['ArrowRight', 'KeyM', 'ShiftRight', 'Slash'].includes(c)){ KB.R = false; flipKeys(); }
   if((c === 'Space' || c === 'ArrowDown' || c === 'Enter') && KB.P){ KB.P = false; if(VIEW) VIEW.pullEnd(); } });
-addEventListener('blur', () => { TOUCH.clear(); KB.L = KB.R = false; flipKeys(); });
-addEventListener('resize', () => setTimeout(fitMargins, 60));
+addEventListener('blur', () => { DUO.T.clear(); DUO.K = {}; duoKeys(); TOUCH.clear(); KB.L = KB.R = false; flipKeys(); });
+addEventListener('resize', () => setTimeout(() => { fitMargins(); duoLayout(); }, 60));
 
 /* ================= 🎟️ the machine prints a ticket ================= */
 function ticket(){
@@ -562,8 +570,8 @@ const PENDING_KEY = 'sp_pinball3d_pending';
 function readPending(){ try { return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); } catch(e){ return []; } }
 function writePending(l){ try { localStorage.setItem(PENDING_KEY, JSON.stringify(l.slice(-20))); } catch(e){} }
 function flushPending(){ const l = readPending(); if(!l.length) return; writePending([]);
-  l.forEach(w => google.script.run.withSuccessHandler(res => { const p = S.progress[w.name]; if(p) p.unlocked = Math.max(p.unlocked || 0, res.unlocked); })
-    .withFailureHandler(() => writePending(readPending().concat([w]))).saveLevelResult(GAME_ID, w.name, w.lvl, w.extra)); }
+  l.forEach(w => google.script.run.withSuccessHandler(res => { const p = S.progress[w.name]; if(p && !w.game) p.unlocked = Math.max(p.unlocked || 0, res.unlocked); })
+    .withFailureHandler(() => writePending(readPending().concat([w]))).saveLevelResult(w.game || GAME_ID, w.name, w.lvl, w.extra)); }
 function saveGame(lvl, extra, tries){
   const name = S.player, p = S.progress[name] || (S.progress[name] = {unlocked: 0, tokens: []}); if(extra.cleared) p.unlocked = Math.max(p.unlocked || 0, lvl + 1);
   const note = t => { const e = $('save-note'); if(e) e.innerHTML = t; };
@@ -595,6 +603,7 @@ function boot(){
 }
 boot();
 </script>
+<script src="inc/Pinball3DDuo.js"></script>   <!-- 👥 Two Shores: the setup chart, both seats, the game for two (c3-pb7c, after the page's own script) -->
 </body>
 </html>
-<!-- (c3-pb2+c3-pb3a+c3-pb3b+c3-pb4a+c3-pb4b+c3-pb5a+c3-pb5b+c3-pb5d) END OF Pinball3D.html -->
+<!-- (c3-pb2+c3-pb3a+c3-pb3b+c3-pb4a+c3-pb4b+c3-pb5a+c3-pb5b+c3-pb5d+c3-pb7b+c3-pb7c) END OF Pinball3D.html -->

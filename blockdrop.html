@@ -232,6 +232,13 @@ body.bd-story .result-card .sp-secondary{background:#EEF2F6 !important;border:2p
 body.bd-story .screen .chip .sub,body.bd-story .screen .lvl .sub{color:#4A5564 !important;}
 body.bd-story #scr-play{background:radial-gradient(ellipse at 50% -10%,rgba(255,214,90,.25),transparent 55%),radial-gradient(circle,rgba(255,255,255,.6) 0 1px,transparent 1.5px) 0 0/63px 71px,linear-gradient(180deg,#1A2440,#0E1424) !important;}
 /* 🎨 ui-st2 END */
+/* 🎨 gs-st4 START — 🏗️ the play screen is the night building site (Aowu 2026-12-23 15:59 "Game screens get their story"): paintSite() = skyline, tower crane, steel frame, work lights and the taped-off ground; HOLD and NEXT are riveted steel plates */
+.story-bg{position:fixed;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none;}
+body.bd-story #play-area .box{background:radial-gradient(circle at 6px 6px,#C6D0E0 0 1.8px,transparent 2.4px),radial-gradient(circle at calc(100% - 6px) 6px,#C6D0E0 0 1.8px,transparent 2.4px),radial-gradient(circle at 6px calc(100% - 6px),#C6D0E0 0 1.8px,transparent 2.4px),radial-gradient(circle at calc(100% - 6px) calc(100% - 6px),#C6D0E0 0 1.8px,transparent 2.4px),linear-gradient(160deg,#3E4A66,#252D45);border-radius:8px;box-shadow:inset 0 0 0 1.5px rgba(200,215,240,.35),0 4px 0 rgba(0,0,0,.4);}
+body.bd-story #play-area .box b{color:#FFD65A;opacity:1;}
+body.bd-story #play-area .lines .bar{box-shadow:0 0 0 1.5px rgba(200,215,240,.45);}
+body.bd-story #play-area .keyhint{background:rgba(12,18,34,.72);border-radius:8px;padding:3px 6px;opacity:1;}
+/* 🎨 gs-st4 END */
 </style>
 </head>
 <body ontouchstart="" class="bd-story">
@@ -503,11 +510,16 @@ function vfxRows(rows){ const T = THEMES[G.theme], W = G.L.w * CS, n = rows.leng
       if(T.clear === 'launch') FXB.play('puff', [at[0], at[1] + CS * 0.4], {u: CS * 0.7, ramp: 'smoke', delay: d + (x % 3) * 0.03}); else FXB.play('pop', at, {u: CS, col, delay: d, bits: n > 1 || !vfxClears(T)}); }); });
   const mid = [W / 2, (rows.reduce((a, b) => a + b, 0) / n + 0.5) * CS]; if(n > 3){ FXB.play('boom', mid, {u: CS * 1.6, ramp: 'zap', delay: 0.05}); FXB.play('cheer', [W / 2, mid[1] - CS * 2], {u: CS * 1.5, delay: 0.3}); }
   FXB.kick(CS * [0, 0.07, 0.11, 0.16, 0.26][Math.min(4, n)], [0, 1], 0.04); }
+/* 🎨 gs-st4 START (sound) 🔊 */
+function snd(code, old, o){ if(UISound.sfx) UISound.sfx(code, Object.assign({or: old}, o)); else if(old) UISound.play(old); }   // the old sound plays while a real one is not there yet
+UISound.hold && UISound.hold();   // 🔇 rel-1: old sounds until the new picks pass the sound rule (SfxKit.html)
+UISound.need && UISound.need(['wood', 'stone', 'win']);
+/* 🎨 gs-st4 END */
 function lockPiece(){
   const c = G.cur, ci = PIECE_KEYS.indexOf(c.k), V = vfx(), dr = G.dropFx; if(V) vfxLand(c, dr && performance.now() - dr.t0 < 40 ? Math.max(1, dr.d) : 0);
   cellsOf(c.k, c.r).forEach(([x, y]) => { const Y = c.y + y; if(Y >= 0) G.grid[Y][c.x + x] = {c: ci, p: c.id, t: performance.now()}; });
   const above = cellsOf(c.k, c.r).some(([x, y]) => c.y + y < 0);
-  G.cur = null; G.pieces++; UISound.play('tap');
+  G.cur = null; G.pieces++; if(dr && performance.now() - dr.t0 < 40 && dr.d > 1) snd('wood.big', 'tap', {v: .7}); else snd('plank.put', 'tap', {v: .7});   /* 🔊 gs-st4 */
   const full = []; G.grid.forEach((row, y) => { if(row.every(Boolean)) full.push(y); });
   if(full.length){ G.clearing = {rows: full, t0: performance.now(), dur: THEMES[G.theme].clear === 'bite' ? 620 : 460}; if(V) vfxRows(full); onClear(full.length); }
   else if(above){ topOut(); }
@@ -529,7 +541,7 @@ function onClear(n){
   G.b2b = n === 4; G.score += Math.round(pts);
   // speed up every 10 rows
   G.dropMs = Math.max(L.hardcore ? 90 : 120, Math.round(L.drop * Math.pow(0.86, Math.floor(G.lines / 10))));
-  UISound.play(n >= 3 ? 'success' : 'pop');
+  if(n >= 4) snd('win.arcade', 'success'); else snd('glass.note', n >= 3 ? 'success' : 'pop', {rate: 1 + (n - 1) * .12});   /* 🔊 gs-st4 */
   if(n >= 2) showBanner((n === 4 ? '💥 ' : '✨ ') + CLEAR_WORDS[n] + ' +' + Math.round(pts).toLocaleString(), 'gold');
   if(n === 4) say('Block blast!'); else if(n >= 2) say(CLEAR_WORDS[n]);
   if(G.lines >= L.goal) say('You did it!');
@@ -659,6 +671,49 @@ function startGame(lvl){ if(FXB){ FXB.clear(); setTimeout(FXB.warm, 60); } setTi
   say(L.hardcore ? 'Hardcore! Clear forty rows.' : 'Clear ' + L.goal + ' rows!');
 }
 // Board as tall as the screen allows; next/hold beside it; touch pad under it (or at the sides on phones held sideways).
+/* 🎨 gs-st4 START (site) — 🏗️ the building site behind the board: one still canvas, drawn again only on a new size */
+const SITE = {key: ''};
+function storyCanvas(id, box, W, H){
+  let cv = $(id); if(!cv){ cv = document.createElement('canvas'); cv.id = id; cv.className = 'story-bg'; cv.setAttribute('aria-hidden', 'true'); box.insertBefore(cv, box.firstChild); }
+  const d = Math.min(2, window.devicePixelRatio || 1), g = cv.getContext('2d'); cv.width = W * d; cv.height = H * d; g.scale(d, d); g.lineJoin = g.lineCap = 'round';
+  let seed = 11; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const disc = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }, rr = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); };
+  const line = (pts, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }, poly = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); };
+  const planks = (y0, h, a, b) => { for(let y = y0, k = 0; y < H; y += h, k++){ const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(0, y, W, h); for(let i = 0; i < 5; i++){ const yy = y + 6 + R() * (h - 12), x = R() * W * .8, w = 80 + R() * W * .4; g.strokeStyle = 'rgba(60,25,5,' + (.06 + R() * .08) + ')'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, yy); g.bezierCurveTo(x + w * .3, yy - 4, x + w * .6, yy + 5, x + w, yy); g.stroke(); } g.fillStyle = 'rgba(40,15,0,.32)'; g.fillRect(0, y + h - 2, W, 2); g.fillStyle = 'rgba(255,235,200,.16)'; g.fillRect(0, y, W, 1.4); } };
+  const at = (x, y, k, a, f) => { g.save(); g.translate(x, y); g.rotate(a || 0); g.scale(k, k); f(); g.restore(); };
+  return {g, R, disc, rr, line, poly, planks, at};
+}
+function paintSite(){
+  const box = $('scr-play'), W = box.clientWidth, H = box.clientHeight; if(!W || !H) return; const O = box.getBoundingClientRect(), b = cv.getBoundingClientRect(), pa = $('play-area').getBoundingClientRect(), L = $('side-l').getBoundingClientRect(), Q = $('side-r').getBoundingClientRect(), bx = b.left - O.left, by = b.top - O.top, bb = by + b.height, br = bx + b.width, top = pa.top - O.top, row = G && G.row;
+  const key = [W, H, bx, by, b.width, b.height].map(Math.round).join(); if(key === SITE.key && $('site')) return; SITE.key = key;
+  const {g, R, disc, rr, line, poly, at} = storyCanvas('site', box, W, H), sl = row ? bx : L.left - O.left, sr = row ? W - br : W - (Q.right - O.left), gy = row ? bb + Math.max(14, (H - bb) * .16) : H * .86, k = Math.max(.6, Math.min(1.3, H / 760));
+  const sky = g.createLinearGradient(0, 0, 0, gy); sky.addColorStop(0, '#131C3A'); sky.addColorStop(.6, '#23305A'); sky.addColorStop(1, '#4A4468'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  for(let i = 0; i < W * H / 9000; i++) disc(R() * W, R() * gy * .75, .5 + R() * 1.1, 'rgba(255,255,255,' + (.25 + R() * .5) + ')');
+  if(!row && sl > 90){ const mx = sl * .3, my = top + 46 * k; disc(mx, my, 34 * k, 'rgba(255,240,190,.10)'); disc(mx, my, 21 * k, '#F6EBC4'); disc(mx - 6 * k, my - 4 * k, 4 * k, '#E4D6A6'); disc(mx + 7 * k, my + 6 * k, 3 * k, '#E4D6A6'); }
+  // two rows of sleeping houses with a few lit windows
+  [['#2B3560', .34, .28], ['#1D2547', .22, .5]].forEach(([c, h, lit], j) => { for(let x = -20 - j * 17; x < W;){ const w = (34 + R() * 46) * k, hh = gy * (h * (.45 + R() * .6)); rr(x, gy - hh, w, hh, 0, c); if(R() < .3) line([[x + w / 2, gy - hh], [x + w / 2, gy - hh - 14 * k]], c, 2); for(let yy = gy - hh + 9 * k; yy < gy - 12; yy += 13 * k) for(let xx = x + 7 * k; xx < x + w - 8 * k; xx += 11 * k) if(R() < lit * .5) rr(xx, yy, 4.6 * k, 6.4 * k, 1, j ? 'rgba(255,210,110,.62)' : 'rgba(255,220,150,.3)'); x += w + 2; } });
+  const lamp = (x, y, dir, len) => { const e = g.createRadialGradient(x, y, 2, x, y, len); e.addColorStop(0, 'rgba(255,228,140,.5)'); e.addColorStop(1, 'rgba(255,228,140,0)'); g.fillStyle = e; g.beginPath(); g.moveTo(x, y); g.arc(x, y, len, dir - .42, dir + .42); g.fill(); at(x, y, k, dir, () => { rr(-12, -10, 14, 20, 3, '#59657F'); rr(1, -9, 4, 18, 2, '#FFF3C2'); }); };
+  const truss = (x0, y0, x1, y1, w, c, th) => { const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / w)), dx = (x1 - x0) / n, dy = (y1 - y0) / n, l = Math.hypot(dx, dy), nx = -dy / l * w / 2, ny = dx / l * w / 2; line([[x0 + nx, y0 + ny], [x1 + nx, y1 + ny]], c, th); line([[x0 - nx, y0 - ny], [x1 - nx, y1 - ny]], c, th); for(let i = 0; i <= n; i++){ const X = x0 + dx * i, Y = y0 + dy * i, s = i % 2 ? 1 : -1; line([[X + nx, Y + ny], [X - nx, Y - ny]], c, th * .6); if(i < n) line([[X + nx * s, Y + ny * s], [X + dx - nx * s, Y + dy - ny * s]], c, th * .6); } };
+  const panel = (x, y, w, h, c) => { rr(x - w / 2, y, w, h, 3, c); rr(x - w / 2, y, w, h * .3, 3, 'rgba(255,255,255,.22)'); [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(p => disc(x + p[0] * (w / 2 - 5), y + (p[1] ? h - 5 : 5), 1.5, 'rgba(20,25,45,.55)')); };
+  // the ground: packed earth, a hazard-tape fence
+  const gr = g.createLinearGradient(0, gy, 0, H); gr.addColorStop(0, '#6B5140'); gr.addColorStop(1, '#3E2F2A'); g.fillStyle = gr; g.fillRect(0, gy, W, H - gy); g.fillStyle = 'rgba(255,225,170,.18)'; g.fillRect(0, gy, W, 2); for(let i = 0; i < 60; i++) disc(R() * W, gy + 6 + R() * (H - gy - 6), 1 + R() * 2, 'rgba(20,12,10,.3)');
+  const tape = (x0, x1, y, h) => { g.save(); g.beginPath(); g.rect(x0, y, x1 - x0, h); g.clip(); g.fillStyle = '#FFC928'; g.fillRect(x0, y, x1 - x0, h); g.fillStyle = '#23263A'; for(let x = x0 - h; x < x1 + h; x += h * 2){ g.beginPath(); g.moveTo(x, y + h); g.lineTo(x + h, y); g.lineTo(x + h * 2, y); g.lineTo(x + h, y + h); g.fill(); } g.restore(); };
+  const cone = (x, y, q) => at(x, y, q, 0, () => { rr(-15, -4, 30, 6, 2, '#C9561C'); poly([[-10, -4], [10, -4], [3, -34], [-3, -34]], '#FF7A2E'); poly([[-7.6, -13], [7.6, -13], [5.6, -21], [-5.6, -21]], '#FFF3E2'); });
+  const steel = (x, w, floors) => { const fh = Math.min(92 * k, (gy - top) * .8 / floors); for(let f = 0; f <= floors; f++){ const y = gy - f * fh, ww = f > floors - 1 ? w * .55 : w; rr(x, y - 5 * k, ww, 9 * k, 1, '#8A4A3A'); rr(x, y - 5 * k, ww, 3 * k, 1, '#B3664F'); if(f < floors) for(let c = 0; c < 4; c++){ const cx = x + c * (w - 9 * k) / 3; if(f === floors - 1 && c > 1) continue; rr(cx, y - fh, 9 * k, fh, 1, '#7A4033'); rr(cx, y - fh, 3 * k, fh, 1, '#A05A47'); } } };
+  // scaffold pipes hug the board
+  [bx - 9, br + 4].forEach((x, i) => { rr(x, by - 4, 5, gy - by + 4, 2, '#8D99B3'); rr(x, by - 4, 1.8, gy - by + 4, 1, '#C8D2E6'); for(let y = by + 26; y < Math.min(gy, bb) - 10; y += Math.max(60, b.height / 6)) rr(x - 3, y, 11, 7, 2, '#5E6A86'); });
+  if(!row && sl > 88){
+    steel(sl * .1, sl * .72, 4); lamp(sl * .86, gy - 14 * k, -2.2, 210 * k); rr(sl * .86 - 2, gy - 12 * k, 4, 14 * k, 1, '#59657F');
+    // the tower crane swings the next panel in
+    const cx = W - sr * .22, jy = top + 34 * k, hx = W - sr * .7; truss(cx, gy, cx, jy - 16 * k, 20 * k, '#E8A51C', 3); truss(W + 20, jy, br + 26, jy, 14 * k, '#F5B82E', 2.6); rr(cx - 17 * k, jy - 2, 34 * k, 28 * k, 4, '#E8A51C'); rr(cx - 13 * k, jy + 4 * k, 18 * k, 12 * k, 2, '#BFE6FF'); line([[cx, jy - 30 * k], [br + 60, jy - 8 * k]], '#C9CFDC', 1.4); poly([[cx - 8 * k, jy - 8 * k], [cx + 8 * k, jy - 8 * k], [cx, jy - 32 * k]], '#F5B82E');
+    if(H > 480){ const py = jy + (gy - jy) * .24, pw = Math.min(86 * k, sr * .5); line([[hx, jy + 6], [hx, py - 22 * k]], '#C9CFDC', 1.8); rr(hx - 6 * k, py - 26 * k, 12 * k, 10 * k, 3, '#F5B82E'); line([[hx, py - 16 * k], [hx - pw * .42, py]], '#C9CFDC', 1.6); line([[hx, py - 16 * k], [hx + pw * .42, py]], '#C9CFDC', 1.6); panel(hx, py, pw, 26 * k, '#4FA3E0'); }
+    tape(0, Math.min(sl * .94, bx - 14), gy + 16 * k, 13 * k); tape(Math.max(W - sr * .94, br + 14), W, gy + 16 * k, 13 * k); [0, 1].forEach(s => [.1, .5, .9].forEach(p => rr(s ? W - sr * p * .94 - 3 : sl * p * .94 - 3, gy + 6 * k, 6, 38 * k, 2, '#D8DEEA')));
+    cone(sl * .3, H - 14, k); cone(W - sr * .3, H - 14, k); if(H > 480){ panel(sl * .68, H - 34 * k, 66 * k, 20 * k, '#E2574C'); panel(W - sr * .66, H - 34 * k, 66 * k, 20 * k, '#57B868'); }
+  } else if(row){
+    tape(0, W, gy + 6, 10); if(H - bb > 100){ cone(W * .5, gy + 58, .8); }
+  }
+}
+/* 🎨 gs-st4 END */
 function layout(){
   if(!G) return;
   const area = $('play-area'), L = G.L;
@@ -673,7 +728,7 @@ function layout(){
   const sideW = G.row ? 16 : $('side-l').offsetWidth + $('side-r').offsetWidth + (getComputedStyle($('pad-l')).display !== 'none' ? $('pad-l').offsetWidth + $('pad-r').offsetWidth + 16 : 0) + 34;
   CS = Math.max(12, Math.floor(Math.min(H / L.h, (W - sideW) / L.w)));
   cv.width = Math.round(CS * L.w * DPR); cv.height = Math.round(CS * L.h * DPR); cv.style.width = CS * L.w + 'px'; cv.style.height = CS * L.h + 'px';
-  drawSide();
+  drawSide(); paintSite();   /* 🎨 gs-st4 */
 }
 window.addEventListener('resize', () => { if(G) layout(); });
 if(window.ResizeObserver){ let lastWH = ''; new ResizeObserver(() => { const r = $('scr-play').getBoundingClientRect(), wh = Math.round(r.width) + 'x' + Math.round(r.height); if(wh === lastWH) return; lastWH = wh; if(G && !$('scr-play').classList.contains('hidden')) layout(); }).observe($('scr-play')); }   /* 📱 ls-1: iPhone sideways first open — follow the play screen, only when its size really changed */
@@ -818,7 +873,7 @@ const held = {};
 function act(a){
   if(!G || G.over || G.paused || G.clearing || !G.cur) return;
   if(a === 'left') tryMove(-1, 0); else if(a === 'right') tryMove(1, 0);
-  else if(a === 'rot'){ if(tryRotate(1)) UISound.play('tap'); } else if(a === 'rotl'){ if(tryRotate(-1)) UISound.play('tap'); }
+  else if(a === 'rot'){ if(tryRotate(1)) snd('ui.toggle', 'tap', {v: .6}); } else if(a === 'rotl'){ if(tryRotate(-1)) snd('ui.toggle', 'tap', {v: .6}); }
   else if(a === 'soft') softDrop(); else if(a === 'drop') hardDrop(); else if(a === 'hold') holdPiece();
 }
 
@@ -1053,4 +1108,4 @@ const GMOOD = (function(){
 </script>
 </body>
 </html>
-<!-- (r13+r33+back-1+p1b+p2+p6e+cs-4a+b3w2+24u-b+24y-b+ui-st2+psw-1+vfx-3) END OF BlockDrop.html -->
+<!-- (r13+r33+back-1+p1b+p2+p6e+cs-4a+b3w2+24u-b+24y-b+ui-st2+psw-1+vfx-3+gs-st4) END OF BlockDrop.html -->

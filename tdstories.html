@@ -477,11 +477,30 @@ function tdCover(cv, b, row){ const key = 'sp_td_cov:' + b.id;
   if(!kept || kept.who !== S.player || !kept.url) throw new Error('no cover picture yet');   // → the book's big icon (the caller's catch)
   const im = new Image(); im.onload = () => { try{ const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height); }catch(e){} }; im.src = kept.url; }
 /* ================= 📏 END s-td ================= */
+/* 🔊 TD SOUND START (td-snd1, 🏰 TD-Stories chat 2026-12-23) — each book's real sounds from the shared kit (SfxKit.html, plan Drive "Sound — full plan.md" §1).
+   key → [code, loudness, pitch, not again within ms]. tdSnd(key, old) = a sound the page asks for (old = the UISound.play name while the real one is not there);
+   tdHear(e) = a game event that has its own row under `on` (k or k.skill). Test: tests/tdsound.test.mjs */
+const TDSND = {
+  draprincess: {need: ['page', 'wood', 'win', 'metal', 'body', 'bow', 'beast'], page: ['page.turn', .8], bell: ['bell.big', .7], bonk: ['body.hit', .55, 1.15, 120], bossDown: ['win.steel', .8], hurt: ['wood.big', .9], boss: ['metal.big', .8], roar: ['roar.dragon', .6, 1, 6000], wing: ['cloth', .6, 1, 400],
+    won: ['win.string'], lost: ['soft.string'], on: {waveDone: ['star.string', .6], 'suitorSkill.arrow': ['bow.shot', .7, 1, 200], 'suitorSkill.charge': ['plate.hit', .6, 1, 300], 'suitorSkill.ladder': ['wood.creak', .6, 1, 600], 'suitorSkill.decree': ['page.turn', .7, 1, 300], 'suitorSkill.ring': ['metal.tap', .7, 1.2, 200], boom: ['body.big', .7, .9, 200]}},
+  farmer: {need: ['page', 'wood', 'win', 'metal', 'body', 'step', 'beast'], page: ['page.turn', .8], bell: ['bell.big', .7], build: ['dig', .9], bridge: ['plank.put'], dig: ['dig', 1, .85], bonk: ['page.turn', .45, 1.2, 160], bossDown: ['win.steel', .8], hurt: ['bag.drop', .9], stuck: ['land.soft', .7, 1, 150], flat: ['body.big', .8], boss: ['metal.big', .8], hammer: ['wood.hit', .7], butt: ['body.hit', .6],
+    won: ['win.string'], lost: ['soft.string'], on: {waveDone: ['star.string', .6], nip: ['dog', .4, 1, 5000], smash: ['wood.big', .8, 1, 200], squash: ['land.big', .7, 1, 200], reset: ['page.turn', .6, 1, 300], boom: ['body.big', .6, 1, 200]}},
+  coral: {need: ['page', 'win', 'metal', 'toon'], page: ['page.turn', .8], bell: ['bell.big', .7], build: ['water.small', .8], bonk: ['bubble.pop', .7, 1, 90], bossDown: ['win.steel', .8], hurt: ['water.splash', .8], boss: ['metal.big', .8], bite: ['bite', .8], slime: ['splat', .7, 1, 200], scrub: ['squeak', .6, 1, 150], hatch: ['metal.big', .9, .85], shut: ['metal.big'], crash: ['metal.hit', 1, .8], whirl: ['slide.up', .5, 1, 500], splash: ['water.splash', .7], thunder: ['thunder', .7],
+    can: ['tin.hit', .8], glass: ['glass.tap', .8], plastic: ['bubble.pop'], rinse: ['water.small'], won: ['win.string'], lost: ['soft.string'], on: {waveDone: ['star.string', .6], fling: ['slide.down', .4, 1, 500], boom: ['splat', .6, .8, 200]}}
+};
+const tdLast = {};
+function tdPlay(r, old){ if(!window.UISound) return false; const now = performance.now(), q = r && r[0] + (r[2] || 1); if(r && r[3]){ if(now - (tdLast[q] || -1e9) < r[3]) return true; tdLast[q] = now; }
+  if(r && UISound.sfx) return UISound.sfx(r[0], {v: r[1], rate: r[2], or: old}); if(old) UISound.play(old); return false; }
+function tdSnd(key, old){ return tdPlay((TDSND[S.book] || {})[key], old); }
+function tdHear(e){ const on = (TDSND[S.book] || {}).on, r = on && (on[e.k + '.' + e.skill] || on[e.k]); if(r) tdPlay(r); }
+if(window.UISound && UISound.hold) UISound.hold();   // 🔇 rel-1: old sounds until the new picks pass the sound rule (SfxKit.html)
+function tdSndNeed(more){ if(window.UISound && UISound.need) UISound.need(more || (TDSND[S.book] || {}).need); }
+/* 🔊 TD SOUND END */
 const BOOK = id => (typeof TD !== 'undefined' && TD.BOOKS[id]) || FD.BOOKS[id];   // 📏 s-td: one book's engine may be all that is in
 const bossName = C => UI.esc(((C.gates ? FD.FOES : TD.SUITORS)[C.boss] || {}).name || '');
 function openBook(id){
   if(!tdBookHas(id)) return tdBookNeed(id, () => openBook(id)); tdBookLevels();   // 📏 s-td: the book's own file first
-  S.book = id; const B = BOOK(id), cover = SHELF.find(b => b.id === id);
+  S.book = id; tdSndNeed(); const B = BOOK(id), cover = SHELF.find(b => b.id === id);
   $('book-icon').textContent = cover.icon; $('book-title').textContent = cover.title; $('book-sub').textContent = cover.sub;
   NAV_INNER.diary[0] = '◀ ' + cover.title;
   const done = chaptersDone();
@@ -537,7 +556,7 @@ function openDiary(ch, lvl, when){
   if($('diary-end')) $('diary-end').onclick = () => openDiary(6, lvl, 'ending');
   if($('diary-next')) $('diary-next').onclick = () => { S.chapter = ch + 1; openDiary(ch + 1, lvl, 'intro'); };
   NAV_INNER.diary[0] = '◀ ' + BOOK(S.book).title;   // 🐞 cp-3b: every book said "Dra-Princess Diary" here
-  showScreen('diary'); drawDiaryPicture($('diary-cv'), ch, when);
+  showScreen('diary'); tdSnd('page'); drawDiaryPicture($('diary-cv'), ch, when);
 }
 const JAIL_BONUS = 3;   // 💍 after a won Jailbreak the lost chapter starts with +3 ❤️
 // 🖼️ a little picture on every diary page (tower, princess, dragon, suitors — and the reader's avatar)
@@ -1050,9 +1069,9 @@ function fdTap(e){
   if(FDP.mode !== 'move' && !G.rockOnly && fdPondTap(c)) return;   // 🌊 fd-2b
   if(FDP.mode === 'move'){ const mp = G.plants.find(q => q.id === FDP.moveId); if(!mp){ FDP.mode = 'plant'; return; }
     if(P && P.id === mp.id){ FDP.mode = 'plant'; FDP.moveId = 0; banner('🚚 Move cancelled'); return; }
-    if(FD.move(G, mp.id, c.i, c.j)){ UISound.play('pop'); FDP.mode = 'plant'; FDP.moveId = 0; FDP.pick = null; fdHints(); } return; }
+    if(FD.move(G, mp.id, c.i, c.j)){ tdSnd('build', 'pop'); FDP.mode = 'plant'; FDP.moveId = 0; FDP.pick = null; fdHints(); } return; }
   fdCloseCard();
-  if(FDP.pick && FDP.pick.i === c.i && FDP.pick.j === c.j){ const P2 = FD.plant(G, c.i, c.j, FDP.sel); FDP.pick = null; if(P2){ UISound.play('pop'); FDP.used++; fdHints(); } return; }
+  if(FDP.pick && FDP.pick.i === c.i && FDP.pick.j === c.j){ const P2 = FD.plant(G, c.i, c.j, FDP.sel); FDP.pick = null; if(P2){ tdSnd('build', 'pop'); FDP.used++; fdHints(); } return; }
   if(FDP.sel === 'bridge'){ FDP.pick = null; banner('🌉 Bridges go on a canal — dig one first with 🌊', 'bad'); UISound.play('bump'); return; }   // 🌊 fd-2b
   const can = FD.canPlant(G, c.i, c.j, FDP.sel); if(G.rockOnly ? !FD.spotAt(G, c.i, c.j) : !FD.buildable(G, c.i, c.j)){ FDP.pick = null; if(G.rockOnly && !G.toldRock){ G.toldRock = 1; banner('🪨 Coral grows only on the reef ROCKS beside the channel'); } return; }
   FDP.pick = {i: c.i, j: c.j, can, pre: can.ok || can.why === 'seeds' ? FD.previewSteps(G, c.i, c.j) : null, t: performance.now()};
@@ -1093,7 +1112,7 @@ function fdPondTap(c){ if(G.C.n < 4) return false;   // 🌊 fd-2b · from ch 4 
   const Pt = FD.pitAt(G, c.i, c.j); if(Pt){ FDP.pick = null; fdOpenPit(Pt); return true; }   // 🕳️ fd-3a
   const B = FD.bridgeAt(G, c.i, c.j); if(B){ fdCloseCard(); FDP.pick = null; const r = FD.toggleBridge(G, B.id); fdPondSay(r, B.up ? '🌉 Bridge UP — they must go round!' : '🌉 Bridge down — they can cross'); return true; }
   const S = FD.switchAt(G, c.i, c.j); if(S){ fdCloseCard(); FDP.pick = null; const r = FD.flip(G, S.id); fdPondSay(r, '🌽 Corn gates swapped — the walk changes lanes!'); return true; }
-  const C = FD.canalAt(G, c.i, c.j); if(C){ FDP.pick = null; if(FDP.sel === 'bridge'){ if(FD.buildBridge(G, c.i, c.j)){ UISound.play('pop'); fdCloseCard(); } return true; } fdOpenCanal(C); return true; }
+  const C = FD.canalAt(G, c.i, c.j); if(C){ FDP.pick = null; if(FDP.sel === 'bridge'){ if(FD.buildBridge(G, c.i, c.j)){ tdSnd('bridge', 'pop'); fdCloseCard(); } return true; } fdOpenCanal(C); return true; }
   return false; }
 /* 🕳️ ✦ fd-3a a pit's card: what it does + ready / digging out / paused + fill it back */
 function fdOpenPit(Pt){ fdCloseCard(); const box = document.createElement('div'); box.className = 'fd-card'; box.id = 'fd-card'; const st = Pt.pauseT > 0 ? '⏸️ Paused by a long word (' + Math.ceil(Pt.pauseT) + ' s)' : Pt.digT > 0 ? '⏳ Digging out… ' + Math.ceil(Pt.digT) + ' s' : '✅ Ready';
@@ -1101,14 +1120,14 @@ function fdOpenPit(Pt){ fdCloseCard(); const box = document.createElement('div')
     '<div class="row"><button class="sp-btn sp-secondary" data-a="fill">♻️ Fill it back · +1🌰</button></div>';
   $('arena').appendChild(box); box.querySelector('.x').onclick = () => fdCloseCard();
   box.querySelector('[data-a="fill"]').onclick = () => { FD.fillPit(G, Pt.id); UISound.play('pop'); fdCloseCard(); fdHints(); }; }
-function fdPondSay(r, okTxt){ if(r.ok){ UISound.play('whoosh'); banner(okTxt); fdHints(); return; } UISound.play('bump');
+function fdPondSay(r, okTxt){ if(r.ok){ tdSnd('dig', 'whoosh'); banner(okTxt); fdHints(); return; } UISound.play('bump');
   banner(r.why === 'rest' ? '⏳ Wait ' + Math.ceil(r.left) + ' s — it needs a little rest' : r.why === 'busy' ? '🚶 Someone is on it — wait a moment' : r.why === 'seal' ? '🚫 They need a way in! That would close the last way' : '🤔 Not now', r.why === 'seal' ? 'bad' : ''); }
 function fdOpenCanal(C){ fdCloseCard(); const B = FD.bridgeAt(G, C.i, C.j), box = document.createElement('div'); box.className = 'fd-card'; box.id = 'fd-card';
   box.innerHTML = '<button class="x" data-sound="tap" aria-label="Close">✖</button><div class="hd"><span class="ic">🌊</span><div>Canal<small>A water wall — nobody walks through it. Plants beside water cost less 💧</small></div></div>' +
     '<div class="row">' + (B ? '' : '<button class="sp-btn sp-primary" data-a="bridge">🌉 Build a lift bridge · ' + FD.TOOLS.bridge.cost + '🌰<br><small>tap it later: up = blocked · down = they cross</small></button>') +
     '<button class="sp-btn sp-secondary" data-a="fill">♻️ Fill it back · +' + (B ? 2 : 1) + '🌰</button></div>';
   $('arena').appendChild(box); box.querySelector('.x').onclick = () => fdCloseCard();
-  const bb = box.querySelector('[data-a="bridge"]'); if(bb) bb.onclick = () => { if(FD.buildBridge(G, C.i, C.j)){ UISound.play('unlock'); fdCloseCard(); } else UISound.play('error'); };
+  const bb = box.querySelector('[data-a="bridge"]'); if(bb) bb.onclick = () => { if(FD.buildBridge(G, C.i, C.j)){ tdSnd('bridge', 'unlock'); fdCloseCard(); } else UISound.play('error'); };
   box.querySelector('[data-a="fill"]').onclick = () => { FD.fill(G, C.i, C.j); UISound.play('pop'); fdCloseCard(); fdHints(); }; }
 function fdCloseCard(){ const c = $('fd-card'); if(c) c.remove(); FDP.card = 0; FDP.selP = 0; }
 /* 📏 s-td farmer#7 → TDBook_farmer.html */
@@ -1556,13 +1575,13 @@ function goPaint(t){
 function goSound(k){ const U = window.UISound; if(!U || !U.isOn || !U.isOn()) return; const th = goTheme();
   try{
     if(k === 'wind'){ U.noise(0.18, {gain: 0.1, from: 300, to: 1400}); return; }
-    if(th === 'bell' || th === 'bellRain'){ U.note('E6', 1.4, {instrument: 'bell', gain: 0.32}); U.note('B5', 1.1, {instrument: 'bell', gain: 0.18, delay: 0.02});
+    if(th === 'bell' || th === 'bellRain'){ if(!tdSnd('bell')){ U.note('E6', 1.4, {instrument: 'bell', gain: 0.32}); U.note('B5', 1.1, {instrument: 'bell', gain: 0.18, delay: 0.02}); }
       const v = GOX.run ? GOX.run.crow : 0, f = [520, 600, 460][v];   // 🐓 3 different crows
       U.tone(f, 0.12, {type: 'sawtooth', gain: 0.06, slide: f * 1.5, delay: 0.14}); U.tone(f * 1.5, [0.38, 0.3, 0.5][v], {type: 'sawtooth', gain: 0.05, slide: f * [1.1, 1.3, 0.9][v], delay: 0.26}); }
     else if(th === 'horn'){ U.note('G4', 0.42, {instrument: 'flute', gain: 0.3}); U.note('D5', 0.5, {instrument: 'flute', gain: 0.24, delay: 0.18});
       U.noise(0.7, {gain: 0.24, from: 900, to: 120, delay: 0.1}); U.tone(110, 0.6, {type: 'sawtooth', gain: 0.07, slide: 70, delay: 0.1}); }
     else if(th === 'conch') U.tone(196, 0.8, {type: 'triangle', gain: 0.2, slide: 220});
-    else U.note('C5', 1, {instrument: 'bell', gain: 0.3});
+    else if(!tdSnd('bell')) U.note('C5', 1, {instrument: 'bell', gain: 0.3});
   }catch(e){}
 }
 /* 🔔 GO BUTTONS END */
@@ -1864,4 +1883,4 @@ function tdResultBadge(){
 <script src="inc/BestGuide.js"></script><script>if(window.BestGuide) BestGuide.menu('tdstories');</script>   <!-- 🥇 bs-1: the best-score note in the menu (kit BestGuide.html) -->
 </body>
 </html>
-<!-- (td-2+td-logo+iso2-b+act-2+td-scenes+fd-1a+fd-1a2+fd-1b+fd-1c+fd-1d+fd-1e+fd-2a+wr-1+fd-2b+td-wear+mo-td+td-turn+s-td+iso-turn+fd-3a+fd-3c+fd-5+cp-1a+cp-2a+bs-1+cp-chk1+td-mk1+cp-3a+cp-3b) END OF TDStories.html -->
+<!-- (td-2+td-logo+iso2-b+act-2+td-scenes+fd-1a+fd-1a2+fd-1b+fd-1c+fd-1d+fd-1e+fd-2a+wr-1+fd-2b+td-wear+mo-td+td-turn+s-td+iso-turn+fd-3a+fd-3c+fd-5+cp-1a+cp-2a+bs-1+cp-chk1+td-mk1+cp-3a+cp-3b+td-snd1) END OF TDStories.html -->

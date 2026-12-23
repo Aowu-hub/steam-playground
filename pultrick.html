@@ -1,5 +1,5 @@
 <!-- Pultrick.html — 🪝 Pultrick (🪝 Pultrick chat, pul-r1, 2026-12-23): build a pulley rig, thread the rope, lift the giant load with the lightest pull.
-     Rig maths = PultrickEngine · quests = PultrickQuests · picture loads = PultrickArt + PultrickArt2 · 🌟 daily + 🪢 mini tug = PultrickMore · 3D Test = PultrickView3D (loads only when it is opened, so the 2D Plan plays offline).
+     Rig maths = PultrickEngine · quests = PultrickQuests · picture loads = PultrickArt + PultrickArt2 · 🌟 daily + 🪢 mini tug = PultrickMore · 🪢 Tug of War + 🏁 Rig Race = PultrickVersus (rules) + PultrickVersusUI (screens) + PultrickArt5 · 👫 two kids on one screen = PultrickDuo · 3D Test = PultrickView3D (loads only when it is opened, so the 2D Plan plays offline).
      Sections in the script: ① CONFIG · ② JOBS · ③ JOB BOARD · ④ PLAY (layout, tools, hooks) · ⑤ ACTS · ⑥ DRAWING · ⑦ END + SAVE · ⑧ BOOT. Plan: Drive "Pultrick — pitch.md" + "Pultrick — numbers + quests.md". -->
 <!DOCTYPE html>
 <html>
@@ -242,6 +242,10 @@
 <script src="inc/PultrickLoads.js"></script>
 <script src="inc/PultrickSchool.js"></script>
 <script src="inc/PultrickMore.js"></script>
+<script src="inc/PultrickArt5.js"></script>
+<script src="inc/PultrickVersus.js"></script>
+<script src="inc/PultrickVersusUI.js"></script>
+<script src="inc/PultrickDuo.js"></script>
 <template id="t3d">
 <script src="inc/ThreeKit.js"></script>
 <script src="inc/ThreeSurf.js"></script>
@@ -288,7 +292,7 @@
 
 <script>
 /* ================= ① CONFIG ================= */
-const GAME_ID = 'pultrick', GAME_NAME = 'Pultrick', GAME_ICON = '🪝', GAME_VERSION = '0.6';
+const GAME_ID = 'pultrick', GAME_NAME = 'Pultrick', GAME_ICON = '🪝', GAME_VERSION = '0.8';
 const GAME_GOAL = 'Build a pulley rig and lift the giant load with the lightest pull!';
 const GAME_STEPS = ['understand', 'explore', 'plan', 'improvise'];
 if(window.UI && UI.KINDS && !UI.KINDS[GAME_ID]) UI.KINDS[GAME_ID] = [GAME_ICON, 'Getting Pultrick ready', 'a-bounce'];
@@ -320,10 +324,12 @@ const LOADS = PultrickLoads.LOADS, SCHOOL = PultrickSchool.LESSONS;   // sizes +
 const IMG = {}; Object.keys(ART || {}).forEach(k => { const i = new Image(); i.onload = () => { if(!$('scr-menu').classList.contains('hidden')) renderJobs(); }; i.src = ART[k].src; IMG[k] = i; });
 /* 💾 the player's book: best points per job + Rig School lessons done. On this device AND on the server (Code.gs saveGameFile 'pultrick' slot 1), merged: the better one wins */
 const bookKey = n => 'sp_pultrick_book:' + (n || S.player || '');
-function book(n){ let b = null; try{ b = JSON.parse(localStorage.getItem(bookKey(n)) || 'null'); }catch(e){} b = b || {}; return {jobs: b.jobs || {}, school: b.school || {}, at: b.at || 0}; }
-function mergeBook(a, b){ const o = {jobs: Object.assign({}, a.jobs), school: Object.assign({}, b.school, a.school), at: Math.max(a.at || 0, b.at || 0)}; Object.keys(b.jobs || {}).forEach(k => { o.jobs[k] = Math.max(o.jobs[k] || 0, b.jobs[k] || 0); }); return o; }
-function saveBook(b, n){ b.at = Date.now(); const s = JSON.stringify(b); try{ localStorage.setItem(bookKey(n), s); }catch(e){} try{ google.script.run.withSuccessHandler(() => {}).withFailureHandler(() => {}).saveGameFile(n || S.player, GAME_ID, 1, JSON.stringify({meta: {title: Object.keys(b.jobs).length + ' jobs · ' + Object.keys(b.school).length + ' lessons'}, data: {jobs: b.jobs, school: b.school}, at: b.at})); }catch(e){} }
-function loadBook(n){ try{ google.script.run.withSuccessHandler(r => { if(!r || !r.data) return; const m = mergeBook(book(n), {jobs: r.data.jobs, school: r.data.school, at: r.at}); try{ localStorage.setItem(bookKey(n), JSON.stringify(m)); }catch(e){} if(S.player === n && !G) renderJobs(); }).withFailureHandler(() => {}).loadGameFile(n, GAME_ID, 1); }catch(e){} }
+function book(n){ let b = null; try{ b = JSON.parse(localStorage.getItem(bookKey(n)) || 'null'); }catch(e){} b = b || {}; return {jobs: b.jobs || {}, school: b.school || {}, vs: b.vs || {}, at: b.at || 0}; }
+function mergeBook(a, b){ const o = {jobs: Object.assign({}, a.jobs), school: Object.assign({}, b.school, a.school), vs: mergeVs(a, b), at: Math.max(a.at || 0, b.at || 0)}; Object.keys(b.jobs || {}).forEach(k => { o.jobs[k] = Math.max(o.jobs[k] || 0, b.jobs[k] || 0); }); return o; }
+/* ⚔️ against rivals: wins per rival (the higher count stays) + my usual seconds per race job (the newer book knows better) */
+function mergeVs(a, b){ const A = a.vs || {}, B = b.vs || {}, mx = k => { const o = Object.assign({}, A[k]); Object.keys(B[k] || {}).forEach(r => { o[r] = Math.max(o[r] || 0, B[k][r] || 0); }); return o; }, nw = (b.at || 0) > (a.at || 0); return {tug: mx('tug'), race: mx('race'), pace: Object.assign({}, nw ? A.pace : B.pace, nw ? B.pace : A.pace)}; }
+function saveBook(b, n){ b.at = Date.now(); const s = JSON.stringify(b); try{ localStorage.setItem(bookKey(n), s); }catch(e){} try{ google.script.run.withSuccessHandler(() => {}).withFailureHandler(() => {}).saveGameFile(n || S.player, GAME_ID, 1, JSON.stringify({meta: {title: Object.keys(b.jobs).length + ' jobs · ' + Object.keys(b.school).length + ' lessons'}, data: {jobs: b.jobs, school: b.school, vs: b.vs || {}}, at: b.at})); }catch(e){} }
+function loadBook(n){ try{ google.script.run.withSuccessHandler(r => { if(!r || !r.data) return; const m = mergeBook(book(n), {jobs: r.data.jobs, school: r.data.school, vs: r.data.vs, at: r.at}); try{ localStorage.setItem(bookKey(n), JSON.stringify(m)); }catch(e){} if(S.player === n && !G) renderJobs(); }).withFailureHandler(() => {}).loadGameFile(n, GAME_ID, 1); }catch(e){} }
 const doneJobs = () => book().jobs;
 /* lessons 1–3 open the jobs · 4 (climb up) comes before a job with a deck · 5 (sizes) before Intermediate · 6 (hook height) before Hard · a job lifted before stays open */
 const nextLesson = () => { const d = book().school; return SCHOOL.find(l => !d[l.n]) || null; };
@@ -376,6 +382,7 @@ function renderJobs(){
   SCHOOL.forEach(l => { const b = document.createElement('button'), ok = !!sd[l.n]; b.className = 'lesson' + (ok ? ' ok' : '') + (nx === l ? ' next' : ''); b.dataset.id = l.q.id; b.setAttribute('data-sound', 'pop');
     b.innerHTML = '<span class="n">' + (ok ? '⭐' : l.icon) + '</span><span class="t"><b>' + l.n + '. ' + UI.esc(l.title[0]) + '</b><span class="th">' + UI.esc(l.title[1]) + '</span></span>'; b.onclick = () => startGame(l.q.id); sc.appendChild(b); });
   if(!nx) sc.insertAdjacentHTML('beforeend', '<div class="scholar">🎓 Rig Scholar <small>นักเรียนช่างรอก</small></div>');
+  PultrickVS.menu(world);
   /* one world at a time (tabs): the board stays short on a phone · starts at the first world with a job still to lift */
   const has = Object.keys(WORLDS).filter(w => OPEN.some(id => job(id).w === w)); if(!has.includes(S.world)) S.world = has.find(w => OPEN.some(id => job(id).w === w && !done[id])) || has[0];
   const tabs = document.createElement('div'); tabs.className = 'tabs'; box.appendChild(tabs); const row = document.createElement('div'); row.className = 'jb-cards';
@@ -386,7 +393,7 @@ function renderJobs(){
 
 /* ================= ④ PLAY — one board, three steps: ① hang wheels ② thread the rope ③ lift ================= */
 const BAR = UI.gameBar($('gbar'), {game: GAME_ID, icon: GAME_ICON, name: GAME_NAME, levelId: 'hud-level',
-  levels: () => backToMenu(), playing: () => !!(G && !G.over && G.wheels()), onLeave: () => stopMood(), pause: {pause: () => setPaused(true, 'bar'), resume: () => setPaused(false, 'bar')}, pauseButton: true, onFit: () => layout()});
+  levels: () => backToMenu(), playing: () => !!(G && !G.over && G.wheels()) || PultrickVS.playing(), onLeave: () => { stopMood(); PultrickVS.close(); }, pause: {pause: () => { setPaused(true, 'bar'); PultrickVS.pause(true); }, resume: () => { setPaused(false, 'bar'); PultrickVS.pause(false); }}, pauseButton: true, onFit: () => { layout(); PultrickVS.layout(); }});
 const cv = $('cv'), g = cv.getContext('2d');
 /* the plan in metres: x 0 = left edge, y 0 = floor (up is +) → px. The avatar stands left, the rig hangs over the load. */
 const V = {w: 0, h: 0, dpr: 1, k: 100, ox: 0, fy: 0};
@@ -479,7 +486,7 @@ function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.va
 function pauseGame(){ setPaused(true, 'lock'); }
 
 function startGame(id){ if(typeof id !== 'string') id = OPEN[id | 0] || OPEN[0];   /* the shared page tests start by number */
-  cancelAnimationFrame(rafId); hideResult(); if(Cover) Cover.hide(); const q = job(id), LS = q.school ? SCHOOL[q.school - 1] : null; if(G) backToMenu();
+  cancelAnimationFrame(rafId); hideResult(); if(Cover) Cover.hide(); const q = job(id), LS = q.school ? SCHOOL[q.school - 1] : null; if(G || PultrickVS.on()) backToMenu();
   G = {q, LS, ropes: 0, lvl: Math.max(0, LEVELS.indexOf(q.level)), B: LS ? PultrickSchool.board(PE, q, 0) : MADE(q) ? PE.build(q, q.best) : PE.plan(q), how: null, seen: {}, tug: null, round: 0, pick: Object.keys(q.kit).filter(k => q.kit[k])[0], step: 'hang', h: 0, L: null, t: 0, last: performance.now(), t0: performance.now(), pz: {}, paused: false, hold: false, over: false, rig2: false,
     up: 0, guess: null, guesses: 0, tries: 0, cracks: 0, pop: {}, fx: [], shake: 0, tilt: 0, view: '2d', me: {who: {name: S.player, av: myAvatar()}, act: null}, wheels: () => PE.ids(G.B).length};
   if(LS){ G.step = q.school === 1 ? 'ready' : q.rope6 || q.pick || q.tug ? 'pick' : 'hang'; if(q.school === 2) G.pick = 'S'; } else if(q.kind === 'which') G.step = 'pick'; else if(MADE(q)) G.step = 'ready'; G.home = G.loadX = loadGoal(); G.lean = 0; G.free = freeJob(q);
@@ -702,7 +709,8 @@ function paper(){ const c = document.createElement('canvas'); c.width = cv.width
   return c; }
 const chalkText = (s, x, y, px, al) => { g.font = '700 ' + px + 'px Fredoka, SPThai, sans-serif'; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.92)'; g.fillText(s, x, y); };
 /* the rope: every piece the rig gives, hemp strands that run with the pull (marks are counted from the TIED end, so each part moves at its true speed) */
-function ropeStroke(P, w){ g.lineCap = 'round'; const line = (lw, col) => { g.lineWidth = lw; g.strokeStyle = col; g.beginPath(); P.seg.forEach((s, i) => { if(s.k === 'line'){ if(!i) g.moveTo(s.x1, s.y1); g.lineTo(s.x2, s.y2); } else g.arc(s.x, s.y, s.r, s.a0, s.a1, s.d < 0); }); g.stroke(); };
+function ropeStroke(P, w, ctx){ ropeOn(ctx || g, P, w); }
+function ropeOn(g, P, w){ g.lineCap = 'round'; const line = (lw, col) => { g.lineWidth = lw; g.strokeStyle = col; g.beginPath(); P.seg.forEach((s, i) => { if(s.k === 'line'){ if(!i) g.moveTo(s.x1, s.y1); g.lineTo(s.x2, s.y2); } else g.arc(s.x, s.y, s.r, s.a0, s.a1, s.d < 0); }); g.stroke(); };
   g.lineJoin = 'round'; line(w + 2.4, '#5A3D1C'); line(w, '#E0BC80'); const step = w * 1.25; let end = P.len; g.lineWidth = Math.max(1, w * 0.26); g.strokeStyle = '#9A7238'; g.beginPath();
   P.seg.forEach(s => { const len = s.k === 'line' ? Math.hypot(s.x2 - s.x1, s.y2 - s.y1) : Math.abs(s.a1 - s.a0) * s.r, e0 = end, e1 = end - len; end = e1; for(let m = Math.floor(e0 / step) * step; m > e1; m -= step){ const u = (e0 - m) / (len || 1); let x, y, a; if(s.k === 'line'){ x = s.x1 + (s.x2 - s.x1) * u; y = s.y1 + (s.y2 - s.y1) * u; a = Math.atan2(s.y2 - s.y1, s.x2 - s.x1); } else { const b = s.a0 + (s.a1 - s.a0) * u; x = s.x + s.r * Math.cos(b); y = s.y + s.r * Math.sin(b); a = b + (s.d > 0 ? Math.PI / 2 : -Math.PI / 2); } const c = Math.cos(a + 0.75) * w * 0.55, n = Math.sin(a + 0.75) * w * 0.55; g.moveTo(x - c, y - n); g.lineTo(x + c, y + n); } }); g.stroke(); }
 /* how far a wheel has turned = the rope that ran over it ÷ its radius */
@@ -798,7 +806,7 @@ function startMood(){ try{ if(!(window.UISound && UISound.mood)) return null; co
 function stopMood(){ if(G && G.mood && G.mood.stop){ try{ G.mood.stop(); }catch(e){} G.mood = null; } }
 
 /* ================= ⑦ END + SAVE ================= */
-function backToMenu(){ stopMood(); if(G && G.view === '3d' && window.PultrickView3D) PultrickView3D.close(); $('view3d').classList.add('hidden'); cancelAnimationFrame(rafId); G = null; hideResult(); renderJobs(); showScreen('menu'); }
+function backToMenu(){ stopMood(); PultrickVS.close(); if(G && G.view === '3d' && window.PultrickView3D) PultrickView3D.close(); $('view3d').classList.add('hidden'); cancelAnimationFrame(rafId); G = null; hideResult(); renderJobs(); showScreen('menu'); }
 function finishGame(){
   if(!G || G.saved) return; G.saved = true; const q = G.q, r = G.L.res, p = parOf(q), pts = q.kind === 'predict' ? PE.guessScore(G.guess, r.pull, G.guesses) : q.kind === 'which' ? (G.tries === 1 ? 1000 : 700) : PE.scoreOf(q, p, r), par = p.best.s, stars = pts >= 990 ? 3 : pts >= 750 ? 2 : 1, times = PE.times(q), secs = Math.max(1, Math.round(G.t));
   const first = ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl, bk = book(); if(q.daily){ const f = DAY.fam.find(x => x.name === S.player); if(!f){ DAY.fam.push({name: S.player, score: pts}); DAY.runs[S.player] = (DAY.runs[S.player] || 0) + 1; } else f.score = Math.max(f.score, pts); Object.keys(bk.jobs).forEach(k => { if(k[0] === 'D' && k !== q.id) delete bk.jobs[k]; }); } bk.jobs[q.id] = Math.max(bk.jobs[q.id] || 0, pts); saveBook(bk); stopMood(); BAR.score(pts);
@@ -852,4 +860,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (pul-r3b) END OF Pultrick.html -->
+<!-- (pul-r5) END OF Pultrick.html -->
