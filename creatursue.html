@@ -271,7 +271,8 @@
   <div class="section-head">🎮 1. Way to play</div>
   <div id="mode-box"></div>
   <button class="book-line" id="book-line" data-sound="pop" onclick="openBook()"></button>
-  <div class="section-head" id="map-head">🗺️ 2. Which rainforest</div>
+  <div class="section-head" id="map-head">🗺️ 2. Where to, and how big?</div>
+  <div class="cards two" id="place-list"></div>
   <div class="cards" id="map-list"></div>
   <div class="section-head" id="level-head">🎚️ 3. How do you want to explore?</div>
   <div class="cards" id="level-list"></div>
@@ -294,7 +295,7 @@
 const GAME_ID = 'creatursue';            // GameID (Games tab · LEVEL_GAMES · boards · UI.KINDS · GameCovers block · 🎭 block)
 const GAME_NAME = 'Creatursue';
 const GAME_ICON = '🔭';
-const GAME_VERSION = '1.2';           // shown on the cover footer — bump with each round of your game
+const GAME_VERSION = '1.3';           // shown on the cover footer — bump with each round of your game
 const GAME_GOAL = 'Find them, snap them, learn their secrets!';   // one line kids read (cover story + setup)
 const GAME_STEPS = ['study', 'learn', 'understand'];   // 🌟 b6b: the 2–4 of the 11 Steps of Creation this game trains (Game Pitch "Steps" · Motto.STEPS keys) — null = by its Gameroom group
 const MOOD_FAMILY = 'climb';          // 🎵 UiKit mood family until the 🎵 lane gives your game its own recipe (think · detective · climb · arena · story · board · sport)
@@ -329,9 +330,10 @@ const MAP_SIZES = [
 ];
 const BADGES = ['Guide Badge', 'Tracker Badge', 'Wild Badge'];   /* = GameData LEVEL_GAMES creatursue.badges */
 function levelFor(i, sizeKey){ const L = Object.assign({}, LEVELS[i]); L.size = MAP_SIZES.some(m => m.k === sizeKey && !m.soon) ? sizeKey : 's';
-  L.theme = '🌴 Rainforest ' + L.size.toUpperCase(); return L; }   /* the map goes in the Archive Theme column → no server change */
+  L.name = levelName(i); L.em2 = CE.MAPS[MAP].em; L.theme = L.em2 + ' ' + CE.MAPS[MAP].name + ' ' + L.size.toUpperCase(); return L; }
+const levelName = i => i === 2 && MAP === 'river' ? 'Wild River' : LEVELS[i].name;   /* the map goes in the Archive Theme column → no server change */
 const MODE_GROUPS = [{k: 'safari', icon: '🧭', en: 'Expeditions', th: 'ออกสำรวจ', c: '#2E9E5B'}];
-const MODES = [{k: 'safari', g: 'safari', icon: '🌴', name: 'Rainforest safari', type: 'A photo safari', sub: 'Find them, snap them, fill the field book'}];
+const MODES = [{k: 'safari', g: 'safari', icon: '🧭', name: 'Photo safari', type: 'A photo safari', sub: 'Find them, snap them, fill the field book'}];
 window.MODE_TYPE = {safari: 'A photo safari'};
 const PART_OF = mode => null;
 function partReady(mode){ return true; }
@@ -365,7 +367,8 @@ UI.navBar($('back-btn'), {onclick: false});
 const pickKey = k => 'sp_' + GAME_ID + '_' + k + ':' + (S.player || '');
 const ls = {get: k => { try{ return localStorage.getItem(pickKey(k)); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(pickKey(k), String(v)); }catch(e){} }};
 const gfPick = (el, on) => { if(window.GF && GF.pick) GF.pick(el, on); };
-const MAP = /[?&]map=river/.test(location.search) ? 'river' : 'rainforest';   /* 🏞️ cs-m2a: map 2 stays "Soon" until all its animals are in; the look test opens it by hand */
+let MAP = /[?&]map=river/.test(location.search) ? 'river' : 'rainforest';   /* 🏞️ cs-m4a: picked on the setup page (kept per player); ?map=river opens the river directly */
+const PLACES = [{k: 'rainforest', sub: 'Tigers, gibbons, hornbills · ride the jeep'}, {k: 'river', sub: 'Otters, crocodiles, fish · paddle the boat'}];
 const PICK = {mode: 'safari', size: 's', lvl: 0, time: 'day'};
 const TIME_W = {day: '☀️ Day', dusk: '🌅 Dusk', night: '🌙 Night'};
 const timesFor = i => ((CE.LEVELS[i] || {}).times || ['day']).filter(t => TIME_W[t]);
@@ -388,6 +391,7 @@ function choosePlayer(name){
   UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true}));
   const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
   PICK.size = MAP_SIZES.some(m => m.k === ls.get('size') && !m.soon) ? ls.get('size') : 's';
+  if(!/[?&]map=/.test(location.search)) MAP = ls.get('map') === 'river' ? 'river' : 'rainforest';
   PICK.lvl = Number(ls.get('way')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0; PICK.time = ls.get('time') || 'day'; bookFromServer(name);
   $('who-name').textContent = name; renderSetup(); showScreen('menu');
   if(MODE_LINK) startSetup(); else openCover();
@@ -408,15 +412,18 @@ function bookLine(){ const b = loadBook(S.player), ids = BOOK_IDS();
 function renderSetup(){
   UI.modeGroups($('mode-box'), MODE_GROUPS, MODES.map(m => Object.assign({}, m, {on: true})), {onPick: () => false});
   $('book-line').textContent = '📖 ' + bookLine() + '   ▶';
+  const pb = $('place-list'); pb.innerHTML = '';
+  PLACES.forEach(p => { const M = CE.MAPS[p.k], b = document.createElement('button'), n = BOOK_IDS(p.k).length; b.className = 'pick card place'; b.dataset.k = p.k; b.setAttribute('data-sound', 'pop');
+    b.innerHTML = '<div class="big">' + M.em + '</div><div class="nm">' + M.name + '</div><div class="sub">' + n + ' animals</div><div class="sub">' + p.sub + '</div>'; b.onclick = () => { MAP = p.k; ls.set('map', p.k); renderSetup(); }; pb.appendChild(b); });
   const mb = $('map-list'); mb.innerHTML = '';
   MAP_SIZES.forEach(m => { const b = document.createElement('button'); b.className = 'pick card map' + (m.soon ? ' locked' : ''); b.dataset.k = m.k; b.setAttribute('data-sound', m.soon ? 'none' : 'pop');
-    b.innerHTML = '<div class="big">' + m.icon + '</div><div class="nm">🌴 ' + m.name + '</div><div class="sub">' + m.sub + '</div>';
-    b.onclick = () => { if(m.soon){ UISound.play('error'); UI.toast('Bigger rainforests come with the next expedition 🚙'); return; } PICK.size = m.k; ls.set('size', m.k); markPicks(); }; mb.appendChild(b); });
+    b.innerHTML = '<div class="big">' + m.icon + '</div><div class="nm">' + m.name + '</div><div class="sub">' + m.sub + '</div>';
+    b.onclick = () => { if(m.soon){ UISound.play('error'); UI.toast('Bigger maps come with the next expedition 🚙'); return; } PICK.size = m.k; ls.set('size', m.k); markPicks(); }; mb.appendChild(b); });
   const lb = $('level-list'); lb.innerHTML = ''; const pr = progressOf(S.player);
   LEVELS.forEach((L, i) => { const done = (pr.tokens || []).includes(BADGES[i]), b = document.createElement('button');
     b.className = 'pick card lvl'; b.dataset.i = i; b.setAttribute('data-sound', 'pop');
     b.innerHTML = (done ? '<span class="badge">🏅</span>' : '') +
-      '<div class="big">' + L.emoji + '</div><div class="nm">' + L.name + '</div><div class="goal">' + L.hints + ' · 📷 as many as you like</div><div class="sub">' + L.blurb + '</div>';
+      '<div class="big">' + L.emoji + '</div><div class="nm">' + levelName(i) + '</div><div class="goal">' + L.hints + ' · 📷 as many as you like</div><div class="sub">' + L.blurb + '</div>';
     b.onclick = () => { PICK.lvl = i; ls.set('way', i); renderSetup(); };
     lb.appendChild(b); });
   $('players-sec').classList.add('hidden'); $('opt-list').innerHTML = '';
@@ -427,11 +434,12 @@ function renderSetup(){
   markPicks();
 }
 function markPicks(){
+  document.querySelectorAll('#place-list .place').forEach(b => gfPick(b, b.dataset.k === MAP));
   document.querySelectorAll('#map-list .map').forEach(b => gfPick(b, b.dataset.k === PICK.size));
   document.querySelectorAll('#level-list .lvl').forEach(b => gfPick(b, Number(b.dataset.i) === PICK.lvl));
   document.querySelectorAll('#opt-list .time').forEach(b => gfPick(b, b.dataset.t === PICK.time));
   const L = levelFor(PICK.lvl, PICK.size);
-  $('btn-start').textContent = '🚙 Start the safari · ' + L.emoji + ' ' + L.name + ' · 🌴 ' + L.size.toUpperCase();
+  $('btn-start').textContent = '🚙 Start the safari · ' + L.emoji + ' ' + L.name + ' · ' + L.em2 + ' ' + L.size.toUpperCase();
 }
 function startSetup(){ startGame(PICK.lvl); }
 
@@ -449,7 +457,7 @@ let PLAY = null, PLAY_P = null;
 function playReady(go){
   if(PLAY) return go(PLAY);
   if(!PLAY_P) PLAY_P = CreatursuePlay.boot({canvas: cv, root: $('stage'), player: S.player}).then(P => { PLAY = P; return P; });
-  PLAY_P.then(go, () => { PLAY_P = null; UI.toast('📡 The 3D rainforest did not load — check the internet, then tap Start again', 'err'); showScreen('menu'); });
+  PLAY_P.then(go, () => { PLAY_P = null; UI.toast('📡 The 3D world did not load — check the internet, then tap Start again', 'err'); showScreen('menu'); });
 }
 function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(PLAY) PLAY.pause(G.paused); if(G.mood && G.mood.pause) G.mood.pause(G.paused); }
 function startGame(lvl){
@@ -457,7 +465,7 @@ function startGame(lvl){
   const L = levelFor(lvl, PICK.size), book = loadBook(S.player);
   G = {lvl, L, book, pz: {}, paused: false, over: false, photos: 0, stars: 0, actions: 0, pages: 0, t0: performance.now(), sum: null};
   const g0 = G;
-  BAR.level(L.emoji + ' ' + L.name + ' · 🌴 ' + L.size.toUpperCase(), ''); BAR.score(0); hud();
+  BAR.level(L.emoji + ' ' + L.name + ' · ' + L.em2 + ' ' + L.size.toUpperCase(), ''); BAR.score(0); hud();
   showScreen('play'); BAR.fit();
   playReady(P => { if(G !== g0) return;
     window.CS_PLAY = P;   /* tests */
@@ -470,7 +478,7 @@ function startGame(lvl){
       miss: () => { hud(); }, say: t => { if(G === g0) say(t, 'small'); },
       end: sum => { if(G !== g0) return; G.over = true; G.sum = sum; finishGame(); }}}).then(walk => { if(G !== g0) return; P.trip(walk);
     G.mood = startMood();
-    UI.banner && UI.banner(L.guided ? '📷 Lift the camera — the elephant is waiting by the trail!' : 'Snap as many as you like, then go back to camp ◀', {icon: GAME_ICON});
+    UI.banner && UI.banner(L.guided ? '📷 Lift the camera — ' + (MAP === 'river' ? 'a stork' : 'the elephant') + ' is waiting by the trail!' : 'Snap as many as you like, then go back to camp ◀', {icon: GAME_ICON});
     }); }); });
 }
 function say(text, rank){ try{ if(UI.callout) UI.callout(text, {who: 'me', rank: rank || 'small'}); else if(UI.toast) UI.toast(text); }catch(e){} }
@@ -506,7 +514,7 @@ function finishGame(quiet){
       save: 'Saving your field notes…', buddy: {name: S.player, av: myAvatar()},
       levels: () => backToMenu(), again: () => startGame(G.lvl),
       next: hasNext ? () => { hideResult(); if(canPlay(G.lvl + 1)){ PICK.lvl = G.lvl + 1; ls.set('way', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); } : null,
-      nextText: hasNext ? 'Try ' + LEVELS[G.lvl + 1].emoji + ' ' + LEVELS[G.lvl + 1].name + ' ▶' : '', extra: [{text: '📖 Field book', id: 'cs-r-book', fn: () => openBook()}]});
+      nextText: hasNext ? 'Try ' + LEVELS[G.lvl + 1].emoji + ' ' + levelName(G.lvl + 1) + ' ▶' : '', extra: [{text: '📖 Field book', id: 'cs-r-book', fn: () => openBook()}]});
   }, PLAY && PLAY.fx && !quiet ? 1900 : 200);   /* 🎇 vfx-12: the photos come home first */
 }
 const PENDING_KEY = 'sp_' + GAME_ID + '_pending';
@@ -554,4 +562,4 @@ boot();
 <!-- 🌱 born split (b6a): when this game's first part is born, its loader's include line (CreatursueParts, a raw print scriptlet like MathQuest.html's MathQuestParts line) goes right here, after the main script -->
 </body>
 </html>
-<!-- (cs-r2+cs-r3+cs-r4a+cs-r4b+cs-r5+cs-r5b+cs-r6+cs-r8+cs-r9+gl-r37+cs-r10+cs-m2a+cs-m2b) END OF Creatursue.html -->
+<!-- (cs-r2+cs-r3+cs-r4a+cs-r4b+cs-r5+cs-r5b+cs-r6+cs-r8+cs-r9+gl-r37+cs-r10+cs-m2a+cs-m2b+cs-m4a) END OF Creatursue.html -->
