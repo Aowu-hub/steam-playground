@@ -209,6 +209,7 @@
 <script src="inc/ThreeChibiPony.js"></script>
 <script src="inc/ThreeChibiFace.js"></script>
 <script src="inc/ThreeChibiBodies.js"></script>   <!-- 🧍 cs-r3a: the family Tripo body (3d-base1) + the one-time body pick card -->
+<script src="inc/MotionPaddle.js"></script>   <!-- 🛶 cs-m3b: the arms that paddle the boat (🎬 mo-65) -->
 <script src="inc/ThreeProps.js"></script>
 <script src="inc/ThreeProps_fm.js"></script>
 <script src="inc/ThreeProps_db.js"></script>
@@ -230,20 +231,25 @@
 <script src="inc/ThreeProps_sb.js"></script>
 <script src="inc/ThreeProps_bx.js"></script>
 <script src="inc/ThreeProps_ar.js"></script>
-<script src="inc/ThreeProps_gc.js"></script>   <!-- 🐞 cs-r3a: the shared 3D pool (family cr: rhino beetle · atlas moth · fireflies; boot props ['cr']) -->
+<script src="inc/ThreeProps_gc.js"></script>
+<script src="inc/ThreeProps_as.js"></script>   <!-- 🐞 cs-r3a: the shared 3D pool (family cr: rhino beetle · atlas moth · fireflies; boot props ['cr']) -->
 <script src="inc/PicPool.js"></script>   <!-- 🖼️ cs-r3b: the field-book paintings (creatursue:<id>) -->
 <script src="inc/CreatursueCast.js"></script>   <!-- 🐾 cs-r3a: ONE door for every animal (code · pool · Tripo) -->
 <script src="inc/CreatursueFacts_rainforest.js"></script>   <!-- 📖 cs-r3b: book lines from creatursue-facts.json (R-1) -->
+<script src="inc/CreatursueFacts_river.js"></script>   <!-- 📖 cs-m2b: the same for 🏞️ River & Pond (V rows) -->
 <script src="inc/CreatursueCreatures_rainforest.js"></script>   <!-- 🐾 3d-cs1 (🧊 3DKit): tokay · elephant · hornbill -->
 <script src="inc/CreatursueEngine.js"></script>   <!-- 🔭 cs-r0: pure rules (fair draw + pity · spawn ring · noise · photo pass · book gauge) — tests/creatursueengine.test.mjs -->   <!-- 🧱 🎬 cover + 🏁 result card + 💾 saves (GameFrame + GameCovers + CardArt + GameLogos) -->
 <script src="inc/CreatursueForest.js"></script>   <!-- 🌿 cs-r5: plants the 3DKit rainforest family in layers -->
 <script src="inc/CreatursueEdge.js"></script>
+<script src="inc/CreatursueRiver.js"></script>
+<script src="inc/CreatursueBoat.js"></script><script src="inc/CreatursueUnder.js"></script>   <!-- 🏞️ cs-m2a: map 2, River & Pond (look test: ?map=river) -->
 <script src="inc/CreatursueWorld.js"></script>   <!-- 🌴 cs-r1b: rainforest map · 8 hiding places -->
 <script src="inc/CreatursueAir.js"></script>   <!-- 🌫️ cs-r5: far forest · light beams · mist · fireflies -->
 <script src="inc/CreatursueCamera.js"></script>   <!-- 📷 cs-r1b: explorer's brass rangefinder + ID pass -->
 <script src="inc/RoomMoves.js"></script>   <!-- 🎬 cs-r10: crouch walk · lie down · crawl, the Avatar room's own moves (Motion chat) -->
 <script src="inc/CreatursueClimb.js"></script>
 <script src="inc/CreatursueMoves.js"></script>
+<script src="inc/CreatursueMovesRiver.js"></script>
 <script src="inc/CreatursueFX.js"></script>   <!-- 🎇 vfx-12: shutter, the page that draws itself, leaves, dust, fire, pond -->
 <script src="inc/CreatursuePlay.js"></script>   <!-- 🚶 cs-r2: roam · noise · lens · snap · re-hide (+ cs-r3a 🚙 jeep · clues) -->
 <script src="inc/CreatursueBook.js"></script>   <!-- 📖 cs-r3b: the field book screen + 🎯 field tests -->
@@ -346,10 +352,11 @@ const photoKey = name => 'sp_creatursue_photos:' + (name || '');
 function loadPhotos(name){ try{ return JSON.parse(localStorage.getItem(photoKey(name)) || '{}') || {}; }catch(e){ return {}; } }
 function savePhoto(name, id, pic, stars){ if(!pic) return; const ph = loadPhotos(name), was = ph['_' + id] || 0; if(ph[id] && stars < was) return; ph[id] = pic; ph['_' + id] = stars;
   try{ localStorage.setItem(photoKey(name), JSON.stringify(ph)); }catch(e){} }
-const BOOK_IDS = () => (window.CreatursueCast && CreatursueCast.make ? Object.keys(CreatursueCast.SRC) : []).filter(id => window.CreatursueFacts && CreatursueFacts.rainforest && CreatursueFacts.rainforest[id]);
+const BOOK_IDS = map => (window.CreatursueCast && CreatursueCast.make ? Object.keys(CreatursueCast.SRC) : []).filter(id => ((window.CreatursueFacts || {})[map || MAP] || {})[id]);
+const CHAPTERS = () => Object.keys(CE.MAPS).filter(k => (k === MAP || !CE.MAPS[k].soon) && BOOK_IDS(k).length).map(k => [k, BOOK_IDS(k)]);   /* 📑 one chapter per open map */
 let BOOK = null;
 function openBook(id, done){ if(BOOK) return; UISound.play('pop'); const name = S.player, book = (G && G.book) || loadBook(name);
-  BOOK = CreatursueBook.open({book, ids: BOOK_IDS(), map: 'rainforest', lang: ls.get('lang') || 'en', page: id, photos: loadPhotos(name), onLang: l => ls.set('lang', l),
+  BOOK = CreatursueBook.open({book, chapters: CHAPTERS(), map: MAP, lang: ls.get('lang') || 'en', page: id, photos: loadPhotos(name), onLang: l => ls.set('lang', l),
     onDone: () => { saveBook(name, book); UISound.play('success'); }, onClose: () => { BOOK = null; if(!G) renderSetup(); if(done) done(); }}); return BOOK; }
 
 /* ================= ④ SETUP PAGE — 🧾 the explorer's checklist: map → level → ▶ start the safari ================= */
@@ -358,6 +365,7 @@ UI.navBar($('back-btn'), {onclick: false});
 const pickKey = k => 'sp_' + GAME_ID + '_' + k + ':' + (S.player || '');
 const ls = {get: k => { try{ return localStorage.getItem(pickKey(k)); }catch(e){ return null; } }, set: (k, v) => { try{ localStorage.setItem(pickKey(k), String(v)); }catch(e){} }};
 const gfPick = (el, on) => { if(window.GF && GF.pick) GF.pick(el, on); };
+const MAP = /[?&]map=river/.test(location.search) ? 'river' : 'rainforest';   /* 🏞️ cs-m2a: map 2 stays "Soon" until all its animals are in; the look test opens it by hand */
 const PICK = {mode: 'safari', size: 's', lvl: 0, time: 'day'};
 const TIME_W = {day: '☀️ Day', dusk: '🌅 Dusk', night: '🌙 Night'};
 const timesFor = i => ((CE.LEVELS[i] || {}).times || ['day']).filter(t => TIME_W[t]);
@@ -455,7 +463,7 @@ function startGame(lvl){
     window.CS_PLAY = P;   /* tests */
     const av = myAvatar(), pick = P.CH && P.CH.basePick ? P.CH.basePick(av, {name: S.player, lang: ls.get('lang') || 'en', words: BODY_W[ls.get('lang') === 'th' ? 'th' : 'en'], css: BODY_CSS}) : Promise.resolve();
     pick.catch(() => {}).then(() => { if(G !== g0) return;
-    P.prep({level: lvl, size: L.size, seed: (Date.now() >>> 0) ^ 0x5eed, book, avatar: av, player: S.player, time: PICK.time, on: {
+    P.prep({type: MAP, level: lvl, size: L.size, seed: (Date.now() >>> 0) ^ 0x5eed, book, avatar: av, player: S.player, time: PICK.time, on: {
       photo: r => { if(G !== g0) return; G.photos++; G.stars += r.stars; if(r.action) G.actions++; const full = r.full && r.tick !== false; if(full) G.pages++; saveBook(S.player, book); savePhoto(S.player, r.id, r.pic, r.stars); if(r.later) r.later(hud); else hud(); UISound.play(full ? 'success' : 'pop');
         const words = () => { if(G !== g0) return;
         if(full) say('📖 Page full! +100 · 🎯 Field test waiting in the book', 'big'); else if(r.up) say('⭐'.repeat(r.trip) + ' ' + ['', 'A good safari! Keep going…', 'A great safari! Keep going…', 'A master safari! Snap on as long as you like'][r.trip], 'big'); else if(r.moving) say('🎬 Caught it on the move!', 'good'); else if(r.action) say('🎬 Action shot!', 'good'); }; if(r.later) r.later(words, 1); else words(); },   /* 🎇 vfx-12: first the picture, then the words */
@@ -546,4 +554,4 @@ boot();
 <!-- 🌱 born split (b6a): when this game's first part is born, its loader's include line (CreatursueParts, a raw print scriptlet like MathQuest.html's MathQuestParts line) goes right here, after the main script -->
 </body>
 </html>
-<!-- (cs-r2+cs-r3+cs-r4a+cs-r4b+cs-r5+cs-r5b+cs-r6+cs-r8+cs-r9+gl-r37+cs-r10) END OF Creatursue.html -->
+<!-- (cs-r2+cs-r3+cs-r4a+cs-r4b+cs-r5+cs-r5b+cs-r6+cs-r8+cs-r9+gl-r37+cs-r10+cs-m2a+cs-m2b) END OF Creatursue.html -->

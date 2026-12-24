@@ -497,7 +497,8 @@
 <script src="inc/ThreeProps_sb.js"></script>
 <script src="inc/ThreeProps_bx.js"></script>
 <script src="inc/ThreeProps_ar.js"></script>
-<script src="inc/ThreeProps_gc.js"></script>   <!-- 🗂️ db-r2c3: the shared 3D prop pool (🚩 Lookout Tower cargo = db-t* codes) -->
+<script src="inc/ThreeProps_gc.js"></script>
+<script src="inc/ThreeProps_as.js"></script>   <!-- 🗂️ db-r2c3: the shared 3D prop pool (🚩 Lookout Tower cargo = db-t* codes) -->
 <script src="inc/VfxKit.js"></script>   <!-- ✨ db-q1: 🎇 VfxKit goal effects (bell · ribbon · right pick · finish) -->
 <script src="inc/StelloreGlow.js"></script>   <!-- ✨ vfx-10: 🎇 the shader light -->
 <script src="inc/DashboreeFX.js"></script>   <!-- 🎉 vfx-10: every P.fx burst, drawn as party paper, water, dust, lava, magic -->
@@ -813,6 +814,9 @@ function newRun(lvl){ endRun(); const K = D3.K, T = D3.T, P = D3.P, H = D3.H, X 
   /* every station of this run is built now (shaders + buffers warm before the first hop) */
   const views = run.plan.order.map((o, k) => { const cfg = Object.assign(DBE.stationCfg(Object.assign({}, run, {k})), window.DB_KIND && window.DB_KIND[o.st] ? {kind: window.DB_KIND[o.st]} : {}), S0 = DBE.setup(cfg), V = DBV[o.st].build({K, P, H}, S0, o.isl); V.S0 = S0; V.root.visible = k === 0; return V; });
   const isl = run.plan.order.map(o => o.isl);
+  /* 🪶 db-lite3: islands (sorted the way you walk, x), links and the big still parts of each station are drawn only where the camera or the sun's box reaches (a station may have sorted its island its own way already) */
+  W.isl.forEach(I => P.slices(I.mesh, 28, 'x')); W.links.forEach(L => { if(L.mesh && L.mesh.isMesh) P.slices(L.mesh, 28, 'x'); });
+  views.forEach(V => V.root.children.forEach(o => { const g = o.isMesh && !o.isInstancedMesh && o.geometry; if(!g || g.index || g.attributes.position.count < 6000) return; g.computeBoundingBox(); const b = g.boundingBox, dx = b.max.x - b.min.x, dz = b.max.z - b.min.z; if(Math.max(dx, dz) > 8) P.slices(o, 28, dx > dz ? 'x' : 'z'); }));
   const R = runners.map((r, i) => { const rr = P.runner(runnerOpts(r, i, r.bot && runners.length > 4)); K.scene.add(rr.root); return rr; });   /* 🪶 bots go lite with 5–8 runners */
   const toss = P.tossers(8); toss.meshes.forEach(m => K.scene.add(m));
   const blobs = P.blobs(8, K.scene); if(!blobs.mesh.parent) K.scene.add(blobs.mesh); const rings = P.rings(2, {mark: 'petals'}); K.scene.add(rings.mesh);
@@ -831,6 +835,7 @@ function newRun(lvl){ endRun(); const K = D3.K, T = D3.T, P = D3.P, H = D3.H, X 
   podium.visible = true; R[R.length - 1].ghost(true); toss.all(true);   /* 👻 + 🎈 warmed too: the first knock-out / tease makes no new shader */
   const seeW = R.slice(0, -1); seeW.forEach(rr => seeThru(rr, 0.5));   /* 🎥 db-r1e2: the see-through friend materials (db-fb1) warmed too — their first fade made 2 new shaders mid-run */
   try { camTo({pos: [-20, 22, -24], look: [0, 0, 0]}, W.isl[0].c, 0, true); if(D3.FX) D3.FX.warm(true); const w = K.warm([D3.cam]); K.PERF.warmMs = w.ms; } finally { if(D3.FX) D3.FX.warm(false); seeW.forEach(rr => seeThru(rr, 1)); hid.forEach(m => m.visible = false); podium.visible = false; views[0].root.visible = true; R[R.length - 1].ghost(false); toss.all(false); }
+  views.forEach((V, k) => DBV[run.plan.order[k].st].sync(V, V.S0, {K, P, H, col: G.helm, see: null, leave: true}, 0, 0, me));   /* 🪶 db-lite3: each station stands ready before you walk in (its instanced pieces used to sit all on one spot until 3 · 2 · 1: unseen, but drawn) */
   softLook(); lookPick();
   document.body.classList.add('db3d'); showScreen('play'); BAR.level(G.L.emoji + ' ' + G.L.name, G.L.hardcore ? 'hc' : ''); BAR.score(0); BAR.fit();
   G.mood = startMood(); islMusic(run.plan.chain[0]); H.near = 0; setDay(0); hud(); board();
@@ -877,7 +882,7 @@ function setBooth(k){ if(k && BOOTH[k]) document.body.dataset.booth = k; else de
   const kn = document.querySelector('#stick .knob'); if(kn) kn.dataset.st = k && BOOTH[k] ? BOOTH[k].stamp || stIcon(k) : '🐧'; }   /* 📒 db-btn1: the stick knob = this booth's passport stamp */
 const SEE_PH = {ready: 1, play: 1, over: 1, vote: 1};   /* 🪶 db-lite1: phases that pose the station every frame */
 function setPhase(ph){ const seen = SEE_PH[G.ph]; G.ph = ph; G.pt = 0; G.skip = false; const H = D3.H, o = cur(), I = islOf(G.k);
-  if(seen && !SEE_PH[ph]){ const V = G.views[G.sk]; DBV[G.run.plan.order[G.sk].st].sync(V, G.S || V.S0, {K: D3.K, P: D3.P, H: D3.H, col: G.helm, see: null, leave: true}, performance.now() / 1000, 0, G.me); }   /* the station stands whole again while the camera flies on */
+  if(seen && !SEE_PH[ph]){ const V = G.views[G.sk]; V.last = G.S || V.S0; DBV[G.run.plan.order[G.sk].st].sync(V, V.last, {K: D3.K, P: D3.P, H: D3.H, col: G.helm, see: null, leave: true}, performance.now() / 1000, 0, G.me); }   /* the station stands whole again while the camera flies on (restStations keeps it cut to the view) */
   setBooth(ph === 'vote' ? (G.run.plan.order[G.k - 1] || {}).st : o ? o.st : null);   /* 🎪 db-uo1 */
   document.body.classList.toggle('db-play', ph === 'play' || ph === 'ready'); const tapSt = !!(o && o.st === 'track' && (ph === 'play' || ph === 'ready')); document.body.classList.toggle('db-tap', tapSt); $('db-focus').classList.toggle('hidden', !tapSt); if(tapSt && ph === 'ready'){ G.tapHint = 0; $('db-taps').querySelector('.hint').classList.remove('fade'); }   /* 👟 db-r1e1 */ if(UI1 && (ph === 'ready' || !PLAYING())){ DSAY.q.length = 0; if(ph === 'ready'){ DSAY.last = null; if(DSAY.on) dashFold(); } else { const ch = $('db-dchip'); if(ch) ch.classList.add('hidden'); } }   /* 💬 db-fb1: hop lines never spill into the station · the chip lives only in play */
   $('db-skip').classList.toggle('hidden', !['intro', 'hop', 'link'].includes(ph)); hopMap(['intro', 'hop', 'link'].includes(ph)); document.body.classList.toggle('db-ctl', ph === 'play' || ph === 'ready' || ph === 'hop'); padsFit();
@@ -1000,6 +1005,7 @@ function runFrame(dt, now){ if(!G) return; const K = D3.K;
   else if(ph === 'over'){ poseStation(now, dt); if(G.pt > 1.4) finishStation(); }
   else if(ph === 'vote'){ poseStation(now, dt); voteTick(dt); }
   else if(ph === 'final'){ finalTick(now, dt); }
+  if(!SEE_PH[G.ph]) restStations(now);
   H.tick(G.t, dt); K.U.uTime.value = G.t; mazeMap(); mazeLockTip();
   /* 🌑 shadows + 🏷️ tags under / over every runner */
   G.R.forEach((r, i) => { r.apply(now, dt); if(r.lite) r.lod(D3.cam); const gy = groundY(r); G.blobs.put(i, r.x, gy, r.z, 0.95, 1 - Math.min(1, Math.max(0, r.y - gy) / 2.5));
@@ -1038,6 +1044,8 @@ function islMusic(type){ const m = DBE.ISLANDS[type] || {}; if(!G || G.musicIsl 
   try { if(!(window.UISound && UISound.mood) || window.MOOD_TEST === false) return; const known = UISound.MOODS && Object.prototype.hasOwnProperty.call(UISound.MOODS, GAME_ID);
     const h = UISound.mood(known ? GAME_ID : {fam: MOOD_FAMILY, id: GAME_ID}, {world: m.world}); if(h){ G.mood = h; if(G.paused && h.pause) h.pause(true); } } catch(e){} }
 /* the station draws + places every runner (island-local → world) */
+/* 🪶 db-lite3: the stations that skip what is off screen (V.cut) keep doing so on the walk in and out — posed after the camera, nothing in them moves on */
+function restStations(now){ const C = {K: D3.K, P: D3.P, H: D3.H, col: G.helm, see: D3.P.viewOf(D3.cam), leave: true}; G.views.forEach((V, k) => { if(V.cut && V.root.visible) DBV[G.run.plan.order[k].st].sync(V, V.last || V.S0, C, now, 0, G.me); }); }
 function poseStation(now, dt, still){ lookKeys(dt); const o = G.run.plan.order[G.sk], V = G.views[G.sk], S0 = G.S && G.S === V.S0 ? G.S : V.S0, st = DBV[o.st], I = islOf(G.sk), C = {K: D3.K, P: D3.P, H: D3.H, col: G.helm, see: SEE_PH[G.ph] ? D3.P.viewOf(D3.cam) : null};   /* 🪶 db-lite1: see = the station may skip what is off screen */
   st.sync(V, S0, C, now, dt, G.me); if(st.trapFx) st.trapFx(V, S0, C, now);
   G.R.forEach((r, i) => { const q = st.runnerAt(V, S0, i, now); r.set(I.c.x + q.x, q.y, I.c.z + q.z, q.yaw); r.pose = still ? 'idle' : q.pose; r.air = q.air; r.lie = q.lie || 0; r.sq = q.sq || 1; r.shake = q.shake || 0; r.spin = q.spin || 0; r.tx = q.tx || 0; r.tz = q.tz || 0;
@@ -1767,4 +1775,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (db-r0a+db-r0b1+db-r0b2+db-r0b3+db-r0b4+db-r1a+db-r1a2+db-r1a3+db-r1b+db-r1b2+db-fb1+db-r1e1+db-r1e2+db-r1d1+db-r1d1b+db-r1d2+db-uo1+db-uo2+db-sel1+db-sel2+db-gd1+db-sc1+db-r2c3+3d-pr7+db-t1+db-fx2+psw-1+db-lk1+db-snd1+db-snd1b+mo-64+db-lite1) END OF Dashboree.html -->
+<!-- (db-r0a+db-r0b1+db-r0b2+db-r0b3+db-r0b4+db-r1a+db-r1a2+db-r1a3+db-r1b+db-r1b2+db-fb1+db-r1e1+db-r1e2+db-r1d1+db-r1d1b+db-r1d2+db-uo1+db-uo2+db-sel1+db-sel2+db-gd1+db-sc1+db-r2c3+3d-pr7+db-t1+db-fx2+psw-1+db-lk1+db-snd1+db-snd1b+mo-64+db-lite1+db-lite3) END OF Dashboree.html -->

@@ -20,6 +20,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link href="fonts/fonts.css" rel="stylesheet">
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js", "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js"}}</script>   <!-- 🧊 pk-8b: three.js for 3D World (nothing loads until a 3D picture is wanted) -->
 <script src="inc/Themes.js"></script>
 <style>
   /* 🔍 Pokadif = "poke a difference" — be a little detective. Own look: detective indigo + magnifier gold on case-file paper. */
@@ -1853,7 +1854,7 @@ function pkDetailed(g, it, r, P){
 }
 // paint picture 'A' or 'B' of a scene; k = CSS pixels per world unit, dpr = device pixels per CSS pixel
 function pkPaint(cv, sc, side, k, dpr){
-  if(sc && sc.iso && window.PKISO){ if(sc.loop) pkClock(); return PKISO.paint(cv, sc, side, k, dpr, pkFrameOf(sc)); }   // 🧱 pk-7b · 🎬 pk-7m1: the frame the clock is on
+  if(sc && sc.iso && pkWorld(sc)){ if(sc.loop) pkClock(); return pkWorld(sc).paint(cv, sc, side, k, dpr, pkFrameOf(sc)); }   // 🧱 pk-7b · 🎬 pk-7m1: the frame the clock is on
   const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
   g.setTransform(k * dpr, 0, 0, k * dpr, 0, 0);
   pkBackground(g, sc);
@@ -1921,7 +1922,7 @@ const MODES = [
 window.MODE_TYPE = {spot: MODES[0].type, blink: MODES[1].type, odd: MODES[2].type, arcade: MODES[3].type, detective: MODES[4].type};
 const MODE_NAME = {spot: '🖼️ Spot', blink: '👁️ Blink', odd: '🎯 Odd One Out', arcade: '⏱️ Arcade', detective: '📖'};   // = the Theme start (Code.gs MODES_ tried.themeStart)
 /* 🗂️ END MODE GROUPS */
-const HOUSES = [{k: 'mix', icon: '🎲', name: 'Mix'}, {k: 'iso', icon: '🧱', name: '2.5D World'}].concat(PK.THEME_KEYS.map(k => ({k, icon: PK.THEMES[k].icon, name: PK.THEMES[k].name}))).concat([{k: 'trip', icon: '📸', name: 'Family trip'}]);   // 📸 pk-4a
+const HOUSES = [{k: 'mix', icon: '🎲', name: 'Mix'}, {k: 'iso', icon: '🧱', name: '2.5D World'}, {k: 'w3d', icon: '🧊', name: '3D World'}].concat(PK.THEME_KEYS.map(k => ({k, icon: PK.THEMES[k].icon, name: PK.THEMES[k].name}))).concat([{k: 'trip', icon: '📸', name: 'Family trip'}]);   // 📸 pk-4a
 // 📸 Family Photo Hunt (pk-4a): your family's own avatars pose at a trip place. Family = you first, then the others (max 4); a small family gets 🧑 friends.
 function familyList(){ const names = [S.player].concat((S.players || []).map(p => p.Name).filter(n => n && n !== S.player)).slice(0, 4);
   while(names.length < 2) names.push('Friend ' + names.length);
@@ -1931,13 +1932,13 @@ function photoActs(){ return Object.keys(PK.PHOTO_ACTS).filter(a => !window.Acti
    guest brings the last one — proven fair on the whole 1× picture pair before it is used; no kit in yet / no room → the normal picture, no wait.
    🧱 islands get their guests inside Pokadif_iso (the island engine measures them). 📸 Family trip + 📖 cases + 🎯 Odd One Out: no guests. */
 function makePicture(theme, opt){
-  const gp = window.PKGUEST && G && theme !== 'trip' && theme !== 'iso' ? PKGUEST.plan(G.level) : null;
+  const gp = window.PKGUEST && G && theme !== 'trip' && !PK_WORLDS[theme] ? PKGUEST.plan(G.level) : null;
   if(!gp) return makePicture0(theme, opt);
   const n = Math.max(1, ((opt && opt.n) || G.L.n) - 1);
   for(let t = 0; t < 2; t++){ const sc = makePicture0(theme, Object.assign({}, opt || {}, {n})); if(sc && sc.iso) return sc; if(sc && PKGUEST.dress(sc, G.level, gp)) return sc; }   // 2 tries, then a picture without guests
   return makePicture0(theme, opt); }
 function makePicture0(theme, opt){   // a Spot / Blink / Arcade picture: a normal scene, or a 📸 family photo when the 📸 Family trip scene is picked
-  const iz = pkIsoPick(theme); if(iz) return iz; if(theme === 'iso') theme = 'mix';   // 🧱 pk-7b: a ready 2.5D diorama (else a 🎲 Mix picture)
+  const iz = pkIsoPick(theme); if(iz) return iz; if(PK_WORLDS[theme]) theme = 'mix';   // 🧱 pk-7b: a ready 2.5D diorama (else a 🎲 Mix picture)
   if(theme === 'mix'){   // 🎲 pk-5c Mix = 5 random layers (scenery · people · props · particles · others) — a new combo every picture
     window.PK_FAMILY = familyList();
     const sc = PK.makeMix(PK.newSeed(), G.level, Object.assign({people: window.PK_FAMILY.length, acts: photoActs(), avoid: G.recentKinds || [], avoidLay: G.lastLay, avoidTheme: G.lastTheme}, opt || {}));
@@ -2070,7 +2071,7 @@ function renderHouses(){
   if(SET.mode === 'detective') return renderCases();
   const box = $('house-list');
   box.innerHTML = HOUSES.map(h => '<button class="house' + (h.k === SET.house ? ' on' : '') + '" data-k="' + h.k + '" data-sound="tap" title="' + UI.esc(h.name) + '">' + h.icon + ' ' + UI.esc(h.name) + '</button>').join('');
-  box.querySelectorAll('.house').forEach(b => b.onclick = () => { SET.house = b.dataset.k; savePrefs(); if(SET.house === 'iso') pkIsoPrefetch(); box.querySelectorAll('.house').forEach(x => x.classList.toggle('on', x === b)); });
+  box.querySelectorAll('.house').forEach(b => b.onclick = () => { SET.house = b.dataset.k; savePrefs(); pkIsoPrefetch(); box.querySelectorAll('.house').forEach(x => x.classList.toggle('on', x === b)); });
 }
 function renderLevels(){
   const box = $('level-list'); box.innerHTML = ''; const p = progressOf(S.player), rec = AGE_START[S.age];
@@ -2101,7 +2102,7 @@ function pkPartReady(k){ const f = PK_PART_OF(k); return !f || (typeof GameParts
 function pkFxLoad(){ if(typeof GameParts !== 'undefined' && !GameParts.has('Pokadif_fx')) GameParts.need('Pokadif_fx'); }
 /* 📌 pk-7c: the guests part (+ the first guest kit) loads with the menu, like 🎆 FX — every picture mode can meet a guest */
 function pkGuestLoad(){ if(typeof GameParts === 'undefined') return; const go = () => { if(window.PKGUEST) PKGUEST.prefetch(SET.level || 0); }; if(GameParts.has('Pokadif_guests')) go(); else GameParts.need('Pokadif_guests', ok => { if(ok) go(); }); }
-function pkPrefetch(k){ pkFxLoad(); pkGuestLoad(); if(SET.house === 'iso' && PK_ISO_MODES.indexOf(k) >= 0) pkIsoPrefetch(); const f = PK_PART_OF(k); if(f && typeof GameParts !== 'undefined' && !GameParts.has(f)) GameParts.need(f, ok => { if(ok) pkMoodWrap(); }); }
+function pkPrefetch(k){ pkFxLoad(); pkGuestLoad(); if(PK_ISO_MODES.indexOf(k) >= 0) pkIsoPrefetch(); const f = PK_PART_OF(k); if(f && typeof GameParts !== 'undefined' && !GameParts.has(f)) GameParts.need(f, ok => { if(ok) pkMoodWrap(); }); }
 function pkMoodWrap(){   // same wraps as the 🎵 MOOD block (its __gmood flags → never twice), for functions that arrived in a part after it ran
   if(typeof GMOOD === 'undefined' || !GMOOD) return;
   const w = (n, fn, after) => { const f = window[n], flag = after ? '__gmoodA' : '__gmood'; if(typeof f !== 'function' || f[flag]) return;
@@ -2114,37 +2115,7 @@ function pkNeed(k, go){ const f = PK_PART_OF(k); if(!f) return go();
   if(GameParts.has(f)) return go();
   const m = MODES.find(x => x.k === k) || {}; UI.loading('pokadif', (m.icon || '🔍') + ' Getting ' + (m.name || 'Pokadif') + '…');
   GameParts.need(f, ok => { UI.loaded(); if(ok){ pkMoodWrap(); return go(); } UISound.play('error'); UI.toast('📡 This way to play did not load — check the internet, then pick a level again', 'err'); }); }
-/* 🧱 pk-7b: 2.5D dioramas = the part Pokadif_iso (born split, plan §26). 🎲 Mix: ≈ 1 picture in 4 (never two in a row) — the NEXT picture's
-   kind is rolled while this one plays, so its island is baked in the background; not ready in time → a flat picture, no wait. 🧱 2.5D World:
-   every picture; the next one is baked while you play, a picture that isn't ready yet holds the clock + shows the building card.
-   Kits (IsoKit · IsoProps · IsoLook_*) come only when a 🧱 picture is on its way (online: GameParts sources; offline + tests: inline). */
-const PK_ISO_PART = 'Pokadif_iso', PK_ISO_MODES = ['spot', 'blink', 'arcade', 'race'];
-function pkIsoMode(){ return PK_ISO_MODES.indexOf(G && G.mode ? G.mode : SET.mode) >= 0; }
-function pkIsoN(){ return G && G.A ? G.A.n : 0; }
-function pkIsoLoad(){ if(window.PKISO) return Promise.resolve(true); if(typeof GameParts === 'undefined') return Promise.resolve(false); return GameParts.need(PK_ISO_PART).then(ok => !!(ok && window.PKISO)); }
-function pkIsoPrefetch(){ pkIsoLoad().then(ok => { if(ok) PKISO.kits(); }); }
-function pkIsoAhead(){ if(!G) return; const G0 = G, lv = G.level, n = pkIsoN(); pkIsoLoad().then(ok => { if(ok && G === G0 && !G.over) PKISO.want(lv, n); }); }
-function pkIsoPick(theme){
-  if(!G || !pkIsoMode() || G.mode === 'detective' || (theme !== 'mix' && theme !== 'iso')) return null;
-  const n = pkIsoN(); let sc = null;
-  if(theme === 'iso'){ sc = window.PKISO ? PKISO.take(G.level, n) : null; if(!G.isoFail) pkIsoAhead(); G.isoLast = !!sc; return sc; }
-  if(G.isoWant && window.PKISO) sc = PKISO.take(G.level, n);
-  if(sc) G.isoWant = false;
-  else if(!G.isoWant && !G.isoLast && !G.isoFail && Math.random() < 1 / 3){ G.isoWant = true; pkIsoAhead(); }   // the NEXT picture will be 🧱
-  G.isoLast = !!sc; return sc; }
-/* 🧱 2.5D World: hold this picture until its island is built (clock stopped, "Building…" card); a part / kit that can't load → 🎲 Mix pictures */
-function pkIsoGate(fn){
-  if(!G || G.isoHold || SET.house !== 'iso' || !pkIsoMode() || G.isoFail) return false;
-  const n = pkIsoN(); if(window.PKISO && PKISO.has(G.level, n)) return false;
-  const G0 = G; G.isoHold = true; G.busy = true; pkIsoWaitCard(true);
-  pkIsoLoad().then(ok => ok ? PKISO.want(G0.level, n, {still: true}) : null).then(sc => (sc || !window.PKISO || !PKISO.ready()) ? sc : PKISO.want(G0.level, n, {still: true})).then(sc => {   // an island that gave up → one more try · 🎬 pk-7m1: not ready → a quick STILL island (never a wait for a moving one)
-    pkIsoWaitCard(false); if(G !== G0 || G.over) return;
-    if(!sc && !(window.PKISO && PKISO.ready())){ G.isoFail = true; UISound.play('error'); UI.toast('🧱 The 2.5D world did not load — playing 🎲 Mix pictures instead', 'err'); }
-    fn(); if(G === G0) G.isoHold = false; });
-  return true; }
-function pkIsoWaitCard(on){ let e = $('pkiso-wait'); if(!on){ if(e) e.remove(); return; } if(e) return; const bd = $('board') || document.body;
-  e = document.createElement('div'); e.id = 'pkiso-wait'; e.className = 'pkiso-wait'; e.setAttribute('role', 'status');
-  e.innerHTML = '<div class="pw-bricks"><i>🟥</i><i>🟨</i><i>🟦</i></div><b>🧱 Building a 2.5D island…</b><span>houses · trees · your family</span>'; bd.appendChild(e); }
+/* 🧱🧊 the 2.5D islands + 3D World in the game (pkIso…): Pokadif3D.html */
 /* 🎬 pk-7m1 (plan §29): the FRAME CLOCK — a moving 🧱 island plays ONE loop (24 frames over 3 s, 8 a second) and A and B always paint the SAME
    frame, so whatever moves the same is identical. ⏸ paused · the tab hidden · reduced motion (OS) → the loop stops on frame 0. The 🔍 lens and
    👁️ Blink read the same frame (they draw from cv-a / cv-b); 👥 Race paints both halves from the same clock. Runs only while a moving scene is up. */
@@ -2216,7 +2187,7 @@ function nextPicture(){
   else if(G.mode === 'blink') goal(G.pic === 0 && G.level === 0 ? '👁️ The picture flips A ↔ B. Poke what changes! (' + L.n + ' to find)' : '👁️ Watch it blink — find ' + L.n + ' changes!' + (G.level < 2 ? ' ' + typeTips() : ''));
   else if(sc.mix && G.pic === 0 && G.level > 0) goal('🔍 Find ' + L.n + ' — anywhere! 🏞️ 🧑 🎒 ✨ 🎲');   // 🎲 pk-5c: changes can be in any layer
   else goal(G.pic === 0 && G.level === 0 ? '👀 Look at A and B. Poke what\'s different! (' + L.n + ' to find)' : '🔍 Find ' + L.n + ' differences!' + (G.level < 2 ? ' ' + typeTips() : G.pic === 0 && L.sub && !G.scene.photo ? ' Some are tiny: ' + L.sub.slice(0, 4).map(t => PK.TYPE_INFO[t].icon).join(' ') : ''));   // pk-5a: warn about the subtle ones
-  if(sc.iso && G.mode !== 'arcade' && !(G.mode === 'blink' && G.pic === 0 && G.level === 0) && !(G.pic === 0 && G.level === 0)) goal('🧱 ' + sc.label + ' — find ' + nN + '!' + (sc.moves && !G.moveTold ? ' 🎬 Some are in how things MOVE!' : G.pic === 0 ? ' Houses, trees, people, the ground…' : ''));   // 🧱 pk-7b · 🎬 pk-7m1
+  if(sc.iso && G.mode !== 'arcade' && !(G.mode === 'blink' && G.pic === 0 && G.level === 0) && !(G.pic === 0 && G.level === 0)) goal((sc.w3 ? '' : '🧱 ') + sc.label + ' — find ' + nN + '!' + (sc.moves && !G.moveTold ? ' 🎬 Some are in how things MOVE!' : G.pic === 0 ? sc.w3 ? ' Look high, low and behind…' : ' Houses, trees, people, the ground…' : ''));   // 🧱 pk-7b · 🎬 pk-7m1
   if(sc.iso && sc.moves) G.moveTold = true;
   G.busy = false;
   if(G.mode === 'blink') startBlink();
@@ -2280,7 +2251,7 @@ function onPoke(side, e){
 function found(i){
   const d = G.scene.diffs[i]; G.found[i] = true; G.lastFind = performance.now();
   G.marks.filter(m => m.glow === i).forEach(dropMark);
-  ['A', 'B'].forEach(s => { const m = mark(s, 'found', d.x, d.y, d.hit); m.found = i; if(G.scene.iso && window.PKISO) PKISO.dress(m.el, G.scene, i); });   // 🧱 pk-7b outline
+  ['A', 'B'].forEach(s => { const m = mark(s, 'found', d.x, d.y, d.hit); m.found = i; if(G.scene.iso && pkWorld(G.scene)) pkWorld(G.scene).dress(m.el, G.scene, i); });   // 🧱 pk-7b outline
   const n = G.found.filter(Boolean).length, L = G.L, N = G.scene.diffs.length;
   const dots = $('dots').children; if(dots[n - 1]) dots[n - 1].classList.add('on');
   if(G.mode === 'detective' && G.step && G.step.verb === 'find') BAR.count('found', '👣', n + '/' + N, 'Footprints'); else BAR.count('found', '🔎', n + '/' + N, 'Found');
@@ -2475,7 +2446,7 @@ function stopBlink(keep){ clearTimeout(BLINK_T); BLINK_T = 0; if(!keep){ ['pic-a
 const ODD_SAY = {colour: '🎨 It\'s a different colour!', shape: '🔺 It\'s a different shape!', bigger: '📏 It\'s bigger!', smaller: '📏 It\'s smaller!', flip: '🔄 It\'s flipped!', turn: '🔄 It\'s turned!', more: '🔢 It has more!', fewer: '🔢 It has fewer!'};
 function nextOdd(){
   if(!G) return; G.pic++;
-  const theme = SET.house === 'mix' || SET.house === 'trip' || SET.house === 'iso' ? pkPick(PK.THEME_KEYS.filter(k => k !== G.lastTheme)) : SET.house;   // 📸 trip = picture modes only
+  const theme = SET.house === 'mix' || SET.house === 'trip' || PK_WORLDS[SET.house] ? pkPick(PK.THEME_KEYS.filter(k => k !== G.lastTheme)) : SET.house;   // 📸 trip = picture modes only
   let od = null; for(let i = 0; i < 6 && !od; i++){ od = PK.makeOdd(PK.newSeed(), G.level, theme); if(od && G.used[od.sig]) od = null; }
   G.lastTheme = theme; G.used[od.sig] = 1; G.odd = od; G.pOops = 0; G.pHints = 0; G.pSecs = 0; G.lastFind = performance.now();
   if(G.pic === 0) G.hints = G.O.hints;
@@ -2679,6 +2650,18 @@ function boot(tries){
 }
 boot();
 </script>
+<script src="inc/Pokadif3D.js"></script>
+<script src="inc/ThreeKit.js"></script>
+<script src="inc/ThreeProps.js"></script>
+<script src="inc/ThreeProps_gf.js"></script>
+<script src="inc/ThreeProps_db.js"></script>
+<script src="inc/ThreeProps_ds.js"></script>
+<script src="inc/ThreeProps_lv.js"></script>
+<script src="inc/ThreeProps_mz.js"></script>
+<script src="inc/ThreeProps_sb.js"></script>
+<script src="inc/ThreeProps_bx.js"></script>
+<script src="inc/ThreeProps_rf.js"></script>
+<script src="inc/ThreeProps_yd.js"></script>   <!-- 🧊 pk-8b: 3D World pictures (PK3D) — its kits come only when asked -->
 <script src="inc/PokadifParts.js"></script>
 <script src="inc/Pokadif_cases.js"></script>
 <script src="inc/Pokadif_race.js"></script>
@@ -2765,4 +2748,4 @@ const GMOOD = (function(){
 <script src="inc/BestGuide.js"></script><script>if(window.BestGuide) BestGuide.menu('pokadif');</script>   <!-- 🥇 bs-1: the best-score note in the menu (kit BestGuide.html) -->
 </body>
 </html>
-<!-- (pk-2a+pk-2b+pk-3a+pk-3a2+pk-3b+pk-3c+pk-3d+pk-4a+pk-4b+pk-4c+pk-4d+pk-5a+pk-5b+pk-5c+pk-5d+pk-6a+pk-6b+pk-6c+pk-6d+24t-c+24u-d1+pk-7a+pk-7f+pk-7a2+pk-7b+pk-7m1+pk-7c+cs-pk+pk-st1+bs-1+vfx-4b+tu-2d+pk-8a) END OF Pokadif.html -->
+<!-- (pk-2a+pk-2b+pk-3a+pk-3a2+pk-3b+pk-3c+pk-3d+pk-4a+pk-4b+pk-4c+pk-4d+pk-5a+pk-5b+pk-5c+pk-5d+pk-6a+pk-6b+pk-6c+pk-6d+24t-c+24u-d1+pk-7a+pk-7f+pk-7a2+pk-7b+pk-7m1+pk-7c+cs-pk+pk-st1+bs-1+vfx-4b+tu-2d+pk-8a+pk-8b) END OF Pokadif.html -->
