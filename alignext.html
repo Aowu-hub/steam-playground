@@ -1324,7 +1324,7 @@ function doMove(mv){ if(window.Cheer) Cheer.hush(false); /* 📣 cs-3b */
   if(G.mode === 'drop'){ s.tx = cx; walk = Math.min(520, Math.abs(s.x - cx) / Math.max(1, V.cs) * 110); }
   const fromY = G.mode === 'drop' ? handXY(G.cur)[1] : 0;
   later(() => {
-    if(G.mode !== 'drop') snd('chip.put', 'pop', {v: .4});   /* 🔊 tu-2a */
+    if(G.mode !== 'drop') UISound.did('pick', 'wood', {size: .1, or: 'pop'});   /* 🔊 tu-2a */
     if(G.mode === 'drop'){ const dist = (cy - fromY) / V.cs, dur = FAST() ? 0 : Math.min(620, 170 + Math.sqrt(Math.max(0, dist)) * 150); snd('chip.put', 'drop', {v: .7, delay: dur * .00036}); G.anims.push({kind: 'fall', idx, p: s.p, x: cx, y0: fromY, y1: cy, t0: performance.now(), dur}); later(() => land(idx, s, before), dur); }
     else { const [hx, hy] = handXY(G.cur), dur = FAST() ? 0 : 360; G.anims.push({kind: 'fly', idx, p: s.p, x0: hx, y0: hy, x1: cx, y1: cy, t0: performance.now(), dur}); later(() => land(idx, s, before), dur); }
   }, walk);
@@ -1397,7 +1397,7 @@ function endGame(w, why, line, quitter){
   const delay = FAST() ? 0 : (REDUCED ? 600 : 2300);
   const winName = winners.length === 1 ? G.seats[winners[0]].name : '';
   if(winners.length === 1 && !G.seats[winners[0]].bot){ party('🎉 ' + winName + (why === 'line' ? ' lines it up!' : ' wins!')); say(winName + ' wins!'); snd('star.steel', 'success', {delay: why === 'line' ? .5 : 0}); confetti([THEMES[G.theme].line, '⭐', '🎉', '✨', THEMES[G.theme].disc], 40); }
-  else if(winners.length === 1) UISound.play('bump'); else UISound.play('pop');
+  else UISound.did('lose', {or: winners.length ? 'bump' : 'pop'});
   if(G.play === 'bot'){
     const L = G.L, won = winners[0] === 0 && winners.length === 1;
     const opp = AX.runs(G.stack ? flat(G.st) : G.st, 3).count[2] || 0;
@@ -1516,7 +1516,7 @@ function stackTap(i, from){
   if(from != null && from >= 0 && from !== i){ const tf = SK.top(st, from); if(tf && tf.p === s.p && SK.canMove(st, s.p)) G.sel = {k: 1, from, s: tf.s}; }
   const list = SK.moves(st, s.p);
   if(G.sel){ const m = list.find(x => x.to === i && x.k === G.sel.k && (x.k === 0 ? x.s === G.sel.s : x.from === G.sel.from)); if(m){ stackDo(m); return; } }
-  if(t && t.p === s.p && SK.canMove(st, s.p)){ if(G.sel && G.sel.k === 1 && G.sel.from === i){ const big = biggestLeft(s.p); G.sel = big ? {k: 0, s: big} : null; } else { G.sel = {k: 1, from: i, s: t.s}; showBanner('🫴 Lifted your ' + PieceSkins.NAMES[PieceSkins.TYPE_OF[t.s]] + ' — tap where it goes'); } UISound.play('key'); renderHand(); return; }
+  if(t && t.p === s.p && SK.canMove(st, s.p)){ if(G.sel && G.sel.k === 1 && G.sel.from === i){ const big = biggestLeft(s.p); G.sel = big ? {k: 0, s: big} : null; } else { G.sel = {k: 1, from: i, s: t.s}; showBanner('🫴 Lifted your ' + PieceSkins.NAMES[PieceSkins.TYPE_OF[t.s]] + ' — tap where it goes'); } UISound.did('pick', 'wood', {size: .1, or: 'key'}); renderHand(); return; }
   UISound.play('bump');
   showBanner(t && !SK.canCover(st, i, G.sel ? G.sel.s : 1, s.p) ? (G.st.shield && G.st.shield.i === i ? '🛡️ Shielded this turn!' : 'Only a BIGGER piece can cover that one') : t && !SK.canMove(st, s.p) ? (st.movesLeft ? '🔄 You used your 1 move this game' : st.moveOK ? 'Pick a piece size first' : 'Moving pieces: 🌋 Extreme (1 move) and 💀 Hardcore') : 'Pick a piece size first', 'warn');
 }
@@ -1530,14 +1530,14 @@ function stackDo(m){
   SK.apply(st, m, s.p); G.hide[m.to] = true; G.last = m.to;
   const [x1, y1] = cellXY(m.to), dur = FAST() ? 0 : 380;
   G.anims.push({kind: 'flys', idx: m.to, piece: SK.top(st, m.to), skin: s.skin, col: s.col, x0, y0, x1, y1, t0: performance.now(), dur});
-  snd('chip.put', 'pop', {v: .7});
+  UISound.did('pick', 'wood', {size: .2, or: 'pop'});
   later(() => stackLand(m, s, before, covered), dur);
 }
 function stackLand(m, s, before, covered){
   G.anims = G.anims.filter(a => a.idx !== m.to || a.kind !== 'flys'); delete G.hide[m.to];
   const [x, y] = cellXY(m.to), V = G.view, st = G.st;
   if(covered) snd('wood.hit', 'key', {v: .65}); else snd('plank.put', 'key', {v: .75}); puff(x, y + V.cs * 0.3, '#ffffff', 8); G.anims.push({kind: 'squash', idx: m.to, t0: performance.now(), dur: 260});
-  if(covered){ G.covers += s.bot ? 0 : 1; s.covers = (s.covers || 0) + 1; s.stomp = {i: m.to, t0: performance.now()}; floatText(x, y - V.cs * 0.6, '⬇️ Covered!', s.col); later(() => { UISound.play('bump'); puff(x, y + V.cs * 0.2, '#FFE066', 10); }, 420); }
+  if(covered){ G.covers += s.bot ? 0 : 1; s.covers = (s.covers || 0) + 1; s.stomp = {i: m.to, t0: performance.now()}; floatText(x, y - V.cs * 0.6, '⬇️ Covered!', s.col); later(() => { UISound.did('hit', 'wood', {size: .9, or: 'bump'}); puff(x, y + V.cs * 0.2, '#FFE066', 10); }, 420); }
   if(m.k === 1){ const under = SK.top(st, m.from); if(under){ const [fx, fy] = cellXY(m.from); floatText(fx, fy - V.cs * 0.5, '👀 ' + (under.p === s.p ? 'Yours under!' : 'Uncovered!'), COLORS[under.p - 1]); } }
   const after = AX.runs(flat(st), 3).count[s.p] || 0; if(after > before){ s.lines += after - before; floatText(x, y - V.cs, '〰️ Line of 3!', s.col); }
   if(stackWin(s)) return;
@@ -1646,7 +1646,8 @@ function applyCard(key, t, handIdx){
   if(key === 'grav') G.flips++;
   if(key === 'dbl') G.doubleLeft = 2;
   react(G.cur, CARD_GEST[key] || 'magictrick');
-  UISound.play(key === 'brk' || key === 'crush' ? 'bump' : 'whoosh');
+  if(key === 'frz') UISound.did('put', 'glass', {or: 'whoosh'}); else if(key !== 'brk' && key !== 'crush') UISound.play('whoosh'); else if(G.mode === 'drop') UISound.did('land', 'plastic', {or: 'bump'}); else UISound.did('break', 'wood', {or: 'bump'});
+  if(key === 'grav' && G.mode === 'drop') UISound.did('land', 'plastic', {size: .7, delay: .3});   // 🔊 snd-7: the discs fall the other way
   const V = G.view;
   (res.cells || []).forEach((c, k) => { if(c < 0) return; const [x, y] = cellXY(c); burst(x, y, key === 'frz' ? '#BFE9FF' : s.col); });
   if(key === 'grav'){ for(let k = 0; k < 6; k++) burst(V.bx + Math.random() * V.bw, V.by + Math.random() * V.bh, '#FFE066'); G.anims.push({kind: 'flipfx', t0: performance.now(), dur: 700}); }
@@ -2595,4 +2596,4 @@ const GMOOD = (function(){
 </script>
 </body>
 </html>
-<!-- (11x-5+back-1+modes-3+mg-1+p1d+p3a+p3e+p4a+cs-3b+b3w2+24u-b+lk-ax1+lk-ax2+lk-ax3+lk-aw+ui-st5+psw-1+vfx-3+tu-2a) END OF Alignext.html -->
+<!-- (11x-5+back-1+modes-3+mg-1+p1d+p3a+p3e+p4a+cs-3b+b3w2+24u-b+lk-ax1+lk-ax2+lk-ax3+lk-aw+ui-st5+psw-1+vfx-3+tu-2a+snd-7) END OF Alignext.html -->

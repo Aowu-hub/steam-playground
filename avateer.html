@@ -439,9 +439,10 @@ if(FARMONLY){ Object.assign(WORDS.en, {beat3: '🍃 Shoo the Mangobbles away', m
 const w = k => (WORDS[G.lang] && WORDS[G.lang][k]) || WORDS.en[k] || k;
 function toast(s, ms){ const el = $('toast'); el.textContent = s; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms || 2200); }
 function sticker(x, y, text, col){ const el = document.createElement('div'); el.className = 'stk'; el.textContent = text; if(col) el.style.color = col; el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px'; $('scr-play').appendChild(el); setTimeout(() => el.remove(), 1500); }
-function sound(k){ try { if(window.UISound) UISound.play(k); } catch(e){} }
+function sound(k){ try { if(window.UISound) UISound.play({win: 'success', nope: 'error'}[k] || k); } catch(e){} }   /* 🔊 snd-7: 'win' and 'nope' were never sounds, so all of them were silent */
+function did(v, m, o){ try { if(window.UISound && UISound.did) UISound.did(v, m, o); } catch(e){} }
 function tone(f, d, o){ try { if(window.UISound && UISound.tone) UISound.tone(f, d, o || {}); } catch(e){} }
-function tootSound(){ tone(196, 0.09, {type: 'sawtooth', gain: 0.08, slide: 330}); setTimeout(() => tone(330, 0.16, {type: 'triangle', gain: 0.1, slide: 262}), 90); }
+function tootSound(){ if(window.UISound && UISound.sfx && UISound.sfx('elephant', {v: 0.5, rate: 1.25})) return; tone(196, 0.09, {type: 'sawtooth', gain: 0.08, slide: 330}); setTimeout(() => tone(330, 0.16, {type: 'triangle', gain: 0.1, slide: 262}), 90); }
 
 /* ---------- 💾 save — av-s1c: 3 files (GF.saves): device copy at once 'sp_save:avateer:<Name>:<slot>' = {meta, data, at} · the server file of the same slot at the inn + when you leave; a newer copy wins.
    The S1a / S1b device key 'sp_avateer_s1:<Name>' moves into file 1 once (never lost). ---------- */
@@ -567,7 +568,7 @@ function drawPudding(g, sx, sy, k){ const P = G.P, o = {view: pudView(P), t: G.t
   if(G.pact){ const ms = (G.t - G.pact.t0) * 1000, tot = Creatures.ELEPHANT.total(G.pact.k); if(ms > tot && !G.pact.hold) G.pact = null; else { o.eact = G.pact.k; o.ems = ms; if(!G.pact.fired && ms >= Creatures.ELEPHANT.contactAt(G.pact.k)){ G.pact.fired = true; if(G.pact.on) G.pact.on(); } } }
   if(!o.eact && P.moving) o.walk = P.walkT;
   Creatures.draw(g, 'pudding', sx, sy, 62 * k * AK, o); }
-function pAct(k, o){ o = o || {}; if(G.pact && G.pact.k === k && !o.again) return; G.pact = {k, t0: G.t, fired: false, hold: !!o.hold, on: o.on || null}; }
+function pAct(k, o){ o = o || {}; if(G.pact && G.pact.k === k && !o.again) return; G.pact = {k, t0: G.t, fired: false, hold: !!o.hold, on: o.on || (k === 'toot' ? tootSound : null)}; }
 function pudSays(text){ const p = G.V.toScreen(G.P.it.x, G.P.it.y, G.P.it.z); sticker(p.x, p.y - 70 * G.V.zoom * AK, text); }
 function heroAct(key, o){ o = o || {}; if(!Acting.get('act', key) && !(Acting.T && Acting.T.acts[key])) return false; const run = Acting.play(who(), key, {t0: G.t, onContact: o.onContact}); G.act = {key, run, t0: G.t}; G.played.push(key); if(G.played.length > 20) G.played.shift(); return true; }
 function personItem(id, at){ const p = Story.person(id) || {}, av = Object.assign({}, defaultAvatar(p.av || p.name || id), p.look || {}); const full = Story.rid(id);
@@ -695,10 +696,10 @@ function arrStep(dt){ const A = G.arr; if(!A) return; A.t += dt; const t = A.t, 
   A.beat = t < b0 ? 1 : t < b1 ? 2 : t < b2 ? 3 : t < b3 ? 4 : 5;
   // the boat: glide down to the water (u 0 → wet), row on (wet → 0.86 by the end of the reveal), ease in to the dock
   if(t < b0){ const f = ease(t / b0); A.u = A.wet * f; A.lift = 72 * (1 - f); }
-  else { if(A.lift > 0 || !A.wetDone){ A.lift = 0; A.wetDone = 1; A.splash.push({x: A.at(A.wet).x, y: A.at(A.wet).y, t0: t, seed: 1.1}); tone(330, 0.1, {type: 'sine', gain: 0.07, slide: 220}); }
+  else { if(A.lift > 0 || !A.wetDone){ A.lift = 0; A.wetDone = 1; A.splash.push({x: A.at(A.wet).x, y: A.at(A.wet).y, t0: t, seed: 1.1}); did('splash', 'water', {size: 0.4, or: 'drop'}); }
     A.u = t < b2 ? A.wet + (0.86 - A.wet) * (t - b0) / (b2 - b0) : 0.86 + 0.14 * outE(cl((t - b2) / (T[3] * 0.6))); }
-  A.rowing = t >= b0 && t < b2 + T[3] * 0.55; if(A.rowing){ const n = Props.rowboat.stroke(G.t || 0).n; if(A.dips < 0) A.dips = n; if(n > A.dips){ A.dips = n; tone(392, 0.05, {type: 'sine', gain: 0.045}); } }   // a soft dip tone a stroke (the rowboat's own oar frames)
-  if(!A.bonked && t >= b2 + T[3] * 0.6){ A.bonked = 1; A.bonk = 1; A.bump = 1; A.splash.push({x: A.P1.x + 0.5, y: A.P1.y + 0.3, t0: t, seed: 0.4}); tone(196, 0.12, {type: 'triangle', gain: 0.09}); }
+  A.rowing = t >= b0 && t < b2 + T[3] * 0.55; if(A.rowing){ const n = Props.rowboat.stroke(G.t || 0).n; if(A.dips < 0) A.dips = n; if(n > A.dips){ A.dips = n; did('splash', 'water', {size: 0.2, often: true}); } }   // a soft dip tone a stroke (the rowboat's own oar frames)
+  if(!A.bonked && t >= b2 + T[3] * 0.6){ A.bonked = 1; A.bonk = 1; A.bump = 1; A.splash.push({x: A.P1.x + 0.5, y: A.P1.y + 0.3, t0: t, seed: 0.4}); did('hit', 'wood', {size: 0.6, or: 'bump'}); }
   A.bonk = Math.max(0, A.bonk - dt * 1.6); A.bump = Math.max(0, A.bump - dt * 1.4); A.splash = A.splash.filter(s => t - s.t0 < 0.9);
   arrPlace(A, t); const q = {x: A.cx, y: A.cy};
   // 🐘 the reveal: the Landing card + a look up the main path at the sleeping temple elephant, then back
@@ -709,7 +710,7 @@ function arrStep(dt){ const A = G.arr; if(!A) return; A.t += dt; const t = A.t, 
   if(noi && t >= b2 - 0.4){ const p = lerp(A.noiHome, A.meet, ease(nf)); noi.x = p.x; noi.y = p.y; noi.z = G.W.M.heightAt(Math.floor(p.x), Math.floor(p.y)); noi.walkT = nf < 1 ? (noi.walkT || 0) + dt * 1.6 : 0; noi.dir = A.meet.x > A.noiHome.x ? 1 : -1;
     noi.pose = nf >= 1 ? {armR: 2.7 + Math.sin(t * 12) * 0.35, face: 'joy'} : null;
     const pp = lerp(A.pudHome, {x: A.meet.x - 0.35, y: A.meet.y - 1.05}, ease(cl(nf * 1.1))); G.P.x = G.P.px = pp.x; G.P.y = G.P.py = pp.y; G.P.moving = nf > 0 && nf < 0.95; if(G.P.moving) G.P.walkT = (G.P.walkT || 0) + dt * 1.6; }
-  if(t >= b3 && A.seat){ A.seat = false; A.rope = 1; arrTie(A); G.H.x = G.H.px = G.H.it.x = A.P1.x - 0.25; G.H.y = G.H.py = G.H.it.y = A.P1.y; G.H.hop = 0; G.H.dir = -1; tone(523, 0.08, {type: 'sine', gain: 0.07}); }
+  if(t >= b3 && A.seat){ A.seat = false; A.rope = 1; arrTie(A); G.H.x = G.H.px = G.H.it.x = A.P1.x - 0.25; G.H.y = G.H.py = G.H.it.y = A.P1.y; G.H.hop = 0; G.H.dir = -1; did('land', 'wood', {size: 0.4, or: 'drop'}); }
   if(!A.seat){ const f = cl((t - b3) / 0.5), s = G.W.spot('start'), p = lerp({x: A.P1.x - 0.25, y: A.P1.y}, s, f); G.H.x = G.H.px = p.x; G.H.y = G.H.py = p.y; }
   if(t >= b3 + 0.3 && !A.tooted){ A.tooted = 1; pAct('toot', {again: true, on: tootSound}); }
   // 🎥 the camera: the boat → up the path to the elephant → back to the dock
@@ -805,10 +806,10 @@ function innEnd(){ if(G.talking) return setTimeout(innEnd, 400); G.talking = tru
     .then(() => { G.talking = false; document.body.classList.remove('talking'); pAct('sleep', {hold: true}); G.P.hold = true; setTimeout(() => { G.P.hold = false; G.pact = null; pAct('cheer'); }, 3500); placePeople(); if(PETS) PETS.sync(); drawTracker(); updateGoal(); }); }   /* 🐾 av-pet1: Noi goes home to her yard */
 
 /* ---------- 🦘 hops ---------- */
-function onLand(k, it, J){ sound('pop'); const def = Props.DEFS[it.prop] || {}, target = it.prop === 'gate_jump_puddles' ? 'puddle' : it.prop === 'gate_jump_stones' ? 'stone' : it.prop === 'gate_jump_gap' ? 'gap' : 'stone';
-  const over = k === (J.dir > 0 ? J.hops.length - 1 : 0), res = target === 'gap' && !over ? [] : G.ST.event({do: 'move', move: 'jump', target}); if(Math.hypot(G.P.x - G.H.x, G.P.y - G.H.y) < 4) pAct('cheer', {again: true, on: () => tone(660, 0.06, {type: 'triangle', gain: 0.06})});
+function onLand(k, it, J){ if(it.prop === 'gate_jump_puddles') did('splash', 'water', {size: 0.3, or: 'drop'}); else did('land', 'stone', {size: 0.3, or: 'drop'}); const def = Props.DEFS[it.prop] || {}, target = it.prop === 'gate_jump_puddles' ? 'puddle' : it.prop === 'gate_jump_stones' ? 'stone' : it.prop === 'gate_jump_gap' ? 'gap' : 'stone';
+  const over = k === (J.dir > 0 ? J.hops.length - 1 : 0), res = target === 'gap' && !over ? [] : G.ST.event({do: 'move', move: 'jump', target}); if(Math.hypot(G.P.x - G.H.x, G.P.y - G.H.y) < 4) pAct('cheer', {again: true});
   if(!res.length){ updateGoal(); } }
-function onSlip(it){ sound('nope'); const p = G.V.toScreen(G.H.it.x, G.H.it.y, G.H.it.z); sticker(p.x, p.y - 60 * G.V.zoom, '💦'); toast(w('slip')); pAct('toot', {again: true, on: tootSound}); }
+function onSlip(it){ did('splash', 'water', {size: 0.5, or: 'drop'}); const p = G.V.toScreen(G.H.it.x, G.H.it.y, G.H.it.z); sticker(p.x, p.y - 60 * G.V.zoom, '💦'); toast(w('slip')); pAct('toot', {again: true, on: tootSound}); }
 function jumpPress(){ if(G.talking) return; const J = G.J; if(J.on){ if(J.busy){ G.pending = 'hop'; return; } J.press(); return; }   /* a press while a hop is still landing is kept for the next hop (kids press early) */
   const g = AvWorld.gateNear(G.W, G.H, 1.25); if(g){ rideStop(); J.start(g); G.pending = 'hop'; if(G.P && Math.hypot(G.P.x - G.H.x, G.P.y - G.H.y) < 5){ const s = g.hops[g.n]; G.P.wait = G.W.freeNear(s.x - (g.dir > 0 ? 0.6 : -0.6), s.y + 0.5, 1.5); } return; }
   const grey = G.W.gates.find(it => it.state === 'grey' && Props.hops(it).length && Math.hypot(Props.hops(it)[0].x - G.H.x, Props.hops(it)[0].y - G.H.y) < 1.6); if(grey){ toast(w('soonGap')); return; }
@@ -954,7 +955,7 @@ function swingPress(){ if(FARMONLY) return; if(G.talking || G.battle || G.swingi
   G.flags['int.fight'] = 1; const mv = heroMove(); if(m){ G.H.dir = m.x >= G.H.x ? 1 : -1; G.H.stop(); }
   /* ⚔️ av-int1 (Q10 ⭐ A): one move per weapon TYPE — the swing plays on the map, a monster in reach = the battle opens on the CONTACT beat */
   const go = () => { G.swinging = false; if(m && G.mobs.indexOf(m) >= 0 && !G.battle && !G.talking) fight(m, aggFirst(m)); };   /* ⚡ av-party1: your hit landed first = First strike */
-  G.swinging = !!m; if(!heroAct(mv.key, {onContact: () => { sound(mv.hit === 'slash' ? 'tap' : 'pop'); swingFx(mv, m); if(m) setTimeout(go, 160); }})){ heroAct('beat.punch'); if(m) setTimeout(go, 300); }
+  G.swinging = !!m; if(!heroAct(mv.key, {onContact: () => { if(m) did('hit', 'soft', {size: 0.5, or: 'pop'}); else did('swing', 'air', {size: 0.5, or: 'whoosh'}); swingFx(mv, m); if(m) setTimeout(go, 160); }})){ heroAct('beat.punch'); if(m) setTimeout(go, 300); }
   if(!m){ const c = G.critters.find(x => near(x, G.H, 1.6)); if(c){ const p = G.V.toScreen(c.it.x, c.it.y, c.it.z); sticker(p.x, p.y - 50 * G.V.zoom, w(c.say)); } }
   setTimeout(() => { G.swinging = false; }, 2600); }
 function heroMove(){ const s = G.save, sets = s.job ? curSets() : null, set = sets ? (sets[s.set || 0] || sets[0]) : null; return AvBattle.moveFor ? AvBattle.moveFor(set ? set[0] : 'sword', s.job) : {key: 'beat.throw', hit: 'slash'}; }
@@ -1028,7 +1029,7 @@ function goalS1b(){ const m2 = G.ST.status('il1.m2'), s = qStep('il1.m2');
 function stepS1b(dt){ if(G.Q) G.Q.step(dt); if(G.Q2) G.Q2.step(dt); if(G.talking || !G.ST || G.isle !== 'il1') return; const H = G.H, s = qStep('il1.m2');
   if(s === 0 && G.W.zoneAt(H.x, H.y) === 'mango') G.ST.event({do: 'go', what: 'mango'});
   /* (✋ av-int1: m2 ② "find Pudding" = a ✋ Talk on her — reachList) */
-  if(s === 3){ const d = G.drops.find(x => near(x, H, 0.9)); if(d){ G.drops = G.drops.filter(x => x !== d); G.items = G.items.filter(x => x !== d); sound('pop'); const p = G.V.toScreen(d.x, d.y, d.z); sticker(p.x, p.y - 30 * G.V.zoom, '🥭'); G.ST.event({do: 'collect', what: 'mango'}); return; } }
+  if(s === 3){ const d = G.drops.find(x => near(x, H, 0.9)); if(d){ G.drops = G.drops.filter(x => x !== d); G.items = G.items.filter(x => x !== d); did('pick', 'leaf', {or: 'pop'}); const p = G.V.toScreen(d.x, d.y, d.z); sticker(p.x, p.y - 30 * G.V.zoom, '🥭'); G.ST.event({do: 'collect', what: 'mango'}); return; } }
   if(s === 6 && near(G.W.spot('stream'), H, 2.8)){ G.ST.event({do: 'go', what: 'stream'}); return; }
   /* ⚔️ av-int1: touching a monster no longer starts a battle by itself — ⚔️ Fight (F) lights up when one is in reach (stepInt) */
   if(s === 2 && !G.rolling){ const left = 3 - ((G.ST.data.q['il1.m2'] || [0, 0])[1] || 0), a = G.mobs.find(x => x.tag === 'A' && near(x, H, 3.2)); if(left === 1 && a && near(G.P, H, 4)) { G.rolling = a; a.roll = 0; pAct('toot', {again: true, on: tootSound}); const p = G.V.toScreen(a.it.x, a.it.y, a.it.z); sticker(p.x, p.y - 60 * G.V.zoom, w('rollAway')); } }
@@ -1087,7 +1088,7 @@ function petStep(dt){ const S = G.petS, H = G.H, P = G.P; if(!S) return; const e
   const dx = P.x - H.x, dy = P.y - H.y, d = Math.hypot(dx, dy) || 1;
   if(S.ph === 0){ G.v3w.pudFace(H.x, H.y); if(S.st && d > PETGAP + 0.03){ const k = Math.min(2 * dt, d - PETGAP), nx = H.x + dx / d * k, ny = H.y + dy / d * k; if(G.W.M.walk(Math.floor(nx), Math.floor(ny))){ H.x = S.x = nx; H.y = S.y = ny; } }
     if(S.t > 0.35 && (d <= PETGAP + 0.06 || S.t > 1.4)){ S.near = (S.near || 0) + dt; if(S.near > 0.3){ S.ph = 1; S.t = 0; if(!emote3('pet', {at: P})) emote3('use', {at: P}); } } return; }
-  if(S.ph === 1 && S.t > 0.42){ S.ph = 2; pAct(P.stay ? 'sitpet' : 'hug', {again: true}); } if(S.ph === 2 && S.t > 0.8){ S.ph = 3; pudSays('❤️'); sound('pop'); } if(S.ph === 3 && S.t > 1.7){ S.ph = 4; pudSays('♥'); } if(S.t > 2.9) end(); }
+  if(S.ph === 1 && S.t > 0.42){ S.ph = 2; pAct(P.stay ? 'sitpet' : 'hug', {again: true}); } if(S.ph === 2 && S.t > 0.8){ S.ph = 3; pudSays('❤️'); did('rub', 'soft', {size: 0.4, or: 'pop'}); } if(S.ph === 3 && S.t > 1.7){ S.ph = 4; pudSays('♥'); } if(S.t > 2.9) end(); }
 function pudWait(){ if(!G.P.on || G.ride) return; G.P.stay = true; G.P.route = null; G.sitN = 0; toast(w('pudWait'), 2200); sound('pop'); }
 function pudCome(quiet){ if(!G.P.stay) return; const sat = G.pact && /^sit/.test(G.pact.k); G.P.stay = false; G.P.route = null; if(sat) pAct('situp', {again: true, on: quiet ? null : tootSound}); else if(!quiet) pAct('toot', {again: true, on: tootSound}); if(!quiet) toast(w('pudCome'), 1800); }
 function pudTags(){ if(!window.AvHands || !G.v3w || !G.v3w.pudAt){ pudPet(); return; } const st = !!G.P.stay, L = [{k: 'pet', ic: '❤️', n: ['Pet', 'ลูบหัว']}, st ? {k: 'follow', ic: '🐾', n: ['Follow me', 'ตามมา']} : {k: 'wait', ic: '✋', n: ['Wait here', 'รอตรงนี้']}]; if(rideReady()) L.push({k: 'ride', ic: '🐘', n: ['Ride', 'ขึ้นขี่']});
@@ -1100,10 +1101,10 @@ function pudStep(dt){ const P = G.P, A = G.pact, E = window.Creatures && Creatur
   if(!G.pact){ if(E && E.ACTS.sit){ pAct(G.sitN ? 'sitlook' : 'sit', {hold: true}); G.sitN = 1; G.sitT = 0; } } else if(/^sit/.test(G.pact.k) && (G.t - G.pact.t0) * 1000 > E.total(G.pact.k)){ G.pact.hold = true; G.sitT = (G.sitT || 0) + dt; if(G.sitT > 5){ G.sitT = 0; pAct('sitlook', {again: true, hold: true}); } } }
 const RIDE_UP = 0.95, RIDE_DOWN = 0.7;
 function rideReady(){ return !!(FARMONLY && G.P && G.P.on && !G.P.hold && !G.P.lock && !G.P.wait && !G.H.lock && !G.ride && !(G.J && G.J.on) && !G.arr && !G.battle && G.v3w && !G.heroPose && !(PETS && PETS.fr && PETS.fr.job)); }
-function rideOn(){ if(!rideReady()) return false; G.H.stop(); G.H.lock = true; G.P.hold = true; G.P.route = null; G.pact = null; G.ride = {ph: 'up', t: 0, x: G.H.x, y: G.H.y}; sound('pop'); return true; }
+function rideOn(){ if(!rideReady()) return false; G.H.stop(); G.H.lock = true; G.P.hold = true; G.P.route = null; G.pact = null; G.ride = {ph: 'up', t: 0, x: G.H.x, y: G.H.y}; did('slide', 'soft', {or: 'pop'}); return true; }
 function rideOff(then){ const R = G.ride; if(!R) return false; if(R.ph !== 'on') return true; const a = Math.atan2(G.H.y - G.H.py, G.H.x - G.H.px) || 0, M = G.W.M, H = G.H; let s = null;
   for(const k of [Math.PI / 2, -Math.PI / 2, Math.PI, 0, 0.8, -0.8]){ const x = H.x + Math.cos(a + k) * 1.4, y = H.y + Math.sin(a + k) * 1.4; if(M.walk(Math.floor(x), Math.floor(y)) && Math.abs(M.heightAt(Math.floor(x), Math.floor(y)) - H.z) < 1.1){ s = {x, y}; break; } }
-  s = s || G.W.freeNear(H.x + 1, H.y + 1, 3) || {x: H.x, y: H.y}; H.stop(); H.lock = true; Object.assign(R, {ph: 'down', t: 0, x: H.x, y: H.y, tx: s.x, ty: s.y, then: then || null}); sound('pop'); return true; }
+  s = s || G.W.freeNear(H.x + 1, H.y + 1, 3) || {x: H.x, y: H.y}; H.stop(); H.lock = true; Object.assign(R, {ph: 'down', t: 0, x: H.x, y: H.y, tx: s.x, ty: s.y, then: then || null}); did('slide', 'soft', {or: 'pop'}); return true; }
 function rideStop(){ const R = G.ride; if(!R) return; G.ride = null; G.H.lock = false; G.P.hold = false; G.H.trail = []; if(R.then) R.then(); }
 function rideStep(dt){ const R = G.ride, H = G.H, P = G.P; if(!R) return; R.t += dt; if(!P.on || G.battle || G.arr || (G.J && G.J.on) || G.heroPose){ rideStop(); return; }   /* something else took over → feet on the ground at once */
   if(R.ph === 'up'){ const k = Math.max(0, Math.min(1, (R.t - 0.3) / 0.5)); H.x = R.x + (P.x - R.x) * k; H.y = R.y + (P.y - R.y) * k; if(R.t >= RIDE_UP){ R.ph = 'on'; R.t = 0; H.lock = false; H.trail = []; pAct('toot', {again: true, on: () => tootSound()}); } return; }
@@ -1140,7 +1141,7 @@ function stepInt(dt){ G.intT = (G.intT || 0) - dt; if(G.intT > 0) return; G.intT
   const busy = G.talking || G.battle || G.arr || G.reveal || (G.J && G.J.on); G.reach = busy ? null : pickReach(); actLabel(G.reach); if(G.PAD){ const hd = !!(G.talking || G.battle); if(hd !== G.padHid){ G.padHid = hd; G.PAD.hide(hd); } }
   const m = busy || !G.save.job || FARMONLY ? null : fightTarget(); G.fightNear = m; const sw = $('b-swing'); if(sw) sw.classList.toggle('int-on', !!m && m.tag !== 'T'); }
 function interactPress(){ if(G.talking || G.battle || G.arr) return; closeEmotes(); const t = G.reach || pickReach();
-  if(!t){ emote3('shrug'); toast(w('nothing'), 1800); sound('nope'); const b = $('b-act'); if(b){ b.classList.remove('int-no'); void b.offsetWidth; b.classList.add('int-no'); } return; }
+  if(!t){ emote3('shrug'); toast(w('nothing'), 1800); sound('bump'); const b = $('b-act'); if(b){ b.classList.remove('int-no'); void b.offsetWidth; b.classList.add('int-no'); } return; }
   G.flags['int.used'] = 1; G.H.stop(); if(t.at) G.H.dir = t.at.x >= G.H.x ? 1 : -1; sound('tap'); G.reach = null; G.intT = 0.4; actLabel(null); if(G.ride && t.k !== 'getoff'){ rideOff(() => t.run()); return; } if(PUDJOB.test(t.k)) pudCome(true); t.run(); useAct(t); }
 /* ✋ av-emo1: a thing that has no move of its own still gets a hand: reach out and touch it (jobs with their own move, a walk, a page or a talk start first and win) */
 function useAct(t){ if(!G.v3w || !G.v3w.emo || t.k === 'pudding' || t.k === 'callpud') return; setTimeout(() => { const h = G.v3w.hero(); if(h && !h.once && t.at && G.v3w.emo.free()) emote3('use', {at: t.at}); }, 160); }
@@ -1174,7 +1175,7 @@ function sailTargets(){ const out = []; if(!G.W) return out;
   if(G.isle === 'il1'){ const s0 = G.W.spot('start'), d = s0 && G.W.freeNear(s0.x - 2.2, s0.y - 1.2, 2); if(d && FARMONLY) out.push(il2Open() ? {at: d, k: 'sail', name: w('sailTo2'), run: () => sailTo('il2'), pri: 2, r: 1.5} : {at: d, k: 'sign', name: w('sailSoon').split(' — ')[0], run: () => { toast(w('sailSoon'), 2600); sound('nope'); }, pri: -1, r: 1.5}); }   /* the jetty foot, west of Grandma's rowboat (its ✋ stays 🛶 Boat) */
   else { const d = G.W.spot('pier'); if(d) out.push({at: d, k: 'sail', name: w('sailTo1'), run: () => sailTo('il1'), pri: 2, r: 1.8}); }
   return out; }
-function sailTo(to){ if(G.sailing || !AvWorld.ISL[to] && to !== 'il1') return; G.sailing = true; G.H.stop(); G.H.lock = true; sound('pop'); toast(w(to === 'il1' ? 'sailing1' : 'sailing'), 2400);
+function sailTo(to){ if(G.sailing || !AvWorld.ISL[to] && to !== 'il1') return; G.sailing = true; G.H.stop(); G.H.lock = true; did('turn', 'wood', {or: 'pop'}); toast(w(to === 'il1' ? 'sailing1' : 'sailing'), 2400);
   const s = snapshot(); s.posBy = s.posBy || {}; s.posBy[G.isle] = s.pos; s.isle = to; s.pos = to === 'il1' ? s.posBy.il1 || null : null; G.posKept = true;   /* av-qa2: the saves below must not write this island's spot over the place you go to */
   if(to !== 'il1'){ s.arrive = 'raft'; const B = isleBlock(to); B.n = (B.n || 0) + 1; } else delete s.arrive;
   G.flags['sail.' + to] = (G.flags['sail.' + to] || 0) + 1; saveLocal(); saveServer('sail'); setTimeout(islandReload, 900); }
@@ -1291,7 +1292,7 @@ function step(dt){ if(!G.ready || G.battle || G.v3on) return; G.playSec += dt; G
 function watch(dt){ if(G.talking || !G.ST) return; const H = G.H, z = G.W.zoneAt(H.x, H.y);
   /* ✋ av-int1 (Aowu 16:40 · Q9 ⭐ A): no auto-talk any more — a person's ❗ / ✅ waits for the ✋ button (E) or a tap on them */
   /* 🌉 av-s2a: the rope bridge north is shut until the camps open (S2a-2) */
-  { const L = G.W.locked && G.W.locked(H.x, H.y, 1.4); if(L && G.t - (G.soonT || -99) > 6){ G.soonT = G.t; toast(w(L.say || 'soonCamps'), 2600); sound('nope'); } }   /* 🦴 il1-shell: each lock says its own 🚧 words */
+  { const L = G.W.locked && G.W.locked(H.x, H.y, 1.4); if(L && G.t - (G.soonT || -99) > 6){ G.soonT = G.t; toast(w(L.say || 'soonCamps'), 2600); sound('bump'); } }   /* 🦴 il1-shell: each lock says its own 🚧 words */
   /* 🌟 av-s2a: the first time you step onto an islet → its card + a look at its main attraction · near it once = no more shimmer */
   const mk = G.W.marks && G.W.marks[z]; if(mk && !G.flags['seen.isle.' + z] && !G.intro && G.ST.status('il1.m1') !== 'open' && !G.J.on && !G.battle){ isleReveal(z, mk); return; }
   Object.keys(G.W.marks || {}).forEach(k => { const m = G.W.marks[k]; if(!G.flags['seen.mark.' + k] && Math.hypot(m.x - H.x, m.y - H.y) < 3.2){ G.flags['seen.mark.' + k] = 1; saveLocal(); } });
@@ -1422,9 +1423,11 @@ function lwStart(){ if(FARMONLY){ G.redress = () => { G.heroDressed = G.heroBase
       onLook: l => { LW.look = l; dress(); lwSave(); }, onChange: () => { dress(); lwSave(); }, onClose: () => document.body.classList.remove('lw-open')}); }; }
 
 window.AVATEER = {DEV, v3: () => V3, v3Toggle, goIsle, shellFlags, linkTargets, rideLink, AGG, aggSet, aggBold, aggFirst, aggro, partyAllies, ALLY, interactPress, rideOn, rideOff, rideStop, reachList, pickReach, heroMove, fightTarget, reach: () => G.reach, setMob, dropMob, pets: () => PETS, petFollow, placePeople, spawnWin, syncSpawns, isleReveal, G, WORDS, setLang, talkTo, jumpPress, doEmote, openEmotes, cleanName, okName, saveLocal, saveServer, snapshot, goalNow, stepIs, fight, swingPress, phoneCap, gainXp, xpNeed, qStep, village: () => VIL, bag: () => LW ? LW.bag : null};
+/* 🔊 snd-7: the sound world of the islands: earth, grass, wood, water, stone, paper + Pudding */
+try { if(window.UISound && UISound.world){ UISound.world(['sand', 'grass', 'wood', 'stone', 'water', 'paper', 'soft', 'leaf'], ['step', 'land', 'dig', 'pick', 'put', 'hit', 'splash', 'pour', 'open', 'slide', 'rub', 'good', 'win']); UISound.need(['wild']); } } catch(e){}
 boot().catch(e => { v3Uncover(); $('loading').classList.remove('hidden'); $('loading').style.opacity = 1; if(window.console) console.error(e); $('load-text').textContent = '⚠️ ' + (e && e.message || e); });
 })();
 </script>
 </body>
 </html>
-<!-- (av-r0b+av-wear4+av-s1a+av-s1b+av-s1c+av-s2a1+av-pet1+av-boat+av-lag1+av-fix1+av-fix2+24js-r+av-bag1+av-boat2+av-int1+av-pet2+av-party1+il1-shell+il1-shell2+av-3d3a+av-3d3a-f+av-farm2+av-farm3+av-farm4b+av-farm5a+av-farm5b+av-pad+av-farm7+av-farm8+av-farm8b+av-qa1+av-farm6e+av-own1+av-emo1+vfx-14+av-mark1+mo-64+av-qa2+av-lag2+av-hand1) END OF Avateer.html -->
+<!-- (av-r0b+av-wear4+av-s1a+av-s1b+av-s1c+av-s2a1+av-pet1+av-boat+av-lag1+av-fix1+av-fix2+24js-r+av-bag1+av-boat2+av-int1+av-pet2+av-party1+il1-shell+il1-shell2+av-3d3a+av-3d3a-f+av-farm2+av-farm3+av-farm4b+av-farm5a+av-farm5b+av-pad+av-farm7+av-farm8+av-farm8b+av-qa1+av-farm6e+av-own1+av-emo1+vfx-14+av-mark1+mo-64+av-qa2+av-lag2+av-hand1+snd-7) END OF Avateer.html -->

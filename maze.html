@@ -726,7 +726,7 @@ function tryMove(dir, now){
   if(lv.liquid && G.liquidNext === Infinity){ G.liquidNext = now + 8000; showBanner(lv.liquid === 'lava' ? '🌋 8 seconds until the lava rises!' : '🌊 8 seconds until the flood!'); }
   const dx = DIRS[dir].dx;
   if(dx){ const f = dx > 0 ? -1 : 1; if(f !== G.face){ G.faceFrom = G.face; G.face = f; G.turnT0 = now; } }
-  G.from = G.pos; G.pos = nc; G.moving = true; G.moveT0 = now; G.idle = null; G.idleSince = now;
+  G.from = G.pos; G.pos = nc; G.moving = true; G.bumpAt = -1; G.moveT0 = now; G.idle = null; G.idleSince = now;
   G.moveDur = (lv.liquid === 'flood' && inLiquid(nc)) ? STEP_MS * 2.6 : STEP_MS;
   mzbStep(nc, now);   /* 🎬 b3b1 */
   snd({jungle: 'step.grass', garden: 'step.grass', wood: 'step.wood', coral: 'step.soft'}[lv.wallStyle] || 'step.stone', '', {v: .4});   /* 🔊 gs-st3 */
@@ -737,16 +737,17 @@ function bump(now){
   if(now > G.bumpUntil){
     G.bumpUntil = now + 260;
     if(!G.anim) G.anim = {type: 'bump', t0: now, dur: 240};
-    const bonkFx = () => { snd('land.soft', 'bump'); burst(G.pos, ['💨'], 1, 0.25, 0.35); if(G.av) burst(G.pos, ['💫', '⭐'], 2, 0.35, 0.26); };
+    const again = G.bumpAt === G.pos; G.bumpAt = G.pos;   // 🔊 snd-7: still pushing the same wall = softer
+    const bonkFx = () => { snd('land.soft', 'bump', {v: again ? .3 : .7}); burst(G.pos, ['💨'], 1, 0.25, 0.35); if(G.av) burst(G.pos, ['💫', '⭐'], 2, 0.35, 0.26); };
     if(G.av){ G.bonkUntil = now + 700; G.idle = null; G.idleSince = now; }   // 🧑 bonk: hand on the head, eyes shut, stars
     if(!mzbStart('bonk', now, null, bonkFx)) bonkFx();   /* 🎬 b3b1: lean in → splat → the bump lands on contact */
   }
 }
 function arrive(now){
   const lv = G.lv, c = G.pos;
-  if(lv.stars.has(c) && !G.gotStars.has(c)){ G.gotStars.add(c); G.stars++; cheerSay(G.stars >= lv.stars.size ? 'big' : 'goal', 'star'); /* 📣 cs-4c */ UISound.play('pop'); updateHud(); G.anim = {type: 'happy', t0: now, dur: 560}; burst(c, ['✨', '⭐', lv.collectIcon], 6, 0.9); floatText(c, '+1'); }
+  if(lv.stars.has(c) && !G.gotStars.has(c)){ G.gotStars.add(c); G.stars++; cheerSay(G.stars >= lv.stars.size ? 'big' : 'goal', 'star'); /* 📣 cs-4c */ UISound.did('score', {v: .7, rate: 1 + Math.min(8, G.stars) * .04, or: 'pop'}); updateHud(); G.anim = {type: 'happy', t0: now, dur: 560}; burst(c, ['✨', '⭐', lv.collectIcon], 6, 0.9); floatText(c, '+1'); }
   if(lv.keys.has(c) && !G.gotKeys.has(c)){ G.gotKeys.add(c); G.keys.add(lv.keys.get(c)); cheerSay('goal', 'key'); /* 📣 cs-4c */ snd('metal.tap', 'success'); G.anim = {type: 'happy', t0: now, dur: 560}; burst(c, ['✨', '🔑'], 6, 0.9); showBanner('🔑 Got the ' + KEY_COLORS[lv.keys.get(c)].name + ' key!'); updateHud(); }
-  if(lv.flags.indexOf(c) !== -1 && !G.reached.has(c)){ G.reached.add(c); G.flag = c; cheerSay('goal', 'flag'); /* 📣 cs-4c */ UISound.play('drop'); G.anim = {type: 'spin', t0: now, dur: 620}; burst(c, ['🎉', '✨'], 5, 0.8); showBanner('🚩 Checkpoint!'); }
+  if(lv.flags.indexOf(c) !== -1 && !G.reached.has(c)){ G.reached.add(c); G.flag = c; cheerSay('goal', 'flag'); /* 📣 cs-4c */ UISound.did('star', {v: .8, or: 'success'}); G.anim = {type: 'spin', t0: now, dur: 620}; burst(c, ['🎉', '✨'], 5, 0.8); showBanner('🚩 Checkpoint!'); }
   if(c === lv.goal){ win(now); return; }
   // Flick-run: keep going along a corridor until a junction or something interesting.
   if(autoDir !== -1){
@@ -763,7 +764,7 @@ function arrive(now){
 function hit(now, why){
   if(now < G.invulnUntil || G.over || now < G.frozenUntil) return;
   if(G.L.hardcore){ lose(now, 'trap', why); return; }   // 💀 Hardcore: no flags, the first trap ends the run
-  UISound.play('error');
+  UISound.did('hit', 'soft', {size: .6, or: 'error'});
   autoDir = -1; heldDir = -1;
   if(G.moving){ G.moving = false; G.from = G.pos; }
   cheerSay('miss', 'hit'); /* 📣 cs-4c */
@@ -804,12 +805,13 @@ function loop(now){
   if(lv.liquid && now >= G.liquidNext){
     G.liquidLevel++;
     G.liquidNext = now + (lv.liquid === 'lava' ? 1250 : 800);
+    if(G.liquidLevel === 0){ if(lv.liquid === 'lava') UISound.did('shoot', 'fire', {or: 'whoosh'}); else UISound.did('splash', 'water', {or: 'whoosh'}); }
     if(G.liquidLevel === 0) showBanner(lv.liquid === 'lava' ? '🌋 The lava is rising!' : '🌊 Here comes the water!');
   }
   if(lv.liquid === 'lava' && inLiquid(G.pos) && !G.moving){ lose(now); return; }
   if(lv.liquid === 'flood' && inLiquid(G.pos) && Math.random() < 0.04) burst(G.pos, ['💦'], 1, 0.4, 0.4);
   // screen effects (Extreme only, parents can switch off)
-  if(L.shake && effectsOn() && now >= G.nextShake){ shake(); UISound.play('bump'); G.nextShake = now + 6000 + Math.random() * 5000; }
+  if(L.shake && effectsOn() && now >= G.nextShake){ shake(); UISound.did('hit', 'stone', {size: .8, or: 'bump'}); G.nextShake = now + 6000 + Math.random() * 5000; }
   if(L.spin && effectsOn() && now >= G.nextSpin){
     G.rot = (G.rot + (Math.random() < 0.5 ? 1 : 3)) % 4;
     $('stage').style.transform = 'rotate(' + (G.rot * 90) + 'deg)';
@@ -1397,8 +1399,9 @@ function saveWin(lvlIdx, extra, p, r, tries){
 function lose(now, why, msg){
   if(G.over) return;
   G.over = true; cancelAnimationFrame(rafId); G.loseWhy = why || 'lava'; G.loseMsg = msg || ''; cheerEnd(false); /* 📣 cs-4c */
-  UISound.play('error');
-  if(G.loseWhy === 'wall' && G.av){ const koFx = () => { UISound.play('bump'); burst(G.pos, ['💫', '⭐', '💥'], 6, 0.7, 0.36); }; if(!mzbStart('ko', now, null, koFx)) koFx(); /* 🎬 b3b1 */ playOutro('ko', REDUCED ? 200 : 1000, showLose); return; }   // 💀 bonked out: wobble and tip over
+  if(G.loseWhy === 'lava') UISound.did('shoot', 'fire', {size: .7}); else if(G.loseWhy === 'trap') UISound.did('hit', 'soft', {size: .6});
+  UISound.did('lose', {delay: .35, or: 'error'});
+  if(G.loseWhy === 'wall' && G.av){ const koFx = () => { UISound.did('land', 'soft', {size: .9}); burst(G.pos, ['💫', '⭐', '💥'], 6, 0.7, 0.36); }; if(!mzbStart('ko', now, null, koFx)) koFx(); /* 🎬 b3b1 */ playOutro('ko', REDUCED ? 200 : 1000, showLose); return; }   // 💀 bonked out: wobble and tip over
   burst(G.pos, ['🔥', '💨', '🔥'], 6, 0.7, 0.42);
   mzbStart(G.loseWhy === 'lava' ? 'burn' : 'hurt', now, null, null, true);   /* 🎬 b3b1 */
   playOutro('burn', REDUCED ? 200 : 1000, showLose);
@@ -1489,7 +1492,7 @@ document.querySelectorAll('#dpad button').forEach(b => {
     active = false;
     const dx = e.clientX - sx, dy = e.clientY - sy, quick = performance.now() - t0 < 260;
     heldDir = -1;
-    if(G && !G.over && quick && Math.hypot(dx, dy) > 24){ autoDir = worldDir(dirOf(dx, dy)); UISound.play('whoosh'); }
+    if(G && !G.over && quick && Math.hypot(dx, dy) > 24){ autoDir = worldDir(dirOf(dx, dy)); }
   }
   st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
 })();
@@ -1704,4 +1707,4 @@ const GMOOD = (function(){
 </script>
 </body>
 </html>
-<!-- (11w-1+emoji+r33+back-1+p1b+p3e+cs-4c+b2+b2fix+b2fix2+mz-head+pz-1+24u-c+b3b1+24y-b+ui-st3+ui-st9+psw-1+c3-mz2+gs-st3+snd-4+snd-5b+fit-1) END OF Maze.html -->
+<!-- (11w-1+emoji+r33+back-1+p1b+p3e+cs-4c+b2+b2fix+b2fix2+mz-head+pz-1+24u-c+b3b1+24y-b+ui-st3+ui-st9+psw-1+c3-mz2+gs-st3+snd-4+snd-5b+fit-1+snd-7) END OF Maze.html -->

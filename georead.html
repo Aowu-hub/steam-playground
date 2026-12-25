@@ -1353,7 +1353,8 @@ function saySound(g){ return Voice.say([{t: GR.SAY[g] || g, rate: 0.75, show: g}
 function sayWord(w){ return Voice.say([{t: w, rate: 0.9}]); }
 // 🔉 a little "pop" per letter tap in the house's own sound (tiny synth)
 function snd(code, old, o){ if(UISound.sfx) return UISound.sfx(code, Object.assign({or: old}, o)); if(old) UISound.play(old); return false; }   // 🔊 tu-2c: the old sound plays while a real one is not there yet
-UISound.need && UISound.need(['win']);
+UISound.need && UISound.need(['win', 'wood', 'card', 'page']);
+const knock = v => UISound.did('put', 'wood', {size: .15, v: v || .6, or: ''});   // a wooden letter box is put down, soft under the voice
 function pop(kind){
   /* 🔊 tu-2c: wooden letter boxes, kept soft: the spoken letter always comes first */
   if(SPEED && (kind === 'ok' ? snd('ui.good', '', {v: .5}) : kind === 'bad' ? snd('ui.no', '', {v: .5}) : snd('ui.tap', '', {v: .55}))) return;
@@ -1361,8 +1362,8 @@ function pop(kind){
     const F = {dino: [220, 'triangle'], sea: [620, 'sine'], disco: [880, 'square'], robot: [1200, 'square'], space: [1400, 'sine'], sky: [988, 'triangle']}[h] || [600, 'sine'];
     const f = kind === 'ok' ? F[0] * 1.5 : kind === 'bad' ? F[0] * 0.5 : F[0];
     o.type = F[1]; o.frequency.setValueAtTime(f, t0); o.frequency.exponentialRampToValueAtTime(f * (kind === 'bad' ? 0.7 : 1.6), t0 + 0.12);
-    const pk = 0.12 * UISound.get().volume; gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(Math.max(0.0002, pk), t0 + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
-    o.connect(gn); gn.connect(c.destination); o.start(t0); o.stop(t0 + 0.2); }catch(e){}
+    const pk = 0.12; gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(Math.max(0.0002, pk), t0 + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+    o.connect(gn); gn.connect(UISound.out()); o.start(t0); o.stop(t0 + 0.2); }catch(e){}
 }
 function toggleSound(){ const on = !UISound.get().enabled; UISound.set(on); $('h-snd').textContent = on ? '🔊' : '🔇'; if(!on) Voice.cancel(); }
 
@@ -1595,7 +1596,7 @@ function unload(list, intoId){
   if(!FX || !SPEED){ G.stack = []; return; }
   els.forEach(e => e.style.visibility = 'hidden'); let k = 0;
   const drop = () => { if(!G || G.id !== id) return; if(k >= els.length){ G.stack = []; return; }
-    const pos = stackPositions()[0], e = els[k++]; G.stack.shift(); G.tossT = 0.3; e.style.visibility = ''; pop();
+    const pos = stackPositions()[0], e = els[k++]; G.stack.shift(); G.tossT = 0.3; e.style.visibility = ''; if(k % 2) knock(.5);
     if(pos && e.animate){ const r = e.getBoundingClientRect(), dx = pos.x - r.left - r.width / 2, dy = pos.y - r.top - r.height / 2, sc = pos.s / Math.max(1, r.width);
       e.animate([{transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ') rotate(-18deg)'}, {transform: 'translate(' + dx * 0.45 + 'px,' + (dy * 0.45 - 70) + 'px) scale(' + (sc + 1) / 2 + ') rotate(12deg)', offset: 0.5}, {transform: 'none'}], {duration: 460, easing: 'ease-out'}); }
     setTimeout(drop, 160); };
@@ -1610,7 +1611,7 @@ function collect(els, glyphs){
     const cl = e.cloneNode(true); cl.className = 'lbox fly'; cl.removeAttribute('id'); Object.assign(cl.style, {left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', visibility: 'visible'}); document.body.appendChild(cl);
     const dx = tx - r.left - r.width / 2, dy = ty - r.top - r.height / 2;
     const a = cl.animate([{transform: 'none'}, {transform: 'translate(' + dx * 0.5 + 'px,' + (dy * 0.5 - 90) + 'px) rotate(16deg) scale(.85)', offset: 0.55}, {transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + bs / Math.max(1, r.width) + ')'}], {duration: 520, easing: 'ease-in-out'});
-    a.onfinish = () => { cl.remove(); if(!G || G.id !== id) return; G.stack.push(glyphs[k]); G.stackT = G.t; G.catchT = 0.25; pop(); }; }, k * 130));
+    a.onfinish = () => { cl.remove(); if(!G || G.id !== id) return; G.stack.push(glyphs[k]); G.stackT = G.t; G.catchT = 0.25; if(k === els.length - 1) knock(.5); }; }, k * 130));
 }
 function hearAgain(){ const R = G && G.round; if(!R) return; if(R.say) R.say(); }
 function setPrompt(html, sayFn){ $('prompt').innerHTML = html + (sayFn ? ' <button class="hear" data-sound="none" onclick="hearAgain()" aria-label="Hear it again">🔁 Hear</button>' : ''); if(G && G.round && sayFn) G.round.say = sayFn; }
@@ -1639,7 +1640,7 @@ function blendRound(R){
 }
 async function doBump(){
   const R = G && G.round, id = G && G.id; if(!R || R.bumped) return; R.bumped = true; $('bumpbtn').disabled = true; $('bumpbtn').classList.remove('pulse');
-  $('row').classList.add('bumped'); puffAt($('row')); pop('ok'); setSteps(1);
+  $('row').classList.add('bumped'); puffAt($('row')); UISound.did('hit', 'wood', {size: .4, v: .7, or: 'bump'}); setSteps(1);
   collect(Array.from($('row').querySelectorAll('.lbox')), R.segs.map(s => s.g));   // the boxes jump up into the avatar's arms as one word
   const script = GR.blendScript(R.word, {syllables: G.game.syllables, noWord: !G.game.says});
   await Voice.say(script.map(x => ({t: x.t, rate: x.rate, gap: x.kind === 'word' ? 0 : 260}))); if(!G || G.id !== id) return;
@@ -1690,7 +1691,7 @@ function placeBox(R, k, slot){
   if(R.done || R.used.has(k)) return; if(slot == null || slot < 0 || R.slots[slot] != null) slot = nextEmpty(R); if(slot < 0) return;
   const g = R.tray[k], want = R.segs[slot], b = $('tray').querySelector('.lbox[data-k="' + k + '"]');
   saySound(want.magic && g === want.g ? (want.snd || g) : g); talk();
-  if(g === want.g){ const from = b ? b.getBoundingClientRect() : null; R.used.add(k); R.slots[slot] = k; if(b) b.classList.add('used'); pop('ok'); G.tossT = 0.3;
+  if(g === want.g){ const from = b ? b.getBoundingClientRect() : null; R.used.add(k); R.slots[slot] = k; if(b) b.classList.add('used'); knock(); G.tossT = 0.3;
     const el = $('row').querySelector('.slot[data-slot="' + slot + '"]'); el.innerHTML = '<div class="lbox ok">' + boxImg(g, {magic: want.magic, silent: want.silent}) + '</div>';
     const nb = el.querySelector('.lbox'); if(FX && SPEED && from && nb.animate){ const z = nb.getBoundingClientRect(), dx = from.left - z.left, dy = from.top - z.top; nb.animate([{transform: 'translate(' + dx + 'px,' + dy + 'px)'}, {transform: 'translate(' + dx / 2 + 'px,' + (dy / 2 - 46) + 'px) scale(1.15) rotate(8deg)', offset: 0.5}, {transform: 'none'}], {duration: 340, easing: 'ease-out'}); }
     $('row').querySelectorAll('.slot').forEach((s, i) => s.classList.toggle('next', i === nextEmpty(R)));
@@ -1851,7 +1852,7 @@ function drawTrace(){
 }
 function strokeDone(R, pts){
   const st = R.strokes[R.cur], sc = GR.traceScore(st, pts), note = $('tnote');
-  if(sc.ok){ R.qs.push(sc.q); R.cur++; pop('ok'); talk();
+  if(sc.ok){ R.qs.push(sc.q); R.cur++; if(R.cur < R.strokes.length) UISound.did('rub', 'paper', {size: .3, or: 'pop'}); else pop('ok'); talk();
     if(R.cur >= R.strokes.length){ R.done = true; const q = R.qs.reduce((a, b) => a + b, 0) / R.qs.length; G.st.traced++; if(q < 0.82 && !R.misses) R.misses = 1;
       note.textContent = q >= 0.9 ? '🌟 Super neat!' : q >= 0.82 ? '⭐ Neat!' : '👍 Done!'; drawTrace(); R.say(); roundDone(R, {}); return; }
     note.textContent = '✅ Line ' + R.cur + ' done — now line ' + (R.cur + 1); }
@@ -1884,7 +1885,7 @@ function sizeMemory(R){ const grid = $('mgrid'); if(!grid) return; const n = R.c
   grid.style.setProperty('--mc', Math.max(46, Math.floor(best.s)) + 'px'); grid.style.gridTemplateColumns = 'repeat(' + best.cols + ', var(--mc))'; }
 async function flipCard(R, k, b){
   if(R.done || R.busy || R.matched.has(k) || R.open.indexOf(k) >= 0) return; const id = G.id;
-  b.classList.add('up'); R.open.push(k); const c = R.cards[k]; Voice.say([{t: (c === c.toUpperCase() ? 'big ' : 'small ') + c.toLowerCase(), rate: 0.9}]); pop();
+  b.classList.add('up'); R.open.push(k); const c = R.cards[k]; Voice.say([{t: (c === c.toUpperCase() ? 'big ' : 'small ') + c.toLowerCase(), rate: 0.9}]); UISound.did('pick', 'paper', {size: .2, v: .7, or: 'pop'});
   if(R.open.length < 2) return; R.busy = true;
   const [a, z] = R.open, A = R.cards[a], Z = R.cards[z];
   if(A !== Z && A.toLowerCase() === Z.toLowerCase()){ R.matched.add(a); R.matched.add(z); R.open = []; R.busy = false; pop('ok'); G.st.cases++;
@@ -2308,7 +2309,7 @@ function endGame(){
   if(!G || G.over) return; G.over = true; stopTimer(); const total = G.game.rounds.length, stars = GR.stars(G.perfect, total), cleared = stars >= 1, secs = Math.max(1, Math.round((performance.now() - G.t0) / 1000));
   cheerEnd(cleared); /* 📣 cs-4b */
   saveLearned(G.learned);
-  gesture(cleared ? 'dance' : 'shrug'); if(cleared) snd('win.string', 'success', {v: .8}); else UISound.play('pop'); if(cleared) confetti(['🔤', '🎉', '⭐', '📦', HOUSES[G.house].icon], 24);
+  gesture(cleared ? 'dance' : 'shrug'); if(cleared) snd('win.string', 'success', {v: .8}); else UISound.did('lose', {or: 'pop', v: .8}); if(cleared) confetti(['🔤', '🎉', '⭐', '📦', HOUSES[G.house].icon], 24);
   const M = MODES[G.mode], st = G.st, chips = [];
   if(st.found) chips.push('👂 ' + st.found + ' sounds found'); if(st.blends) chips.push('💥 ' + st.blends + ' words blended'); if(st.built) chips.push('🧱 ' + st.built + ' words built'); if(st.magic) chips.push('✨ ' + st.magic + ' magic e');
   if(st.rhymes) chips.push('🔁 ' + st.rhymes + ' rhymes'); if(st.sight) chips.push('👀 ' + st.sight + ' sight words'); if(st.traced) chips.push('✏️ ' + st.traced + ' letters traced'); if(st.cases) chips.push('🅰️ ' + st.cases + ' matches'); if(st.stories) chips.push('📖 ' + st.stories + ' stories'); if(st.sorted) chips.push('🗂️ ' + st.sorted + ' words sorted'); if(st.said) chips.push('🎤 ' + st.said + ' said out loud');
@@ -2453,4 +2454,4 @@ const GMOOD = (function(){
 </script>
 </body>
 </html>
-<!-- (gr-7+mg-1+p1d+p3a+cs-4b+b3w3+24u-c+an-4+an-6+vp-3+vp-4+vp-4b+gr-8a+gr-8b+24wp+ui-st7+psw-1+tu-2c) END OF GeoRead.html -->
+<!-- (gr-7+mg-1+p1d+p3a+cs-4b+b3w3+24u-c+an-4+an-6+vp-3+vp-4+vp-4b+gr-8a+gr-8b+24wp+ui-st7+psw-1+tu-2c+snd-7) END OF GeoRead.html -->

@@ -1286,8 +1286,8 @@ function gestOf(k){ return GESTURES.find(g => g.k === k) || GESTURES[0]; }
 /* ================= 🔊 sounds (tiny synth) ================= */
 function tone(f, d, type, gain, slide, delay){ try{ if(!UISound.get().enabled) return; const c = UISound.wake(); if(!c) return; const t0 = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
   o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0); if(slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + d);
-  const pk = Math.max(0.0001, (gain || 0.25) * UISound.get().volume); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(pk, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
-  o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + d + 0.03); }catch(e){} }
+  const pk = Math.max(0.0001, gain || 0.25); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(pk, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+  o.connect(g); g.connect(UISound.out()); o.start(t0); o.stop(t0 + d + 0.03); }catch(e){} }
 function snd(code, old, o){ if(UISound.sfx) return UISound.sfx(code, Object.assign({or: old}, o)); if(old) UISound.play(old); return false; }   // 🔊 tu-2c: the old sound plays while a real one is not there yet
 UISound.need && UISound.need(['wood', 'win']);
 // 🔊 tu-2f: the blocks sound like the house they are made of (its pack loads with the first block)
@@ -1626,7 +1626,7 @@ const GSStack = (function(){
   function stepOf(S, i, isB, bCount){ return S.by ? Math.floor(i / S.by) + 1 : S.countAll ? i + 1 : isB ? 1 : 1 + i - bCount + 1; }
   function chipOf(S, i, isB, bCount){ if(S.by) return (i + 1) % S.by === 0 ? i + 1 : 0; if(S.countAll) return i + 1; if(isB) return i === bCount - 1 ? S.bN : 0; return S.bN + (i - bCount + 1); }
   const API = {
-    start(o){ if(!SPEED){ G.st = null; o.after(); return; } G.st = plan(o); tone(260, 0.1, 'sine', 0.14, 520, 0.2); },   // a little whoosh as it jumps
+    start(o){ if(!SPEED){ G.st = null; o.after(); return; } G.st = plan(o); UISound.did('throw', 'air', {size: .1, delay: .15}); },   // a little whoosh as it jumps
     skip(){ if(G && G.st) G.st.fast = true; },
     busy(){ return !!(G && G.st); },
     pointing(){ const S = G && G.st; return !!(S && S.lit && S.morphT == null); },
@@ -1977,7 +1977,7 @@ async function endGame(timeUp){
   if(!G) return; const M = G.M, id = G.id; if(timeUp) M.failed = true; const res = GS.finish(M); G.phase = 'over'; stopTimer();
   if(FX && SPEED){ avatarDo(res.cleared ? 'dance' : 'shrug'); await wait(700); if(!G || G.id !== id) return; }
   cheerEnd(res.cleared); /* 📣 cs-4b */
-  if(res.cleared){ snd('win.string', 'success'); confetti(true); } else UISound.play('pop');
+  if(res.cleared){ snd('win.string', 'success'); confetti(true); } else UISound.did('lose', {or: 'pop'});
   const lvl = M.level, timeSec = Math.round((performance.now() - G.t0) / 1000), themeTxt = modeLabel(M.mode) + ' · ' + THEMES[G.theme].icon + ' ' + THEMES[G.theme].name;
   const L = M.log;
   const tip = res.cleared ? '' : ({scale: 'Count each pan slowly — say the numbers out loud.', count: 'Look for two numbers that make the target together.', shape: 'Count the outside edges one by one — the gold fence shows them.', tens: 'Use the big blocks first: hundreds, then tens, then ones.', next: 'Say how much it changes each time: +2, +2, +2 …', frac: 'Cut the bar into equal teams first.', wobble: 'Use the biggest blocks first, then fix the top.'}[M.mode] || '');
@@ -2131,7 +2131,7 @@ function batReveal(w){ const T = G.battle, B = T.B, D = B.deal; T.phase = 'revea
 function batOneWay(D, s){ if(D.type === 'speed'){ const u = s != null && s >= 0 ? D.seats[s].use : D.sols[0]; return u.map(i => D.blocks[i]).join(' + ') + ' = ' + D.target; } return GS.signsText(D.nums, s != null && s >= 0 ? D.seats[s].signs : D.sols[0], D.target); }
 function batNext(){ const T = G.battle, B = T.B; hideBanner(); if(B.over){ battleEnd(); return; } batRound(); }
 function batTick(dt){ const T = G.battle, B = T.B, D = B.deal; if(!D || T.hold) return;   // T.hold: the look test freezes a moment
-  if(T.phase === 'count'){ T.cd -= dt; const n = Math.ceil(T.cd); if(n !== T.cdLast && n > 0 && SPEED){ T.cdLast = n; tone(520, 0.12, 'sine', 0.05); } if(T.cd <= 0){ T.phase = 'race'; tone(880, 0.2, 'triangle', 0.06); renderBatPads(); } return; }
+  if(T.phase === 'count'){ T.cd -= dt; const n = Math.ceil(T.cd); if(n !== T.cdLast && n > 0 && SPEED){ T.cdLast = n; UISound.did('count'); } if(T.cd <= 0){ T.phase = 'race'; UISound.did('ok'); renderBatPads(); } return; }
   if(T.phase !== 'race') return; D.t += dt;
   while(T.plan && T.pi < T.plan.length && T.plan[T.pi].at <= D.t && T.phase === 'race'){ const st = T.plan[T.pi++]; const r = GS.robotStep(B, st); if(st.act === 'lock') batAfterLock(1, r); }
   [0, 1].forEach(s => { const fz = D.t < D.seats[s].frozen ? Math.ceil(D.seats[s].frozen - D.t) : 0; if(fz !== T.fz[s]){ T.fz[s] = fz; if(!fz && T.msg[s] && T.msg[s].cls === 'bad') T.msg[s] = null; renderBatPads(); } });
@@ -2177,7 +2177,7 @@ async function jRun(){
   while(J.i < steps.length){
     if(!G || G.id !== id) return; const st = steps[J.i]; jHud(); J.say = null; $('say').classList.add('hidden');
     GS.castStep(J.counts || (J.counts = {}), st);
-    if(st.t === 'enter'){ J.cast[st.id] = {n: st.n, xf: st.x > 0.5 ? 1.15 : -0.15, tx: st.x}; if(st.id !== 'a') J.cast[st.id].xf = 1.15; SND.drop(); await wait(650); }
+    if(st.t === 'enter'){ J.cast[st.id] = {n: st.n, xf: st.x > 0.5 ? 1.15 : -0.15, tx: st.x}; if(st.id !== 'a') J.cast[st.id].xf = 1.15; [0, .22, .44].forEach(d => UISound.did('step', 'wood', {often: true, delay: d})); await wait(650); }
     else if(st.t === 'exit'){ const c = J.cast[st.id]; if(c) c.tx = 1.25; await wait(600); delete J.cast[st.id]; }
     else if(st.t === 'join'){ const a = J.cast[st.a], b = J.cast[st.b]; G.helper && (G.helper.state = '');   // 🧊 gs-anim: a jumps onto b, lands block by block, they count, then become one
       const u = J.u || 20, ma = NumberSkins.measure(a.n, u, true), from = {x: a.xf * W - ma.w / 2, floor: (J.gy || H * 0.8) - 6}, an = a.n, bn = b.n; b.n += a.n; delete J.cast[st.a];
@@ -2394,4 +2394,4 @@ const GMOOD = (function(){
 </script>
 </body>
 </html>
-<!-- (gs-4+p1d+p3a+cs-4b+b3w3+24u-c+gs-anim+gs2-g1+gs2-g2+gs2-g3+gs2-g4+gs2-g5+gs2-g6+gs2-g7+gs2-g8+gs2-g9+ui-st7+psw-1+tu-2c) END OF GeoScout.html -->
+<!-- (gs-4+p1d+p3a+cs-4b+b3w3+24u-c+gs-anim+gs2-g1+gs2-g2+gs2-g3+gs2-g4+gs2-g5+gs2-g6+gs2-g7+gs2-g8+gs2-g9+ui-st7+psw-1+tu-2c+snd-7) END OF GeoScout.html -->

@@ -1087,7 +1087,7 @@ function tapPoint(i){
   if(M.hid && !ENG.legalNow(M, i, M.turn)){ G.ghost = -1; if(!ENG.probe(M, i)){ UISound.play('error'); say('No breathing holes there!', 'small'); } return; }   // 🫣 a hidden stone was in the way → ta-da
   if(M.cards && !ENG.legalNow(M, i, M.turn)){ UISound.play('error'); G.ghost = -1; say('🛡️ Those stones are shielded — try another point', 'small'); return; }
   const oneTap = G.L.oneTap || !PICK.twoTap;
-  if(oneTap || G.ghost === i) placeAt(i); else { G.ghost = i; UISound.play('tick'); }
+  if(oneTap || G.ghost === i) placeAt(i); else { G.ghost = i; UISound.did('pick', 'stone', {size: .1, v: .6, or: 'key'}); }
 }
 function placeAt(i){ if(!myTurn() || !ENG.queue(G.M, i)) return; G.ghost = -1; G.hintI = -1; G.hintWait = null; G.keyed = true; G.arm = ''; G.doveFrom = -1; }
 function doPass(){ if(G && G.M.trick){ UISound.play('error'); say('🧩 No passing in a trick — find the magic move!', 'small'); return; }
@@ -1097,18 +1097,18 @@ function magicTap(i){ const M = G.M, c = M.turn;
   if(G.arm === 'shield'){ if(M.B[i] === c && ENG.useCard(M, 'shield', i)) G.arm = ''; else { UISound.play('error'); say('🛡️ Tap one of YOUR stones to shield its group', 'small'); } return true; }
   if(G.arm === 'dove'){
     if(G.doveFrom >= 0 && ENG.doveOk(M, G.doveFrom, i)){ ENG.dove(M, G.doveFrom, i); G.arm = ''; G.doveFrom = -1; G.ghost = -1; G.hintI = -1; G.keyed = true; return true; }
-    if(M.B[i] === c){ if(ENG.doveTargets(M, i).length){ G.doveFrom = i; UISound.play('tick'); } else { UISound.play('error'); say('🕊️ That stone has no free point next to it', 'small'); } return true; }
+    if(M.B[i] === c){ if(ENG.doveTargets(M, i).length){ G.doveFrom = i; UISound.did('pick', 'stone', {size: .1, v: .6, or: 'key'}); } else { UISound.play('error'); say('🕊️ That stone has no free point next to it', 'small'); } return true; }
     UISound.play('error'); say(G.doveFrom >= 0 ? '🕊️ Tap a glowing point next to your stone' : '🕊️ Tap one of your stones first', 'small'); return true; }
   return false; }
 function trickTap(t){ if(!G) return; const M = G.M;
   if(!myTurn()){ UISound.play('error'); say(M.vs === 'bot' && ENG.botTurn(M) ? RIVAL.icon + ' ' + RIVAL.name + ' is thinking…' : 'Wait for your turn', 'small'); return; }
   if(t === 'hide'){ if(!M.hid || M.hides[M.turn] <= 0){ UISound.play('error'); say('🫣 No hidden stones left', 'small'); return; }
-    M.hideArm = !M.hideArm; UISound.play(M.hideArm ? 'pop' : 'tick'); if(M.hideArm) say('🫣 Your next stone is hidden — only you can see it', 'small'); trayRender(true); return; }
-  if(G.arm === t){ G.arm = ''; G.doveFrom = -1; UISound.play('tick'); trayRender(true); return; }   // tap again = put the card back
+    M.hideArm = !M.hideArm; UISound.play(M.hideArm ? 'pop' : 'key'); if(M.hideArm) say('🫣 Your next stone is hidden — only you can see it', 'small'); trayRender(true); return; }
+  if(G.arm === t){ G.arm = ''; G.doveFrom = -1; UISound.did('put', 'paper', {or: 'key'}); trayRender(true); return; }   // tap again = put the card back
   if(!ENG.canCard(M, t)){ UISound.play('error'); say(M.smoke === M.turn ? '🌫️ No tricks in the smoke' : M.cardUsed || M.extra ? '🃏 One trick a turn' : '🃏 Not now', 'small'); return; }
   G.ghost = -1; G.doveFrom = -1;
   if(t === 'double' || t === 'smoke'){ G.arm = ''; ENG.useCard(M, t); trayRender(true); return; }
-  G.arm = t; UISound.play('pop'); say(t === 'dove' ? '🕊️ Tap one of your stones, then a free point next to it' : '🛡️ Tap one of your stones to shield its group', 'small'); trayRender(true); }
+  G.arm = t; UISound.did('pick', 'paper', {or: 'pop'}); say(t === 'dove' ? '🕊️ Tap one of your stones, then a free point next to it' : '🛡️ Tap one of your stones to shield its group', 'small'); trayRender(true); }
 let traySig = '';
 function trayRender(force){ const el = $('tricks'); if(!el) return; const on = !!(G && G.magic && !G.M.over);
   if(!on){ if(!el.classList.contains('hidden')){ el.classList.add('hidden'); el.innerHTML = ''; traySig = ''; } return; }
@@ -1236,7 +1236,9 @@ function drawHoles(t){ const c = V.cell, list = G.holeDots || []; if(!list.lengt
     g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(x - rr * 0.35, y - rr * 0.35, rr * 0.28, 0, 7); g.fill(); });
   g.globalAlpha = 1; }
 // 🏝️ Classic end: every stone + land point of black lights up one by one (the number pops), then white's (+ komi) — a counting moment, then the result card
-function startCount(){ const M = G.M; if(M.mode === 'capture' || !M.score || M.trick || M.why === 'time') return false;   // ⏱️ the flag fell — no land count
+const landCounts = M => !(M.mode === 'capture' || !M.score || M.trick || M.why === 'time');
+function endSnd(){ if(G.M.cleared || G.M.vs !== 'bot') snd('star.string', 'success'); else UISound.did('lose', {or: 'error'}); }   // 🔊 snd-7: once, when the result shows
+function startCount(){ const M = G.M; if(!landCounts(M)) return false;   // ⏱️ the flag fell — no land count
   const own = M.score.own, N = M.n * M.n, of = s => { const L = []; for(let i = 0; i < N; i++) if(own[i] === s) L.push(i); return L; };   // row by row, like reading a book
   const A = of(1), B = of(2), per = L => Math.min(0.07, 1.05 / Math.max(1, L.length)), t0 = M.t + 0.35, tB = t0 + A.length * per(A) + 0.3, tK = tB + B.length * per(B) + 0.15;
   G.count = {sides: {1: {list: A, t0, dt: per(A), n: 0}, 2: {list: B, t0: tB, dt: per(B), n: 0}}, komiAt: M.komi ? tK : null, end: tK + (M.komi ? 0.6 : 0.2) + 0.5, fin: false, snd: 0};
@@ -1244,8 +1246,8 @@ function startCount(){ const M = G.M; if(M.mode === 'capture' || !M.score || M.t
 function countTick(){ const C = G && G.count; if(!C || C.fin) return; const M = G.M;
   if(C.skip) M.t = Math.max(M.t, C.end);
   [1, 2].forEach(s => { const S2 = C.sides[s], k = Math.max(0, Math.min(S2.list.length, Math.floor((M.t - S2.t0) / S2.dt) + 1));
-    if(k > S2.n){ S2.n = k; const now = performance.now(); if(now - C.snd > 70 && !C.skip){ C.snd = now; UISound.play('tick'); } } });
-  if(M.t >= C.end){ C.fin = true; UISound.play(M.cleared || M.vs !== 'bot' ? 'success' : 'tick'); setTimeout(() => finishGame(), 450); } }
+    if(k > S2.n){ S2.n = k; const now = performance.now(); if(now - C.snd > 130 && !C.skip){ C.snd = now; UISound.did('count', {often: true, or: 'key'}); } } });
+  if(M.t >= C.end){ C.fin = true; endSnd(); setTimeout(() => finishGame(), 450); } }
 function drawCount(t){ const C = G.count, M = G.M, c = V.cell, r = c * 0.47;
   [1, 2].forEach(s => { const S2 = C.sides[s];
     for(let j = 0; j < S2.n; j++){ const i = S2.list[j], x = PX(i), y = PY(i), last = j === S2.n - 1 && !C.fin;
@@ -1329,14 +1331,14 @@ function onEvent(e){
   if(e.type === 'move'){ G.fly = null; snd('stone.hit', 'pop', {v: .6});   /* 🔊 tu-2d: a real stone on the board */ const secret = e.hide && e.c !== viewer(); if(!secret) sparkle(PX(e.i), PY(e.i), e.c === 1 ? '#FFE9A8' : '#FFFFFF', 7); refreshAtari(); }
   if(e.type === 'capture'){
     if(!e.magic) G.capFx({A: actorOf(e.who), list: e.list, c: e.c});   // 🪙 magic.vanish draws its own gasp → poof → palm
-    const cd = e.magic ? .6 : .8; snd('stone.hit', 'success', {v: .6, delay: cd}); snd('stone.hit', '', {v: .5, delay: cd + .1, rate: 1.15}); if(G.mood && G.mood.lift) G.mood.lift();
+    const cd = e.magic ? .6 : .8; snd('stone.hit', 'success', {v: .6, delay: cd}); snd('stone.hit', '', {v: .5, delay: cd + .14, rate: 1.15}); if(G.mood && G.mood.lift) G.mood.lift();
     if(e.who === 'me') say(e.n >= 4 ? '🎩 Big palm — ' + e.n + ' stones!' : '🎩 Palmed ' + e.n + '!', e.n >= 4 ? 'big' : 'good'); else say(sideName(e.c) + ' palmed ' + e.n + ' 😮', 'small');
   }
   if(e.type === 'atari' && G.holes){ if(e.who === 'me' || G.M.vs !== 'bot') say('😰 Atari! 1 breathing hole left', 'good'); }
-  if(e.type === 'pass'){ UISound.play('tick'); say('✋ ' + sideName(e.c) + ' passes' + (G.M.passes === 1 && !G.M.over ? ' — pass too to end the game' : ''), 'small'); }
+  if(e.type === 'pass'){ UISound.play('key'); say('✋ ' + sideName(e.c) + ' passes' + (G.M.passes === 1 && !G.M.over ? ' — pass too to end the game' : ''), 'small'); }
   if(e.type === 'undo'){ G.fly = null; refreshAtari(); if(G.team) seatActors(G.M.turn); }
   if(G.team && (e.type === 'move' && !e.more || e.type === 'pass') && !G.M.over){ const nx = upNext(G.M.turn); if(nx && !nx.bot) say('👉 ' + nx.name + (nx.kind === 'me' ? ' — your turn!' : '\'s turn'), 'small'); }   // 👨‍👩‍👧 one device: who taps next
-  if(e.type === 'end'){ if(G.M.cleared || G.M.vs !== 'bot') snd('star.string', 'success'); else UISound.play('error'); dropSave(G.mode); }
+  if(e.type === 'end'){ if(!landCounts(G.M)) endSnd(); dropSave(G.mode); }
   if(e.type === 'move' || e.type === 'pass' || e.type === 'undo') keepBoard();
   if((e.type === 'move' && !e.more) || e.type === 'pass') turnSeen();
 }
@@ -1363,7 +1365,7 @@ function refreshAtari(){ const M = G.M, n = M.n, B = viewBoard(), seen = new Uin
 function say(text, rank){ try{ if(UI.callout) UI.callout(text, {who: 'me', rank: rank || 'small'}); }catch(e){} }
 // ⏱️ gp-r6: clock words — 10 s left: a warning · 5 … 1: a tick each second · the flag falls: who ran out
 function clockEvent(e){ const M = G.M, mine = M.vs !== 'bot' || e.c === M.me;
-  if(e.type === 'clock' && !M.over){ if(e.s === 10 && mine) say('⏰ ' + (M.vs === 'bot' ? 'You have' : sideName(e.c) + ' has') + ' 10 seconds!', 'good'); if(e.s <= 5 && e.s >= 1 && mine) UISound.play('tick'); }
+  if(e.type === 'clock' && !M.over){ if(e.s === 10 && mine) say('⏰ ' + (M.vs === 'bot' ? 'You have' : sideName(e.c) + ' has') + ' 10 seconds!', 'good'); if(e.s <= 5 && e.s >= 1 && mine) UISound.did('count', {or: 'key'}); }
   if(e.type === 'end' && M.why === 'time'){ const lost = 3 - M.winner; say('⏱️ Time! ' + (M.vs === 'bot' ? (lost === M.me ? 'Your clock ran out' : RIVAL.name + '\'s clock ran out') : sideName(lost) + '\'s clock ran out'), 'big'); } }
 // 🧩 gp-r5: trick words — a right move (how many left) · a wrong one (he sees a way out) · the end
 function trickEvent(e){ const M = G.M, T = M.trick;
@@ -1693,4 +1695,4 @@ window.GP_LOGO_CFG = GP_LOGO_CFG;
 <!-- 🌱 born split (b6a): when this game's first part is born (🧩 Magic Tricks book), its loader's include line (GOpalmParts) goes right here, after the main script -->
 </body>
 </html>
-<!-- (gp-r0+gp-r0b+gp-r1+gp-r2+gp-r3+gp-r4+gp-r5+gp-r6+gp-r7+gp-r10+gp-ui1+gp-r12+tu-2d+gp-r14) END OF GOpalm.html -->
+<!-- (gp-r0+gp-r0b+gp-r1+gp-r2+gp-r3+gp-r4+gp-r5+gp-r6+gp-r7+gp-r10+gp-ui1+gp-r12+tu-2d+gp-r14+snd-7) END OF GOpalm.html -->

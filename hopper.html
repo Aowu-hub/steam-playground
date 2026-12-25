@@ -555,13 +555,16 @@ function rowAt(r){ while(G.rows.length <= r + VIEW_ROWS + 4) G.rows.push(makeRow
 
 /* ================= GAME ================= */
 function snd(code, old, o){ if(UISound.sfx) return UISound.sfx(code, Object.assign({or: old}, o)); if(old) UISound.play(old); return false; }   // 🔊 tu-2a: the old sound plays while a real one is not there yet
-UISound.need && UISound.need(['body', 'step', 'toon', 'road', 'heat', 'card', 'win']);
+UISound.need && UISound.need(['body', 'step', 'toon', 'road', 'heat', 'card', 'stone', 'win']);
 // 🔊 tu-2a: a splash in the water, a car horn and a boing on the road; the train whistles before it comes (at most every 4 s, small ticks in between)
 function hitSnd(text, water){
   const T = G.T.water; if(water && T.lava){ snd('steam', 'error', {v: .6}); return; } if(water && !T.void) return void snd('water.splash', 'error', {v: .9});
-  if(water) return void snd('slide.down', 'error', {v: .5});
+  if(water || /hole/.test(text)) return void snd('slide.down', 'error', {v: .5});
   if(G.T === THEMES.city && /Bonk/.test(text)) snd('car.horn', '', {v: .35, delay: .2}); else snd('boing', '', {v: .35, delay: .12}); snd('body.hit', 'error', {v: .7});
 }
+// 🔊 snd-7: what falls from the sky, and what a blocker does, sounds like itself
+function fallSnd(ch){ if(ch === '🥥') UISound.did('hit', 'wood', {size: .6, or: 'bump'}); else if(ch === '☄️') UISound.did('land', 'stone', {size: .8, or: 'bump'}); else if(ch === '🦇') UISound.did('swing', 'air', {size: .5, or: 'whoosh'}); else if(ch === '🔥') UISound.did('shoot', 'fire', {or: 'whoosh'}); else UISound.did('boom', 'bang', {size: .5, or: 'bump'}); }
+function powerSnd(k){ if(k === 'fire') UISound.did('shoot', 'fire', {often: true, or: 'whoosh'}); else if(k === 'beam') UISound.did('shoot', 'tech', {often: true, or: 'whoosh'}); else if(k === 'bite') UISound.did('eat', 'food', {often: true, or: 'pop'}); else UISound.did('land', 'soft', {often: true, or: 'bump'}); }
 let trainAt = -9; function trainSnd(){ if(G.T.rush[1] !== 'Train') return void UISound.play('key'); if(Math.abs(G.t - trainAt) < 4) return void UISound.play('key'); trainAt = G.t; snd('train.whistle', 'key', {v: .45}); }
 function startGame(lvl){
   cancelAnimationFrame(rafId); hideResult(); if(HopperCover) HopperCover.hide();   /* 🧱 b3w1 */
@@ -610,7 +613,7 @@ function hop(dirName, opt){
   hpbHop(nx, nr);   /* 🎬 b3b2 */
   snd('cloth', 'tap', {v: .35});   /* 🔊 tu-2a */
 }
-function bump(dx, dr){ G.a.land = 0.12; if(dx) G.a.dir = dx; const fx = () => UISound.play('error'); if(!hpbStart('bump', G.t + 0.07, fx)) fx(); }   /* 🎬 b3b2: lean → splat, the sound on contact */
+function bump(dx, dr){ G.a.land = 0.12; if(dx) G.a.dir = dx; const fx = () => UISound.did('land', 'soft', {size: .35, v: .8, or: 'bump'}); if(!hpbStart('bump', G.t + 0.07, fx)) fx(); }   /* 🎬 b3b2: lean → splat, the sound on contact */
 function landed(){
   const p = G.p, row = rowAt(p.row);
   if(p.row > G.maxRow){
@@ -621,9 +624,9 @@ function landed(){
     p.x = Math.round(p.x); p.safeRow = p.row; p.safeX = p.x; snd(G.T === THEMES.city ? 'step.stone' : G.T.water.void ? 'step.soft' : 'step.grass', '', {v: .5});
     const it = row.items[p.x];
     if(it === '🪙'){ G.coins++; G.score += (G.L.mult || 1) * 25; delete row.items[p.x]; snd('coins.get', 'pop', {v: .8}); addFx('+25', p.x, p.row, '#FFD23F'); coinJoy(); }
-    else if(it === '💎'){ G.gems++; G.score += (G.L.mult || 1) * 100; cheerSay('goal', 'gem'); delete row.items[p.x]; UISound.play('success'); addFx('+100 💎', p.x, p.row, '#7FE7FF'); coinJoy(true); }
+    else if(it === '💎'){ G.gems++; G.score += (G.L.mult || 1) * 100; cheerSay('goal', 'gem'); delete row.items[p.x]; UISound.did('pick', 'glass', {size: .8, or: 'success'}); addFx('+100 💎', p.x, p.row, '#7FE7FF'); coinJoy(true); }
     else if(it === '❤️'){ if(G.lives < G.L.lives) G.lives++; delete row.items[p.x]; UISound.play('unlock'); showBanner('❤️ Extra life!', 'gold'); }
-    else if(it === '🍌'){ delete row.items[p.x]; showBanner('🍌 Whoops — slippery!'); const nr = p.row + 1, t2 = rowAt(nr); if(!(t2.type === 'safe' && t2.blocks[p.x])){ p.hop = {fx: p.x, fr: p.row, tx: p.x, tr: nr, t: 0, slip: true}; hpbStart('slip', G.t); /* 🎬 b3b2 */ } }
+    else if(it === '🍌'){ delete row.items[p.x]; showBanner('🍌 Whoops — slippery!'); snd('squeak', 'whoosh', {v: .35}); const nr = p.row + 1, t2 = rowAt(nr); if(!(t2.type === 'safe' && t2.blocks[p.x])){ p.hop = {fx: p.x, fr: p.row, tx: p.x, tr: nr, t: 0, slip: true}; hpbStart('slip', G.t); /* 🎬 b3b2 */ } }
     else if(it === '🕳️'){ delete row.items[p.x]; hit('🕳️ Into a hole!'); return; }
     if(row.check && !row.checked){ row.checked = true; G.checkpoints++; G.score += (G.L.mult || 1) * 200; showBanner('🏁 Checkpoint ' + G.checkpoints + '! +200', 'gold'); cheerSay('goal', 'cp'); snd('star.string', 'success'); cheer(); say('Checkpoint!'); }
   }
@@ -752,17 +755,17 @@ function update(dt){
         else { const tr = p.row > r ? r + 1 : Math.max(0, r - 1); (enr ? [cx - 1, cx, cx + 1] : [cx]).forEach(x => { if(x >= 0 && x < COLS) w.tiles.push({r: tr, x}); }); if(enr && kind === 'fire'){ const t2 = p.row > r ? r + 2 : r - 2; if(t2 >= 0) w.tiles.push({r: t2, x: cx}); } }
         G.pw.push(w); }); }
   }
-  G.pw.forEach(w => { w.t += dt; if(!w.struck && w.t >= w.warn){ w.struck = true; if(w.kind === 'dash'){ w.o.dashT = enr ? 0.9 : 0.6; UISound.play('whoosh'); } else UISound.play('bump'); } });
+  G.pw.forEach(w => { w.t += dt; if(!w.struck && w.t >= w.warn){ w.struck = true; if(w.kind === 'dash'){ w.o.dashT = enr ? 0.9 : 0.6; UISound.play('whoosh'); } else powerSnd(w.kind); } });
   if(!G.dead && !p.hop && p.invuln <= 0){ const px = Math.round(p.x); for(const w of G.pw){ if(w.t < w.warn || w.t > w.warn + w.life) continue; if(w.tiles.some(tl => tl.r === p.row && tl.x === px)){ hit(POWER_HIT[w.kind] || '💥 Ouch!'); break; } } }
   G.pw = G.pw.filter(w => w.t < w.warn + w.life + 0.05);
   // the screen keeps moving on harder levels
   if(L.scroll && G.started && !G.dead){ G.scroll += L.scroll * dt * (1 + G.maxRow / 300); if(p.row < G.scroll - 0.6) hit('⏩ ' + G.X.chase.name + ' caught you — keep hopping!');
-    const gap = p.row - (G.scroll - 0.6); G.rumble -= dt; if(gap < 1.6 && G.rumble <= 0){ G.rumble = 0.9; UISound.play('bump'); G.shake = Math.max(G.shake, 0.08); }
+    const gap = p.row - (G.scroll - 0.6); G.rumble -= dt; if(gap < 1.6 && G.rumble <= 0){ G.rumble = 0.9; UISound.did('land', 'soft', {size: 1, often: true, or: 'bump'}); G.shake = Math.max(G.shake, 0.08); }
     G.chaseFx -= dt; if(G.chaseFx <= 0){ G.chaseFx = rand(0.25, 0.6); G.fx.push({ch: pick(G.X.chase.bits), x: rand(0, COLS), row: G.scroll - 0.9, t: 0, life: 1, vy: rand(0.6, 1.4), small: true}); } }
   // falling surprises (red warning circle first)
   if(L.disasters && G.started){ G.nextDrop -= dt; if(G.nextDrop <= 0){ G.nextDrop = rand(2.5, 5) / (0.5 + L.disasters * 4);
       const tr = p.row + rnd(3), tx = clamp(Math.round(p.x) + rnd(3) - 1, 0, COLS - 1); G.drops.push({x: tx, row: tr, t: 0, warn: 1.25}); } }
-  G.drops.forEach(d => { d.t += dt; if(!d.done && d.t >= d.warn){ d.done = true; G.shake = 0.2; for(let i = 0; i < 6; i++) G.fx.push({ch: '💥', x: d.x + 0.5 + rand(-0.4, 0.4), row: d.row + rand(0, 0.4), t: 0, life: 0.6, vy: rand(0.3, 1)});
+  G.drops.forEach(d => { d.t += dt; if(!d.done && d.t >= d.warn){ d.done = true; G.shake = 0.2; fallSnd(G.T.fall[0]); for(let i = 0; i < 6; i++) G.fx.push({ch: '💥', x: d.x + 0.5 + rand(-0.4, 0.4), row: d.row + rand(0, 0.4), t: 0, life: 0.6, vy: rand(0.3, 1)});
       if(!G.dead && !p.hop && p.invuln <= 0 && p.row === d.row && Math.round(p.x) === d.x) hit('💥 ' + G.T.fall[1] + '!'); } });
   G.drops = G.drops.filter(d => d.t < d.warn + 0.4);
   // standing still on safe ground → a little move by itself
@@ -995,7 +998,7 @@ function finishGame(quiet){
   cheerEnd(cleared);   // 📣 cs-2a
   if(rows > 0 || G.coins) saveWin(G.lvl, {timeSec: secs, stars, score: G.score, theme, cleared, stats: {bestRows: rows, rows: rows, coins: G.coins, gems: G.gems, checkpoints: G.checkpoints, nearMiss: G.nearMiss}});
   if(quiet) return;
-  if(cleared){ snd('win.string', 'success'); confetti(['🐸', '⭐', '🎉', G.T.icon], 40); } else { UISound.play('pop'); say('Game over! You hopped ' + rows + ' rows'); }
+  if(cleared){ snd('win.string', 'success'); confetti(['🐸', '⭐', '🎉', G.T.icon], 40); } else { UISound.did('lose', {or: 'pop'}); say('Game over! You hopped ' + rows + ' rows'); }
   setTimeout(() => {
     if(G !== thisGame) return;
     const lvl = G.lvl, hasNext = cleared && lvl < LEVELS.length - 1;   /* 🧱 b3w1: the shared 🏁 result card */
@@ -1134,9 +1137,9 @@ const ANN = (function(){
   function hit(k){
     if(!k || !snd()) return false; const now = Date.now(); if(now - lastHit < 450) return false; lastHit = now;
     try{
-      if(k === 'start'){ UISound.noise(.32, {gain: HK * .16, from: 500, to: 3200}); UISound.note('G5', .22, {instrument: 'bell', gain: HK * .16, delay: .2}); UISound.note('D6', .38, {instrument: 'bell', gain: HK * .18, delay: .34}); }
-      else if(k === 'big'){ UISound.noise(.28, {gain: HK * .2, from: 3000, to: 400}); UISound.tone(120, .42, {type: 'sine', gain: HK * .32, slide: 42, delay: .2});
-        UISound.noise(.9, {gain: HK * .07, from: 650, to: 1150, q: 1.4, delay: .3}); UISound.note('C5', .3, {instrument: 'pluck', gain: HK * .1, delay: .22}); UISound.note('G5', .45, {instrument: 'bell', gain: HK * .12, delay: .3}); }
+      if(k === 'start'){ UISound.note('G5', .22, {instrument: 'bell', gain: HK * .16, delay: .2}); UISound.note('D6', .38, {instrument: 'bell', gain: HK * .18, delay: .34}); }
+      else if(k === 'big'){   /* 🔊 snd-7: two clean notes only, the thump and the hiss covered the game's own sounds */
+        UISound.note('C5', .3, {instrument: 'pluck', gain: HK * .1, delay: .22}); UISound.note('G5', .45, {instrument: 'bell', gain: HK * .12, delay: .3}); }
       else if(k === 'warn'){ UISound.tone(196, .28, {type: 'sawtooth', gain: HK * .09}); UISound.tone(147, .5, {type: 'sawtooth', gain: HK * .09, delay: .26}); }
       else UISound.tone(660, .12, {type: 'triangle', gain: HK * .12, slide: 880});
     }catch(e){ return false; }
@@ -1201,4 +1204,4 @@ const ANN = (function(){
 </script>
 </body>
 </html>
-<!-- (r9+back-1+p1c+cs-2a+b3w1+pz-1+24u-c+b3b2+an-1+an-2+24y-b+ui-st2+psw-1+tu-2a+fit-1) END OF Hopper.html -->
+<!-- (r9+back-1+p1c+cs-2a+b3w1+pz-1+24u-c+b3b2+an-1+an-2+24y-b+ui-st2+psw-1+tu-2a+fit-1+snd-7) END OF Hopper.html -->

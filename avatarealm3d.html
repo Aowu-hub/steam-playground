@@ -164,6 +164,7 @@ body.a3-play .ui-fb-btn{display:none!important}   /* 💬 Tell us waits for the 
 <script src="inc/ThreeChibiPony.js"></script>
 <script src="inc/ThreeChibiFace.js"></script>
 <script src="inc/ThreeChibiBodies.js"></script>
+<script src="inc/ThreeCreature.js"></script>   <!-- 🐾 ar3-4: the wild camps -->
 <script src="inc/ThreeProps.js"></script>
 <script src="inc/ThreeProps_fm.js"></script>
 <script src="inc/ThreeProps_db.js"></script>
@@ -200,6 +201,7 @@ body.a3-play .ui-fb-btn{display:none!important}   /* 💬 Tell us waits for the 
 <script src="inc/AvataRealm3DWear.js"></script>
 <script src="inc/AvataRealm3DModels.js"></script>
 <script src="inc/AvataRealm3DScene.js"></script>
+<script src="inc/AvataRealm3DWorld.js"></script>   <!-- 🌫️ ar3-4: fog, wild camps, outpost places -->
 <script src="inc/AvataRealm3DShow.js"></script>
 <script src="inc/AvataRealm3DBuild.js"></script>
 <script src="inc/AvataRealm3DControls.js"></script>
@@ -214,6 +216,7 @@ if(UI.GAME_HELP) UI.GAME_HELP[GAME_ID + '3d'] = ['Knock down the red Robot Tower
   '👆 Touch: tap a fighter or draw a box. Then tap the ground, a red fighter or a hiding place. Two fingers move and zoom the map.',
   '🏡 Build: press Build (or B), pick a house and put it where it turns green. Each Cottage gives 8 more army room. Tap your own house to train there. Put down the Flag and new fighters meet there.',
   'The faces on the left pick one kind of fighter. Tap the same face again to see where they are.',
+  '🐾 Wild camps: creatures sleep beside a nest of gold. Walk up with your hero and friends to win coins and bricks, and your hero grows stronger. From Intermediate on, clouds hide the land until a friend walks there, and an Outpost fits where a camp was: 10 more army room and a second home.',
   'Every kind has one skill: tap its button, or press 1 to 0. On hills your archers reach further. Friends hidden in bushes jump out and make rivals dizzy.'];
 const S = {data: {}, lv: Math.max(0, Math.min(5, parseInt(MODE, 10) || 0)), unlocked: 0, M: null, B: null, over: false, pz: {}, time: 0, ready: false};
 const paused = () => Object.values(S.pz).some(Boolean) || !S.ready, setPause = (on, why) => { S.pz[why] = on; $('rest').classList.toggle('hidden', !Object.values(S.pz).some(Boolean)); document.body.classList.toggle('a3-play', !Object.values(S.pz).some(Boolean) && !S.over); };
@@ -228,28 +231,28 @@ const ask = (fn, args, ms) => new Promise(res => { let t = setTimeout(() => res(
 const pullAvatar = async () => { if(!CURRENT_PLAYER) return; const av = await ask('getMyAvatar', [CURRENT_PLAYER], 5000); if(av && typeof av === 'object') try { localStorage.setItem(AV_KEY, JSON.stringify(av)); if(av.b3 === 'fem' || av.b3 === 'masc') localStorage.setItem('sp_b3:' + CURRENT_PLAYER, av.b3); } catch(e){} };
 const TKEY = 'sp_ar3d_taught:' + CURRENT_PLAYER, taught = () => { try { return !!localStorage.getItem(TKEY); } catch(e){ return false; } };
 
-let K, SC, SH, HANDS, cam, V, MK, U3, C;
+let K, SC, SH, HANDS, cam, V, MK, U3, C, WORLD;
 async function boot(){
   const got = Promise.all([ask('getLevelGameData', [GAME_ID, CURRENT_PLAYER], 9000).then(d => { S.data = d || {}; }), pullAvatar()]);
   K = await ThreeKit.boot({canvas: $('cv'), root: $('stage'), store: 'avatarealm3d', kind: ['⚔️', 'Unrolling the war map', 'bob'], kindKey: 'avatarealm3d', player: CURRENT_PLAYER, page: 'AvataRealm3D', meter: false, props: ['ar', 'yd', 'rf', 'fl']});
   await got; try { if(S.data.settings && UISound.applySettings) UISound.applySettings(S.data.settings); } catch(e){}
   S.unlocked = ((S.data.progress || {})[CURRENT_PLAYER] || {}).unlocked | 0; S.lv = Math.min(S.lv, Math.min(5, S.unlocked));
   const {T, scene} = K; K.preset('softcel', 'high'); C = {x: 0, z: 0, d: 17, tx: 0, tz: 0, td: 17}; cam = new T.PerspectiveCamera(34, 1, 0.3, 260);
-  const CH = ThreeChibi.make(K), PR = ThreeProps.make(K), LD = ThreeLand.make(K), SE = ThreeSea.make(K), breath = () => new Promise(r => setTimeout(r));
+  const CH = ThreeCreature.make(K, ThreeChibi.make(K)), PR = ThreeProps.make(K), LD = ThreeLand.make(K), SE = ThreeSea.make(K), breath = () => new Promise(r => setTimeout(r));
   S.B = ARField.map.build(1); SC = AR3Scene(K, S.B, {PR, LD, SE}); await breath();
-  U3 = AR3Units(K, CH, PR, {av: baseAv(), name: CURRENT_PLAYER}); for(const r of Object.keys(U3.ROLE)){ U3.bake(r); await breath(); }
+  U3 = AR3Units(K, CH, PR, {av: baseAv(), name: CURRENT_PLAYER}); for(const r of Object.keys(U3.ROLE)){ U3.bake(r); await breath(); } for(const r of Object.keys(U3.BEAST)){ U3.bakeBeast(r); await breath(); }
   MK = MarkKit.three(T, scene); V = VfxKit.three(K, {clock: () => S.time}); const UN = {near: K.isPhone ? 17 : 21, max: K.isPhone ? 16 : 26};
-  const X = {K, SC, MK, V, U3, cam, C, UN, root: $('stage'), cv: $('cv'), time: () => S.time, paused, name: CURRENT_PLAYER || 'Hero', cost: r => AR.ROLES[r].cost, on: {win: finish, taught: () => { try { localStorage.setItem(TKEY, '1'); } catch(e){} }, gone: id => HANDS.gone(id), built: b => HANDS.built(b), step: () => HANDS.stage(), raid: b => HANDS.say(b.slot === 'house' ? 'Your Egg Fort is under attack!' : 'Red is attacking your village!'), count: (eco, n) => { BAR.count('c', '🪙', Math.floor(eco.c), 'Coins'); BAR.count('b', '🧱', Math.floor(eco.b), 'Bricks'); BAR.count('u', '🧍', S.M.rooms.used(S.M.teams[0]) + '/' + S.M.teams[0].cap, 'Army room'); }}};
-  SH = X.show = AR3Show(X); HANDS = AR3Controls(X);
+  const X = {K, SC, MK, V, U3, PR, cam, C, UN, root: $('stage'), cv: $('cv'), time: () => S.time, paused, name: CURRENT_PLAYER || 'Hero', cost: r => AR.ROLES[r].cost, on: {win: finish, taught: () => { try { localStorage.setItem(TKEY, '1'); } catch(e){} }, gone: id => HANDS.gone(id), built: b => HANDS.built(b), camp: e => HANDS.say(S.M.g.canPost(0, e.id) === 'locked' ? 'Camp cleared! The gold is yours' : 'Camp cleared! An Outpost fits here'), heroup: e => HANDS.say('Your hero is level ' + e.lv + '. Stronger!'), move: e => HANDS.say(e.team ? 'Red moved to its Outpost. Find it!' : 'The Egg Fort fell! Your Outpost is home now'), step: () => HANDS.stage(), raid: b => HANDS.say(b.slot === 'house' ? 'Your Egg Fort is under attack!' : 'Red is attacking your village!'), count: (eco, n) => { BAR.count('c', '🪙', Math.floor(eco.c), 'Coins'); BAR.count('b', '🧱', Math.floor(eco.b), 'Bricks'); BAR.count('u', '🧍', S.M.rooms.used(S.M.teams[0]) + '/' + S.M.teams[0].cap, 'Army room'); }}};
+  WORLD = X.world = AR3World(X); SH = X.show = AR3Show(X); HANDS = AR3Controls(X);
   const LK = ThreeLooks.make(K); K.resize(); newMatch(); U3.warm(true); LK.use('sharp'); try { K.warm([cam]); } catch(e){ console.warn('⚔️ warm', e.message); } U3.warm(false);
   K.SH.fit = {follow: new T.Vector3(), r: 16}; K.SH.fitDirty = true; S.ready = true; try { UI.loaded && UI.loaded(); } catch(e){}
   let last = performance.now(), slow = 0; K.loop(() => { const n = performance.now(), dt = Math.min(0.05, (n - last) / 1000); last = n; if(!S.still) frame(dt); });
-  window.AR3D = {S, K, SC, SH, HANDS, C, cam, U3, frame, newMatch, finish, info: () => { const r = K.renderer.info.render; return {calls: r.calls, tris: r.triangles, units: S.M.units.filter(u => !u.dead).length, t: +S.M.t.toFixed(1)}; }}; window.READY = true; }
+  window.AR3D = {S, K, SC, SH, WORLD, HANDS, C, cam, U3, frame, newMatch, finish, info: () => { const r = K.renderer.info.render; return {calls: r.calls, tris: r.triangles, units: S.M.units.filter(u => !u.dead).length, t: +S.M.t.toFixed(1)}; }}; window.READY = true; }
 
 function newMatch(){ if(S.M){ S.B = ARField.map.build(1); } S.M = ARField.map.match(S.B, {level: S.lv, first: !taught() && !S.lv, seed: 1 + Math.floor(Math.random() * 9973)}); S.over = false; setPause(false, 'over'); S.t0 = S.M.units.filter(u => !u.team && u.role !== 'worker').length;
-  SC.town(S.M, S.B); K.SH.fitDirty = true; SH.start(S.M, S.B); BAR.level(LEVELS[S.lv]); BAR.fit(); HANDS.start(S.M, S.B, !taught() && S.lv < 2); SH.step(0); SH.view(0.016); }
+  SC.town(S.M, S.B); K.SH.fitDirty = true; SH.start(S.M, S.B); WORLD.start(S.M); BAR.level(LEVELS[S.lv]); BAR.fit(); HANDS.start(S.M, S.B, !taught() && S.lv < 2); SH.step(0); SH.view(0.016); }
 /* one picture: engine → people → marks → sea → camera */
-function frame(dt){ if(!S.M) return; const go = !paused() && !(window.ThreeLoad && ThreeLoad.on);   /* the battle waits until the loading screen is gone */ if(go){ S.time += dt; HANDS.keys(dt); SH.step(dt); } HANDS.place(dt); K.SH.fit.follow.set(C.x, 1, C.z - C.d * 0.12); K.SH.fit.r = Math.max(9, Math.min(40, C.d * ($('stage').clientHeight > $('stage').clientWidth ? 0.8 : 0.95))); SC.grove.tick(cam.position); const L = SH.view(go ? dt : 0); HANDS.marks(L); if(go){ MK.step(dt); V.frame && V.frame(); } SC.sea.step && SC.sea.step(S.time, cam); K.LAST = {cam}; K.render(cam); }
+function frame(dt){ if(!S.M) return; const go = !paused() && !(window.ThreeLoad && ThreeLoad.on);   /* the battle waits until the loading screen is gone */ if(go){ S.time += dt; HANDS.keys(dt); SH.step(dt); } HANDS.place(dt); K.SH.fit.follow.set(C.x, 1, C.z - C.d * 0.12); K.SH.fit.r = Math.max(9, Math.min(40, C.d * ($('stage').clientHeight > $('stage').clientWidth ? 0.8 : 0.95))); SC.grove.tick(cam.position); const L = SH.view(go ? dt : 0); HANDS.marks(L); WORLD.frame(go ? dt : 0.016); if(go){ MK.step(dt); V.frame && V.frame(); } SC.sea.step && SC.sea.step(S.time, cam); K.LAST = {cam}; K.render(cam); WORLD.fogDraw(); }
 
 /* ================= 🏁 the end ================= */
 function finish(team){ if(S.over) return; S.over = true; document.body.classList.remove('a3-play'); const M = S.M, win = team === 0, T0 = M.teams[0], sec = Math.round(M.t), left = M.units.filter(u => !u.dead && !u.team && u.role !== 'worker').length, par = PAR[S.lv], fast = sec <= par, stars = win ? 1 + (left >= STAND ? 1 : 0) + (fast ? 1 : 0) : 0, score = win ? stars * 100 * 2 : 0;

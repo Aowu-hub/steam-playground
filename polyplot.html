@@ -1451,7 +1451,7 @@ function themePreview(c, k){
 
 /* ================= START A GAME ================= */
 function snd(code, old, o){ if(UISound.sfx) return UISound.sfx(code, Object.assign({or: old}, o)); if(old) UISound.play(old); return false; }   // 🔊 tu-2d: the old sound plays while a real one is not there yet
-UISound.need && UISound.need(['page', 'card', 'wood', 'stone', 'bow', 'metal', 'toy']);
+UISound.need && UISound.need(['page', 'card', 'wood', 'stone', 'bow', 'metal', 'toy', 'body', 'win']);
 function startGame(cfgOver){
   if(PolyCover) PolyCover.hide();   /* 🧱 b3w4 */
   savePrefs(); hideResult(); closeSheet();
@@ -1590,7 +1590,7 @@ async function doLine(e, start, way){
 }
 function doUndo(){ const M = G.M; if(!G.undoWin) return; const me = M.hist.length ? M.hist[M.hist.length - 1].p : -1; if(me < 0 || M.P[me].bot) return; if(PP.undo(M, me)){ G.undoWin = false; GIDBUMP(); G.ver++; banner('↩️ Line taken back — try a safe one!', 'good'); UISound.play('tap'); G.av[me].x = M.dots[M.P[me].at].x; G.av[me].y = M.dots[M.P[me].at].y; nextTurn(); } }
 function GIDBUMP(){ GID++; G.id = GID; }   // cancels a robot move that was waiting
-async function doDoor(e){ const M = G.M; if(!PP.canDoor(M, e)){ UISound.play('error'); banner('🚪 Doors go on a wall of YOUR box', 'bad'); return; } G.busy = true; G.showP = M.cur; G.disp = snapBoard(); const id = G.id; PP.door(M, e); G.mode = null; G.ver++; UISound.play('success'); await playTurnShow(PP.takeEvents(M)); if(!G || G.id !== id) return; nextTurn(); }
+async function doDoor(e){ const M = G.M; if(!PP.canDoor(M, e)){ UISound.play('error'); banner('🚪 Doors go on a wall of YOUR box', 'bad'); return; } G.busy = true; G.showP = M.cur; G.disp = snapBoard(); const id = G.id; PP.door(M, e); G.mode = null; G.ver++; UISound.did('open', 'wood', {or: 'success'}); await playTurnShow(PP.takeEvents(M)); if(!G || G.id !== id) return; nextTurn(); }
 
 /* ================= INPUT ================= */
 function nearestDotPx(px, py, maxPx){ const M = G.M; let best = -1, bd = (maxPx || Math.max(16, G.view.sc * 0.42)) ** 2; M.dots.forEach((d, i) => { const q = (WX(d.x) - px) ** 2 + (WY(d.y) - py) ** 2; if(q < bd){ bd = q; best = i; } }); return best; }
@@ -1628,7 +1628,7 @@ function tapAt(p){
   const M = G.M; if(!humanNow() || G.busy) return;
   if(G.target){ return targetTap(p); }
   if(G.mode === 'door'){ const e = nearestEdgePx(p.x, p.y, i => M.line[i] !== 0); if(e >= 0) doDoor(e); return; }
-  if(G.mode === 'repair'){ const f = faceAtPx(p.x, p.y); if(f >= 0 && PP.repair(M, M.cur, f)){ UISound.play('success'); banner('🔧 +1 ❤️', 'good'); handleEvents(PP.takeEvents(M)); G.ver++; G.mode = null; hud(); buildActbar(); } else { UISound.play('error'); banner('🔧 Pick one of your base boxes with a broken ❤️ (3 coins)', 'bad'); } return; }
+  if(G.mode === 'repair'){ const f = faceAtPx(p.x, p.y); if(f >= 0 && PP.repair(M, M.cur, f)){ UISound.did('hit', 'wood', {size: .4, or: 'success'}); banner('🔧 +1 ❤️', 'good'); handleEvents(PP.takeEvents(M)); G.ver++; G.mode = null; hud(); buildActbar(); } else { UISound.play('error'); banner('🔧 Pick one of your base boxes with a broken ❤️ (3 coins)', 'bad'); } return; }
   const d = nearestDotPx(p.x, p.y);
   if(G.mode === 'route' && d >= 0 && G.sel < 0){ if(G.route[G.route.length - 1] !== d){ G.route.push(d); UISound.play('tap'); buildActbar(); } return; }
   if(d >= 0){
@@ -1658,7 +1658,7 @@ function targetTap(p){
 function useCard(i){ const M = G.M, p = M.P[M.cur], k = p.cards[i]; if(!humanNow() || G.busy || !k) return; const C = PP.CARDS[k];
   if(C.target){ G.target = G.target && G.target.idx === i ? null : {idx: i}; banner(G.target ? C.icon + ' Tap ' + (C.target === 'face' ? 'a box' : 'a line') + ' — ' + C.text : '🃏 Card put back', 'good'); buildActbar(); return; }
   const r = PP.playCard(M, M.cur, i); if(!r.ok){ UISound.play('error'); banner('🃏 ' + (r.why || 'Not now'), 'bad'); return; } cardDone(r.card); }
-function cardDone(k){ const C = PP.CARDS[k]; UISound.play('success'); banner('🃏 ' + C.icon + ' ' + C.name + '!', 'gold'); handleEvents(PP.takeEvents(G.M)); G.ver++; hud(); buildActbar(); }
+function cardDone(k){ const C = PP.CARDS[k]; UISound.did('put', 'paper', {or: 'success'}); banner('🃏 ' + C.icon + ' ' + C.name + '!', 'gold'); handleEvents(PP.takeEvents(G.M)); G.ver++; hud(); buildActbar(); }
 // ⌨️ keyboard: arrows move the cursor dot, Enter picks the start, arrows + Enter draw
 document.addEventListener('keydown', e => {
   if(!G || $('scr-play').classList.contains('hidden') || !$('sheet').classList.contains('hidden') || !$('result').classList.contains('hidden')) return;
@@ -1694,14 +1694,11 @@ function stepAvatars(dt){
   });
 }
 function gesture(i, k, dur){ if(!FX || !G.av[i]) return; G.av[i].gest = {g: gestK(k), t: 0}; G.av[i].gestEnd = dur || 1.4; }
-let AC = null;
 function boing(freq, len, type, vol, slide){
-  try{ if(!UISound.get().enabled) return; if(UISound.tone){ UISound.tone(freq, len, {type: type || 'sine', gain: vol || 0.12, slide: slide ? Math.max(30, slide) : 0, attack: 0.003}); return; }   /* 🔊 24s-b */ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t0 = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
-    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0); if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, slide), t0 + len);
-    g.gain.setValueAtTime(vol || 0.12, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + len); o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + len + 0.02); }catch(e){}
+  try{ if(!UISound.get().enabled) return; UISound.tone(freq, len, {type: type || 'sine', gain: vol || 0.12, slide: slide ? Math.max(30, slide) : 0, attack: 0.003}); }catch(e){}   /* 🔊 24s-b */
 }
-function chalk(){ try{ if(!UISound.get().enabled) return; AC = (UISound.ctx && UISound.ctx()) || AC || new (window.AudioContext || window.webkitAudioContext)();   /* 🔊 24s-b: shared context + master bus */ const n = AC.sampleRate * 0.12, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); for(let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) * 0.35;
-  const s = AC.createBufferSource(), f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2400; s.buffer = b; s.connect(f); f.connect((UISound.out && UISound.out()) || AC.destination); s.start(); }catch(e){} }
+function chalk(){ try{ if(!UISound.get().enabled) return; const AC = UISound.ctx();   /* 🔊 24s-b: shared context + master bus */ const n = AC.sampleRate * 0.12, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); for(let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) * 0.35;
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2400; s.buffer = b; s.connect(f); f.connect(UISound.out()); s.start(); }catch(e){} }
 function banner(text, kind){ const b = $('banner'); b.textContent = text; b.className = 'banner on' + (kind ? ' ' + kind : ''); clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.remove('on'), 2300); }
 function bigWord(text, who, rank){ if(!FX) return; /* 💬 24t bigWord */ if(window.UI && UI.callout && UI.callout.active()){ UI.callout(text, {who, rank}); return; } const host = $('bigword-host'); host.innerHTML = ''; const d = document.createElement('div'); d.className = 'big-word'; d.textContent = text; host.appendChild(d); setTimeout(() => d.remove(), 1200); }
 function factPop(theme){ if(!FX) return; const T = THEMES[theme], n = Math.floor(Math.random() * T.facts.length), d = document.createElement('div'); d.className = 'factpop'; d.textContent = T.coin[0] + ' Did you know? ' + T.facts[n]; $('stage').appendChild(d); setTimeout(() => d.remove(), 4200); }
@@ -1720,19 +1717,19 @@ function handleEvents(list){
         if(G.av[e.p]){ G.av[e.p].rest = {f: e.f, t: 0.9}; } fxAtFace(e.f, '+' + Math.round(e.v * 10) / 10, {txt: true, col: seatCol(e.p)});
         if(e.chain === 3 || e.chain === 5 || e.chain >= 7) bigWord(e.chain + ' boxes in a row!', e.p, e.chain >= 5 ? 'big' : 'good');
         G.lastChain.push({f: e.f, turn: M.turn}); break;
-      case 'catch': { const c = cOf(e.c), art = kindArt(M.theme, e.kind); boing(880, 0.25, 'sine', 0.12, 1320); fxAtFace(e.f, art[0], {big: true});
+      case 'catch': { const c = cOf(e.c), art = kindArt(M.theme, e.kind); if(!UISound.did('shut', 'wood')) boing(880, 0.25, 'sine', 0.12, 1320); fxAtFace(e.f, art[0], {big: true});
         if(G.av[e.p]){ G.av[e.p].hold = {ch: art[0], t: 1.4}; gesture(e.p, 'cheer', 1.2); }
         banner((e.kind === 'enraged' ? '😡 ' : '🪤 ') + nm + ' caught ' + art[0] + ' ' + art[1] + (e.kind === 'enraged' ? ' — it\'s angry in there! 🚪 a door lets it out' : (e.v ? ' (' + (e.v > 0 ? '+' : '') + e.v + ')' : '')), e.v < 0 ? 'bad' : 'gold'); break; }
-      case 'breakout': { const art = kindArt(M.theme, 'enraged'); fxAtFace(e.f, '💥'); banner('😡 ' + art[1] + ' broke a wall and ran out!', 'bad'); boing(140, 0.3, 'sawtooth', 0.14, 60); G.shake = 0.3; break; }
-      case 'doorout': fxAtFace(e.f, '🚪'); banner('🚪 It walked out calmly — thank-you gift: +2 🪙', 'good'); break;
+      case 'breakout': { const art = kindArt(M.theme, 'enraged'); fxAtFace(e.f, '💥'); banner('😡 ' + art[1] + ' broke a wall and ran out!', 'bad'); if(!UISound.did('break', 'wood', {size: .8})) boing(140, 0.3, 'sawtooth', 0.14, 60); G.shake = 0.3; break; }
+      case 'doorout': UISound.did('open', 'wood'); fxAtFace(e.f, '🚪'); banner('🚪 It walked out calmly — thank-you gift: +2 🪙', 'good'); break;
       case 'door': fxAtFace(e.f, '🚪'); break;
       case 'coin': if(!snd('coins.get', '', {v: .7})) boing(1200, 0.12, 'square', 0.06, 1800); fxAtDot(e.d, T.coin[0]); if(!G.factShown[e.p]){ G.factShown[e.p] = 1; if(!M.P[e.p].bot) factPop(M.theme); } break;
       case 'gift': fxAtDot(e.d, '🎁'); banner('🎁 ' + nm + ': ' + ({line: 'a free line!', half: '+1 point', card: 'a 🃏 card!'})[e.g], 'gold'); break;
       case 'carrot': fxAtDot(e.d, '🥕'); banner('🥕 ' + nm + ' has a carrot — run past a calm creature and it follows you', 'good'); break;
       case 'follow': { const c = cOf(e.c); banner('🥕 ' + kindArt(M.theme, c ? c.kind : 'calm')[0] + ' follows ' + nm + ' into the next box!', 'good'); break; }
-      case 'slip': fxAtDot(e.d, '🍌'); if(G.av[e.p]) G.av[e.p].dizzy = 1.2; banner('🍌 ' + nm + ' slipped and dropped a coin!', 'bad'); break;
+      case 'slip': UISound.did('land', 'soft'); fxAtDot(e.d, '🍌'); if(G.av[e.p]) G.av[e.p].dizzy = 1.2; banner('🍌 ' + nm + ' slipped and dropped a coin!', 'bad'); break;
       case 'tagged': fxAtDot(e.d, '😡'); if(G.av[e.p]) G.av[e.p].dizzy = 1.6; banner('💫 ' + nm + ' got tagged — dizzy: no bonus turn!', 'bad'); break;
-      case 'bump': fxAtDot(e.d, '🤝'); banner('🤝 Bump! Both drop what they carry', 'bad'); break;
+      case 'bump': UISound.did('hit', 'soft'); fxAtDot(e.d, '🤝'); banner('🤝 Bump! Both drop what they carry', 'bad'); break;
       case 'merc': fxAtDot(e.d, '🗡️'); banner('🗡️ ' + nm + ' hired a mercenary (+1)', 'gold'); break;
       case 'trap': fxAtDot(e.d, '🪤'); banner('🪤 Trap set! The next creature that walks in is stuck', 'good'); break;
       case 'poor': banner('🪙 You need ' + e.need + ' coins for that', 'bad'); break;
@@ -1753,7 +1750,7 @@ function handleEvents(list){
       case 'wake': banner('🔔 A lazy one woke up — it\'s calm now!', 'good'); break;
       case 'open': fxAtFace(e.f, '💥'); break;
       case 'skipped': banner('⏭️ ' + nm + ' misses this turn', 'bad'); break;
-      case 'build': { const B = PP.BUILD.find(b => b && b.k === e.b); fxAtFace(e.f, bldIcon(e.b), {big: true}); bigWord(B.icon + ' ' + B.name + '!', e.p, 'good'); if(!snd('plank.put')) boing(400, 0.3, 'triangle', 0.14, 800); if(G.av[e.p]) gesture(e.p, 'flex', 1.2); break; }
+      case 'build': { if(e.b === 'dragon' && UISound.need) UISound.need(['beast']); const B = PP.BUILD.find(b => b && b.k === e.b); fxAtFace(e.f, bldIcon(e.b), {big: true}); bigWord(B.icon + ' ' + B.name + '!', e.p, 'good'); if(!snd('plank.put')) boing(400, 0.3, 'triangle', 0.14, 800); if(G.av[e.p]) gesture(e.p, 'flex', 1.2); break; }
       case 'shoot': addFx({k: 'shot', f: e.f, at: e.at, e: e.e, b: e.b, life: 0.5}); break;
       case 'rock': addFx({k: 'arc', f: e.f, to: e.to, ch: '🪨', life: 0.7}); break;
       case 'fire': addFx({k: 'arc', f: e.f, to: e.to, ch: '🔥', life: 0.7}); break;
@@ -1761,8 +1758,8 @@ function handleEvents(list){
       case 'hit': fxAtFace(e.f, '💔'); break;
       case 'wall': if(e.why !== 'enraged') fxAtFace(e.f, '💥'); G.shake = Math.max(G.shake || 0, 0.15); break;
       case 'monster': fxAtDot(e.at, e.boss ? '👑' : '❗'); break;
-      case 'monsterdown': banner('🎯 Monster beaten! +2 🪙', 'good'); boing(700, 0.2, 'square', 0.08, 1400); break;
-      case 'chew': fxAtFace(e.f, '🦷'); break;
+      case 'monsterdown': banner('🎯 Monster beaten! +2 🪙', 'good'); if(!UISound.did('coin')) boing(700, 0.2, 'square', 0.08, 1400); break;
+      case 'chew': UISound.did('eat', 'food'); fxAtFace(e.f, '🦷'); break;
       case 'wave': bigWord((e.boss ? '👑 Boss wave ' : '🌊 Wave ') + e.n + '!', null, 'big'); break;
       case 'outp': banner('💥 ' + nm + ' has no boxes left — out!', 'bad'); break;
       case 'repair': fxAtFace(e.f, '❤️'); break;
@@ -1845,23 +1842,23 @@ async function showOne(e, D){
       if(e.b === 'soldier'){ await fly(from, to, 0.25, {ch: '⚔️', size: 0.35}); }
       else if(e.b === 'mage'){ await fly(from, to, 0.45, {ch: '✨', size: 0.4, glow: '#B44BFF'}); }
       else if(e.b === 'catapult'){ if(!snd('wood.creak', '', {v: .6})) boing(160, 0.2, 'sawtooth', 0.08, 90); await fly(from, to, 0.65, {ch: '🪨', size: 0.42, arc: 1.3}); }
-      else if(e.b === 'dragon'){ boing(120, 0.4, 'sawtooth', 0.1, 60); await fly(from, to, 0.7, {ch: '🐉', size: 0.9, arc: 1.5, flip: true}); for(let k = 0; k < 2; k++){ burst({x: to.x + (Math.random() - 0.5) * 0.4, y: to.y + (Math.random() - 0.5) * 0.4}, '🔥', 'big'); await pause(0.1); } await fly(to, from, 0.45, {ch: '🐉', size: 0.7, arc: 1, flip: true}); }
+      else if(e.b === 'dragon'){ if(!snd('roar.dragon', '', {v: .5})) boing(120, 0.4, 'sawtooth', 0.1, 60); await fly(from, to, 0.7, {ch: '🐉', size: 0.9, arc: 1.5, flip: true}); for(let k = 0; k < 2; k++){ burst({x: to.x + (Math.random() - 0.5) * 0.4, y: to.y + (Math.random() - 0.5) * 0.4}, '🔥', 'big'); await pause(0.1); } await fly(to, from, 0.45, {ch: '🐉', size: 0.7, arc: 1, flip: true}); }
       else { if(!snd('bow.shot', '', {v: .8})) boing(900, 0.08, 'triangle', 0.06, 500); await fly(from, to, 0.42, {arrow: true, arc: 0.35, col: '#FFE08A'}); }
       if(mon){ mon.hp--; burst(to, '💥'); if(!(e.b === 'mage' ? snd('zap', '', {v: .6}) : snd({catapult: 'stone.hit', soldier: 'metal.hit', dragon: 'boom.small'}[e.b] || 'arrow.hit', '', {v: .7}))) boing(220, 0.12, 'square', 0.08, 120); } else if(e.e != null){ D.line[e.e] = 0; burst(to, '💨'); }
       G.ver++; await pause(0.15); return; }
     case 'rock': caption('🪨 ' + ownerName(e.f) + 'catapult fires!'); if(!snd('wood.creak', '', {v: .6})) boing(160, 0.2, 'sawtooth', 0.08, 90); await fly(facePos(e.f), facePos(e.to), 0.7, {ch: bldIcon('catapult') === '🪨' ? '🪨' : '🪨', size: 0.45, arc: 1.4}); burst(facePos(e.to), '💥', 'big'); snd('stone.hit'); G.shake = 0.25; return;
-    case 'fire': { caption('🐉 ' + ownerName(e.f) + 'dragon takes off!'); boing(120, 0.5, 'sawtooth', 0.1, 60); const a = facePos(e.f), b = facePos(e.to);
+    case 'fire': { caption('🐉 ' + ownerName(e.f) + 'dragon takes off!'); if(!snd('roar.dragon', '', {v: .5})) boing(120, 0.5, 'sawtooth', 0.1, 60); const a = facePos(e.f), b = facePos(e.to);
       await fly(a, b, 0.85, {ch: '🐉', size: 0.95, arc: 1.8, flip: true});
       for(let k = 0; k < 3; k++){ burst({x: b.x + (Math.random() - 0.5) * 0.5, y: b.y + (Math.random() - 0.5) * 0.5}, '🔥', 'big'); await pause(0.1); }
-      G.shake = 0.3; boing(90, 0.35, 'sawtooth', 0.12, 40); await fly(b, a, 0.5, {ch: '🐉', size: 0.7, arc: 1.2, flip: true}); return; }
+      G.shake = 0.3; if(!snd('boom.small', '', {v: .7})) boing(90, 0.35, 'sawtooth', 0.12, 40); await fly(b, a, 0.5, {ch: '🐉', size: 0.7, arc: 1.2, flip: true}); return; }
     case 'splash': { caption('🧙 ' + ownerName(e.f) + 'mage tower casts a spell!'); const to = M.dots[e.d]; await fly(facePos(e.f), to, 0.5, {ch: '🔮', size: 0.45, glow: '#B44BFF', arc: 0.6});
-      addFx({k: 'ring', x: to.x, y: to.y, life: 0.6}); (e.erased || []).forEach(x => { D.line[x] = 0; burst(edgeMid(x), '✨'); }); G.ver++; await pause(0.3); return; }
+      snd('zap', '', {v: .5}); addFx({k: 'ring', x: to.x, y: to.y, life: 0.6}); (e.erased || []).forEach(x => { D.line[x] = 0; burst(edgeMid(x), '✨'); }); G.ver++; await pause(0.3); return; }
     case 'hit': D.hp[e.f] = e.hp; burst(facePos(e.f), '💔', 'big'); G.ver++; await pause(0.35); return;
-    case 'wall': D.line[e.e] = 0; D.door[e.e] = 0; burst(edgeMid(e.e), '💥'); G.shake = Math.max(G.shake || 0, 0.15); G.ver++; await pause(0.35); return;
+    case 'wall': D.line[e.e] = 0; D.door[e.e] = 0; UISound.did('break', 'wood', {size: .3}); burst(edgeMid(e.e), '💥'); G.shake = Math.max(G.shake || 0, 0.15); G.ver++; await pause(0.35); return;
     case 'open': D.owner[e.f] = -1; D.bld[e.f] = null; handleEvents([e]); return;
     case 'soldier': D.sold.push({id: e.s, at: e.at}); caption('🛡️ ' + ownerName(e.f) + 'barracks sends a soldier out the 🚪'); burst(M.dots[e.at], '💂'); G.ver++; await pause(0.45); return;
     case 'sgone': D.sold = D.sold.filter(s => s.id !== e.s); return;
-    case 'chop': { const s = D.sold.find(x => x.id === e.s), from = s ? (G.vis.s[s.id] || M.dots[s.at]) : edgeMid(e.e); caption('💂 The soldier chops a line!'); await fly(from, edgeMid(e.e), 0.25, {ch: '🪓', size: 0.35}); D.line[e.e] = 0; burst(edgeMid(e.e), '💨'); G.ver++; await pause(0.2); return; }
+    case 'chop': { const s = D.sold.find(x => x.id === e.s), from = s ? (G.vis.s[s.id] || M.dots[s.at]) : edgeMid(e.e); caption('💂 The soldier chops a line!'); await fly(from, edgeMid(e.e), 0.25, {ch: '🪓', size: 0.35}); UISound.did('cut', 'wood'); D.line[e.e] = 0; burst(edgeMid(e.e), '💨'); G.ver++; await pause(0.2); return; }
     case 'monster': { D.mons.push({id: e.mon, at: e.at, hp: e.hp || 1, max: e.hp || 1, boss: e.boss}); const d = M.dots[e.at]; caption((e.boss ? '👑 A boss' : T.mon + ' A monster') + ' comes in!');
       await tween(0.45, u => { G.vis.m[e.mon] = {x: d.x, y: d.y - (1 - ease(u)) * 1.5}; if(u >= 1) delete G.vis.m[e.mon]; }); return; }
     case 'monsterdown': { const m = D.mons.find(x => x.id === e.mon); if(m){ burst(monPos(m), '💨', 'big'); D.mons = D.mons.filter(x => x !== m); } handleEvents([e]); await pause(0.35); return; }
@@ -2007,7 +2004,7 @@ async function endGame(){
   if(FX && SPEED){ const last = G.lastChain.slice(-6); for(const c of last){ if(!G || G.id !== id) return; addFx({k: 'pop', f: c.f, life: 0.5}); await wait(140); }
     M.P.forEach((p, i) => { const mine = Array.from(M.owner).map((o, f) => o === i ? f : -1).filter(f => f >= 0); if(win >= 0 && p.team === win && mine.length){ const F = mine.map(f => M.faces[f]).reduce((a, b) => a, M.faces[mine[Math.floor(mine.length / 2)]]); G.av[i].x = F.cx; G.av[i].y = F.cy; gesture(i, 'dance', 3); } else gesture(i, win < 0 ? 'shrug' : 'clap', 2.5); });
     await wait(1300); if(!G || G.id !== id) return; }
-  UISound.play(myWin ? 'success' : 'error');
+  if(myWin) UISound.did('win', {or: 'success'}); else UISound.did('lose', {or: 'error'});
   if(FX && myWin) confetti(['🎉', '⬛', '🔺', '⬡', '⭐', THEMES[M.theme].icon], 26);
   let icon, title;   /* 🧱 b3w4: the shared 🏁 card */
   if(M.coop){ icon = myWin ? '🛡️' : '👹'; title = myWin ? 'The base stands! ' + M.waves + ' waves beaten' : 'The monsters got the base (wave ' + M.wave + ')'; }
@@ -2284,4 +2281,4 @@ const GMOOD = (function(){
 </script>
 </body>
 </html>
-<!-- (pp-5+back-1+modes-3+mg-1+p1d+p2+p3a+cs-3c+ls-1b+b3w4+24t-b+24s-b+24u-b+lk-pp1+lk-pp1b+24y-b+ui-st6+psw-1+tu-2d) END OF Polyplot.html -->
+<!-- (pp-5+back-1+modes-3+mg-1+p1d+p2+p3a+cs-3c+ls-1b+b3w4+24t-b+24s-b+24u-b+lk-pp1+lk-pp1b+24y-b+ui-st6+psw-1+tu-2d+snd-7) END OF Polyplot.html -->

@@ -712,17 +712,21 @@ function seatOf(it){ const id = kindOf(it), s = SEATS[id]; if(!s) return null; c
   const p = along ? [0.5, V * 0.42] : [s.u, v], f = along ? (X ? 'y' : 'x') : X ? 'x' : 'y'; return {it, k: id, pose: s.pose, say: s.say, z: s.z, z0: s.z, face: s.pose === 'cross' ? 'x' : f, yaw: s.pose === 'cross' ? Math.PI / 4 : f === 'x' ? Math.PI / 2 : 0, x: X ? it.x + p[0] : it.x + p[1], y: X ? it.y + p[1] : it.y + p[0], W, V}; }
 function seatAt(px, py){ if(!artOn()) return null; const k = VIEW.scale; return R.def.items.filter(it => SEATS[kindOf(it)] || PLAYS[kindOf(it)]).find(it => { const w = it.w || 1, d = it.d || 1, c = iso(it.x + w / 2, it.y + d / 2, 18); return Math.abs(px - c[0]) / ((w + d) * 15 * k) + Math.abs(py - c[1]) / ((w + d) * 8.5 * k + 10 * k) < 1; }); }
 function goUse(a, it){ const w = it.w || 1, d = it.d || 1; let best = null; for(let x = Math.floor(it.x) - 1; x <= it.x + w; x++) for(let y = Math.floor(it.y) - 1; y <= it.y + d; y++){ if(!free(x + 0.5, y + 0.5)) continue; const p = findPath([a.x, a.y], [x + 0.5, y + 0.5]); if(p && (!best || p.length < best.length)) best = p; } if(!best) return false; if(!best.length) best = [[a.x, a.y]]; getUp(a); a.path = best; a.toUse = it; return true; }
+/* 🔊 snd-7: each thing in the room has its own sound, one per use; not in the list = the old happy one */
+const did = (v, m, o) => { if(window.UISound && UISound.did) UISound.did(v, m, o); };
+const USE_SND = {fridge: ['open', 'metal'], kitchen: ['eat', 'food'], popcorn: ['eat', 'food'], table: ['eat', 'food'], globe: ['turn', 'wood'], easel: ['rub', 'paper'], shelf: ['turn', 'paper'], arcade: ['turn', 'tech'], console: ['turn', 'tech'], blocks: ['put', 'box'], dollhouse: ['open', 'wood'], wardrobe: ['open', 'wood'], tent: ['open', 'soft'], teddy: ['hit', 'soft'], ball: ['hit', 'ball'], slide: ['slide', 'soft'], drums: ['hit', 'box'], clock: ['hit', 'metal'], fountain: ['splash', 'water'], cauldron: ['pop', 'water'], aquarium: ['pop', 'water'], crystal: ['hit', 'glass'], orb: ['hit', 'glass'], toybox: ['throw', 'plastic'], trophycab: ['hit', 'metal'], castle: ['open', 'stone'], ufo: ['open', 'tech']};
+try { if(window.UISound && UISound.world) UISound.world(['soft', 'wood', 'paper', 'water', 'blade', 'food'], ['land', 'put', 'pick', 'open', 'turn', 'eat', 'swing', 'coin']); } catch(e){}
 function playThing(a, it){ const id = kindOf(it), P = PLAYS[id]; if(!P) return; const cx = it.x + (it.w || 1) / 2, cy = it.y + (it.d || 1) / 2; a.dir = cx - cy > a.x - a.y ? 1 : -1; startGesture(a, GESTURES.find(q => q.k === P[0])); it.play = R.t;
-  for(let i = 0; i < 5; i++) R.fx.push({ch: P[1][i % P[1].length], x: cx + rand(-0.4, 0.4), y: cy + rand(-0.4, 0.4), z: 46 + i * 4, t: -i * 0.18, life: 1.5, dz: 34, size: 17}); if(!a.isMe) return; STATS.gestures++; UISound.play('success'); showBanner(P[2]); if(id === 'wardrobe') setTimeout(() => { if(R && !DECO && $('editor').classList.contains('hidden')) openEditor(); }, 700); }
+  for(let i = 0; i < 5; i++) R.fx.push({ch: P[1][i % P[1].length], x: cx + rand(-0.4, 0.4), y: cy + rand(-0.4, 0.4), z: 46 + i * 4, t: -i * 0.18, life: 1.5, dz: 34, size: 17}); if(!a.isMe) return; STATS.gestures++; const US = USE_SND[id]; if(US) did(US[0], US[1], {size: 0.3, or: 'success'}); else UISound.play('success'); showBanner(P[2]); if(id === 'wardrobe') setTimeout(() => { if(R && !DECO && $('editor').classList.contains('hidden')) openEditor(); }, 700); }
 function getUp(a){ a.toUse = null; if(!a.use) return; a.x = a.use.bx; a.y = a.use.by; a.use = null; a.lift = 0; }
-function sitTick(a){ if(a.toUse && !a.path.length){ const s = seatOf(a.toUse); if(!s){ const it = a.toUse; a.toUse = null; playThing(a, it); return; } s.bx = a.x; s.by = a.y; a.toUse = null; a.use = s; a.x = s.x; a.y = s.y; a.lift = s.z; a.stance = 'stand'; a.gest = null; if(a.isMe){ UISound.play('pop'); showBanner(s.say); } }
+function sitTick(a){ if(a.toUse && !a.path.length){ const s = seatOf(a.toUse); if(!s){ const it = a.toUse; a.toUse = null; playThing(a, it); return; } s.bx = a.x; s.by = a.y; a.toUse = null; a.use = s; a.x = s.x; a.y = s.y; a.lift = s.z; a.stance = 'stand'; a.gest = null; if(a.isMe){ if(s.k === 'tub') did('splash', 'water', {size: 0.3, or: 'pop'}); else if(/log|throne|horse|rocker/.test(s.k)) did('land', 'wood', {size: 0.25, or: 'pop'}); else did('land', 'soft', {size: 0.25, or: 'pop'}); showBanner(s.say); } }
   if(a.use && (a.jump || (a.isMe && keysDown.size))) getUp(a); if(a.use && a.use.pose === 'bounce') a.lift = a.use.z + Math.abs(Math.sin(R.t * 4.4)) * 46;
   if(a.use && a.use.pose === 'lie' && Math.random() < 0.012) R.fx.push({ch: '💤', x: a.x - 0.3, y: a.y, z: 60, t: 0, life: 1.8, dz: 26, size: 15}); }
 function updateAvatar(a, dt){
   RoomMoves.tick(a, dt); sitTick(a); if(a.use) return;
   if(a.act){ a.act.t += dt; if(a.act.t >= a.act.d || (a.path && a.path.length) || a.jump || (a.isMe && keysDown.size)) a.act = null; }   // as-2 🎭 acts
   if(a.gest){ a.gest.t += dt; if(a.gest.t >= a.gest.g.d){ const sl = a.gest.g.f(1, a.gest.t).slide; a.gest = null; } }
-  if(a.jump){ a.jump.t += dt; if(a.jump.t >= RoomMoves.JUMP.len){ a.jump = null; a.jumpH = 0; } else a.jumpH = RoomMoves.heightOf(a.jump.t); }   // 🎬 mo-61: the whole jump, wind-up to landing
+  if(a.jump){ a.jump.t += dt; if(a.jump.t >= RoomMoves.JUMP.len){ a.jump = null; a.jumpH = 0; if(a.isMe) did('land', 'wood', {size: 0.3}); } else a.jumpH = RoomMoves.heightOf(a.jump.t); }   // 🎬 mo-61: the whole jump, wind-up to landing
   a.land = Math.max(0, (a.land || 0) - dt);
   if(a.stanceUntil && R.t > a.stanceUntil){ a.stance = 'stand'; a.stanceUntil = 0; }
   let moving = false;
@@ -801,7 +805,7 @@ function drawRoomAv(g, a, x, y, k){
   try { Acting.draw(g, a, x, y, k, ak, {t: a.act ? a.act.t : a.gest.t, dir: a.dir, ride: 'keep', keep: true, seed: a.name}); } catch(e){ drawAvatar(g, a, x, y, k); }
 }
 // Actions (keys, phone buttons, or the family doing them on their own)
-function doJump(a){ if(!a || a.jump) return; a.gest = null; a.stance = 'stand'; a.stanceUntil = 0; a.jump = {t: 0}; if(a.isMe){ UISound.play('whoosh'); STATS.jumps++; } }
+function doJump(a){ if(!a || a.jump) return; a.gest = null; a.stance = 'stand'; a.stanceUntil = 0; a.jump = {t: 0}; if(a.isMe){ did('swing', 'air', {size: 0.2, or: 'whoosh'}); STATS.jumps++; } }
 function setStance(a, st){ if(!a) return; a.gest = null; a.stanceUntil = 0; a.stance = a.stance === st ? 'stand' : st; if(a.isMe){ UISound.play('pop'); showBanner(a.stance === 'crouch' ? '🧎 Crouching — you move on 4 legs' : a.stance === 'lie' ? '🛌 Lying down — you belly-crawl' : '🧍 Standing up'); updateActBar(); } }
 function doAction(act){
   const m = me(); if(!m) return; Music.unlock(); hideTip();
@@ -832,7 +836,7 @@ function tapAvatarPet(a){
     try { localStorage.setItem('sp_pet_fed:' + a.name, String(Date.now())); } catch(e){}
     startPetTrick(a, 'eat'); STATS.gestures++;
     for(let i = 0; i < 5; i++) R.fx.push({ch: i % 2 ? '❤️' : '🍖', x: a.pet.x + rand(-0.3, 0.3), y: a.pet.y + rand(-0.3, 0.3), z: 26, t: 0, life: 1.1, dz: 36, size: 13});
-    showBanner('🍖 Yum! ' + petName(a) + ' is full and happy'); UISound.play('success'); return;
+    showBanner('🍖 Yum! ' + petName(a) + ' is full and happy'); did('eat', 'food', {size: 0.5, or: 'success'}); return;
   }
   const T = pick(PET_FUN); startPetTrick(a, T);
   if(T.k === 'highfive' && !a.gest) startGesture(a, GESTURES.find(x => x.k === 'highfive'));
@@ -1334,7 +1338,8 @@ const PET_SAYS = {'🐕': ['Woof! 🐶', '❤️'], '🐈': ['Meow 😺', '💤'
 function petReact(p){
   const says = PET_SAYS[p.ch] || ['❤️', '❤️'];
   const fresh = !(p.react > 0.4);
-  p.react = 1.2; p.reactCh = says[1]; showBanner(says[0]); UISound.play('pop');
+  p.react = 1.2; p.reactCh = says[1]; showBanner(says[0]); if(UISound.need) UISound.need(['beast', 'isle', 'pond']);   // 🔊 snd-7: animal voices load at the first pat
+  if(p.ch === '🐕') UISound.sfx('dog', {v: 0.4, or: 'pop'}); else if(p.ch === '🐒') UISound.sfx('monkey.coo', {v: 0.5, or: 'pop'}); else if(p.ch === '🦜') UISound.sfx('parrot', {v: 0.4, or: 'pop'}); else if(p.ch === '🐸') UISound.sfx('frog.croak', {v: 0.5, or: 'pop'}); else UISound.play('pop');
   if(p.type === 'wander' || p.type === 'follow'){ p.path = []; p.z = 0; }
   if(fresh) for(let i = 0; i < 4; i++) R.fx.push({ch: says[1], x: p.x + rand(-0.3, 0.3), y: p.y + rand(-0.3, 0.3), z: (p.z || 0) + 30, t: 0, life: 1, dz: 40, size: 14});
 }
@@ -1656,7 +1661,7 @@ function drawGiftRun(g, k){
   else if(run.phase === 'wait'){ const w = (now - run.pt) / 1000; x = to[0] + Math.sin(w * 8) * 4 * k; y = to[1] - Math.abs(Math.sin(w * 7)) * 10 * k; rot = Math.sin(w * 8) * 0.2;
     if(run.ok === true){ run.phase = 'jump'; run.pt = now; } else if(run.ok === false){ run.phase = 'back'; run.pt = now; } else if(w > 12){ run.ok = false; run.err = 'The mail is slow today — try again'; } }
   else if(run.phase === 'jump'){ const f = Math.min(1, (now - run.pt) / 450); x = to[0] + 4 * k * f; y = to[1] - Math.sin(f * Math.PI) * 26 * k + 14 * k * f; sz = 26 * k * (1 - 0.75 * f); legs = false; rot = f * 6;
-    if(f >= 1){ R.mailRun = null; R.mailCount = (R.mailCount || 0) + 1; if(MY && !MY.mine) MY.giftCount = R.mailCount; R.mailBump = now / 1000; UISound.play('drop'); for(let i = 0; i < 10; i++) R.fx.push({ch: i % 2 ? run.icon : '✨', x: N - 0.6 + rand(-0.4, 0.4), y: 0.4 + rand(0, 0.4), z: 60 + rand(0, 30), t: 0, life: 1.1, dz: 40, size: 14}); if(run.done) run.done(); return; } }
+    if(f >= 1){ R.mailRun = null; R.mailCount = (R.mailCount || 0) + 1; if(MY && !MY.mine) MY.giftCount = R.mailCount; R.mailBump = now / 1000; did('put', 'wood', {size: 0.4, or: 'drop'}); for(let i = 0; i < 10; i++) R.fx.push({ch: i % 2 ? run.icon : '✨', x: N - 0.6 + rand(-0.4, 0.4), y: 0.4 + rand(0, 0.4), z: 60 + rand(0, 30), t: 0, life: 1.1, dz: 40, size: 14}); if(run.done) run.done(); return; } }
   else { const f = Math.min(1, (now - run.pt) / 700); x = to[0] + (run.from[0] - to[0]) * f; y = to[1] + (run.from[1] - 24 * k - to[1]) * f - Math.abs(Math.sin(f * 10)) * 10 * k; g.globalAlpha = 1 - f * 0.6;
     if(f >= 1){ R.mailRun = null; g.globalAlpha = 1; UISound.play('error'); showBanner('📭 ' + (run.err || 'Could not send the gift')); return; } }
   if(legs){ const s = Math.sin(T * 14); g.strokeStyle = '#3B2A20'; g.lineWidth = 2.4 * k; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 4 * k, y + 8 * k); g.lineTo(x - 4 * k + s * 4 * k, y + 16 * k); g.moveTo(x + 4 * k, y + 8 * k); g.lineTo(x + 4 * k - s * 4 * k, y + 16 * k); g.stroke(); }
@@ -1665,7 +1670,7 @@ function drawGiftRun(g, k){
 function timeAgo(at){ const m = Math.round((Date.now() - Number(at || 0)) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; }
 function openMailbox(){
   const box = $('mailbox'), open = box.classList.contains('hidden'); closePops(); if(!open || !MY) return;
-  UISound.play('pop');
+  did('open', 'wood', {size: 0.3, or: 'pop'});
   const fresh = R.gifts || [], old = R.mailOld || [];
   box.innerHTML = '<b>📬 My mailbox</b><small>' + (fresh.length ? fresh.length + ' gift' + (fresh.length > 1 ? 's' : '') + ' to open — tap one!' : 'No new mail — your friends can send you gifts 💝') + '</small>' +
     '<div class="mails">' + fresh.map(g => '<button class="mail" data-sound="none" data-id="' + UI.esc(g.id) + '"><span class="ic">💌</span><span>From ' + UI.esc(g.from) + '<small>' + timeAgo(g.at) + ' · tap to open</small></span></button>').join('') +
@@ -1675,7 +1680,7 @@ function openMailbox(){
     google.script.run.withSuccessHandler(r => {
       R.gifts = (R.gifts || []).filter(x => x.id !== b.dataset.id); R.mailCount = R.gifts.length; R.mailOld = [{icon: r.icon, label: r.kind, from: r.from, at: Date.now()}].concat(R.mailOld || []).slice(0, 8);
       b.classList.add('pop', 'opened'); b.innerHTML = '<span class="ic">' + r.icon + '</span><span>A ' + UI.esc(r.kind) + ' from ' + UI.esc(r.from) + '!<small>just opened</small></span>';
-      UISound.play('success'); showBanner(r.icon + ' A ' + r.kind + ' from ' + r.from + '!'); R.mailBump = performance.now() / 1000;
+      did('open', 'paper', {size: 0.9, or: 'success'}); showBanner(r.icon + ' A ' + r.kind + ' from ' + r.from + '!'); R.mailBump = performance.now() / 1000;
       for(let i = 0; i < 16; i++) R.fx.push({ch: i % 2 ? r.icon : pick(['✨', '🎉', '💖']), x: N - 0.8 + rand(-0.6, 0.6), y: 0.6 + rand(0, 0.8), z: 50 + rand(0, 40), t: 0, life: 1.5, dz: 55, size: 16});
     }).withFailureHandler(e => { b.disabled = false; b.querySelector('.ic').textContent = '💌'; UI.toast((e && e.message) || 'Could not open it', 'err'); }).openGift(MY.owner, b.dataset.id);
   });
@@ -1689,7 +1694,7 @@ function myRoomTap(px, py){
   const g = null;
   if(g){ R.gifts = R.gifts.filter(x => x !== g); google.script.run.withSuccessHandler(r => { UISound.play('success'); showBanner(r.icon + ' A ' + r.kind + ' from ' + r.from + '!'); for(let i = 0; i < 14; i++) R.fx.push({ch: i % 2 ? r.icon : '✨', x: g.x + rand(-0.5, 0.5), y: g.y + rand(-0.5, 0.5), z: 20 + rand(0, 40), t: 0, life: 1.4, dz: 50, size: 16}); }).withFailureHandler(() => {}).openGift(MY.owner, g.id); return true; }
   const m = near(R.mess || []);
-  if(m){ R.mess = R.mess.filter(x => x !== m); UISound.play('pop'); R.fx.push({ch: '✨', x: m.x, y: m.y, z: 10, t: 0, life: 0.8, dz: 30, size: 16});
+  if(m){ R.mess = R.mess.filter(x => x !== m); did('pick', 'soft', {or: 'pop'}); R.fx.push({ch: '✨', x: m.x, y: m.y, z: 10, t: 0, life: 0.8, dz: 30, size: 16});
     if(S.messy && !R.mess.length) delete S.messy[MY.owner];
     renderMyBar();
     if(!R.mess.length){ showBanner('✨ All tidy! Thank you, ' + S.me + '!'); UISound.play('success'); google.script.run.withSuccessHandler(() => refreshItems()).withFailureHandler(() => {}).tidyRoom(S.me, MY.owner); }
@@ -1755,8 +1760,8 @@ function renderDeco(){
   if(artOn()) box.querySelectorAll('[data-pic]').forEach(e => { const f = FURNI[e.dataset.pic], c = document.createElement('canvas'); c.className = 'pic'; c.width = 144; c.height = 116; if(!RoomArt.pic(c, Object.assign({w: f.w, d: f.d}, f.it))) return; const lock = e.textContent === '🔒'; e.replaceWith(c); if(lock) c.style.cssText = 'filter:grayscale(1);opacity:.45'; if(lock) c.insertAdjacentHTML('afterend', '<em class="dlk">🔒</em>'); });
   box.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { D.cat = b.dataset.cat; const x = box.querySelector('.deco-cats').scrollLeft; renderDeco(); box.querySelector('.deco-cats').scrollLeft = x; });
   box.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { D.tab = b.dataset.tab; renderDeco(); });
-  box.querySelectorAll('[data-spot]').forEach(b => b.onclick = () => { const s = Number(b.dataset.spot); L.walls = (L.walls || []).filter(w => w.s !== s && w.id !== D.wallHold); L.walls.push({id: D.wallHold, s}); D.wallHold = null; UISound.play('success'); applyDeco(); renderDeco(); });
-  box.querySelectorAll('[data-unhang]').forEach(b => b.onclick = () => { L.walls = (L.walls || []).filter(w => w.s !== Number(b.dataset.unhang)); UISound.play('pop'); applyDeco(); renderDeco(); });
+  box.querySelectorAll('[data-spot]').forEach(b => b.onclick = () => { const s = Number(b.dataset.spot); L.walls = (L.walls || []).filter(w => w.s !== s && w.id !== D.wallHold); L.walls.push({id: D.wallHold, s}); D.wallHold = null; did('put', 'wood', {size: 0.3, or: 'success'}); applyDeco(); renderDeco(); });
+  box.querySelectorAll('[data-unhang]').forEach(b => b.onclick = () => { L.walls = (L.walls || []).filter(w => w.s !== Number(b.dataset.unhang)); did('pick', 'wood', {or: 'pop'}); applyDeco(); renderDeco(); });
   box.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { const id = b.dataset.id; if(FURNI[id] && FURNI[id].wall){ D.wallHold = D.wallHold === id ? null : id; D.holding = null; D.sel = -1; renderDeco(); return; } if(decoLocked(id)){ UISound.play('error'); UI.toast('🔒 ' + FURNI[id].n + ' — ' + nextHow(lineOf('furni')), 'info'); return; } if(L.items.length >= MAX_THINGS){ UI.toast('Your room is full (' + MAX_THINGS + ' things)', 'info'); return; } D.holding = D.holding === id ? null : id; D.sel = -1; D.moving = false; renderDeco(); });
   box.querySelectorAll('[data-wall]').forEach(b => b.onclick = () => { const i = Number(b.dataset.wall); if(styleLocked('wall', i)){ UISound.play('error'); UI.toast('🔒 ' + nextHow(lineOf('roomstyle')), 'info'); return; } L.wall = i; applyDeco(); renderDeco(); });
   box.querySelectorAll('[data-floor]').forEach(b => b.onclick = () => { const i = Number(b.dataset.floor); if(styleLocked('floor', i)){ UISound.play('error'); UI.toast('🔒 ' + nextHow(lineOf('roomstyle')), 'info'); return; } L.floor = i; applyDeco(); renderDeco(); });
@@ -1795,19 +1800,19 @@ function rotateSel(){
   const tries = [[o.x, o.y], [Math.min(o.x, N - w), Math.min(o.y, N - d)], [o.x - 1, o.y], [o.x, o.y - 1], [o.x + 1, o.y], [o.x, o.y + 1]];
   const at = tries.find(([x, y]) => fits(L, o.id, x, y, D.sel, r));
   if(!at){ UISound.play('error'); showBanner('No space to turn it here — move it first'); return; }
-  o.r = r; o.x = at[0]; o.y = at[1]; if(!r) delete o.r; UISound.play('pop'); applyDeco(); renderDeco();
+  o.r = r; o.x = at[0]; o.y = at[1]; if(!r) delete o.r; did('turn', 'wood', {or: 'pop'}); applyDeco(); renderDeco();
 }
 function decoTap(px, py){
   const D = DECO, L = D.layout, [fx, fy] = screenToGrid(px, py), gx = Math.floor(fx), gy = Math.floor(fy);
   if(D.holding){ const f = FURNI[D.holding], x = Math.min(Math.max(0, gx), N - f.w), y = Math.min(Math.max(0, gy), N - f.d);
-    if(fits(L, D.holding, x, y, -1, 0)){ L.items.push({id: D.holding, x, y}); D.sel = L.items.length - 1; D.holding = null; UISound.play('pop'); applyDeco(); } else { UISound.play('error'); showBanner('No room there — try another spot'); } renderDeco(); return; }
+    if(fits(L, D.holding, x, y, -1, 0)){ L.items.push({id: D.holding, x, y}); D.sel = L.items.length - 1; D.holding = null; did('put', 'wood', {size: Math.min(0.9, 0.2 + 0.15 * f.w * f.d), or: 'pop'}); applyDeco(); } else { UISound.play('error'); showBanner('No room there — try another spot'); } renderDeco(); return; }
 }
 // Drag to move: press on a thing (it lifts up), slide it, let go to set it down. Red = it can't go there.
 function decoDown(px, py, e){
   const D = DECO; if(D.holding) return decoTap(px, py);
   const [fx, fy] = screenToGrid(px, py), gx = Math.floor(fx), gy = Math.floor(fy), i = itemAt(D.layout, gx, gy);
   D.sel = i; D.drag = null;
-  if(i >= 0){ const o = D.layout.items[i]; D.drag = {i, gx, gy, ox: o.x, oy: o.y, ok: true, moved: false}; o.lifted = true; UISound.play('pop'); applyDeco(); try { $('stage').setPointerCapture(e.pointerId); } catch(err){} }
+  if(i >= 0){ const o = D.layout.items[i]; D.drag = {i, gx, gy, ox: o.x, oy: o.y, ok: true, moved: false}; o.lifted = true; did('pick', 'wood', {or: 'pop'}); applyDeco(); try { $('stage').setPointerCapture(e.pointerId); } catch(err){} }
   renderDeco();
 }
 function decoMove(px, py){
@@ -1821,7 +1826,7 @@ function decoUp(){
   const D = DECO; if(!D || !D.drag) return;
   const dr = D.drag, o = D.layout.items[dr.i]; o.lifted = false;
   if(!dr.ok){ o.x = dr.ox; o.y = dr.oy; UISound.play('error'); showBanner('No room there — it went back'); }
-  else if(dr.moved) UISound.play('tap');
+  else if(dr.moved){ const q = fp(o); did('put', 'wood', {size: Math.min(0.9, 0.2 + 0.15 * q[0] * q[1]), or: 'drop'}); }
   D.drag = null; applyDeco(); renderDeco();
 }
 function applyDeco(){ rebuildMyRoom(DECO.layout); }
@@ -1865,7 +1870,7 @@ function hasHand(a, id){ const h = eqOf(fixAv(a.av), 'hand'); return h && (!id |
 function doSwing(a){
   if(!a) return; const sw = SWINGS[swingNo++ % SWINGS.length];
   a.stance = 'stand'; a.stanceUntil = 0; a.path = []; a.gest = {g: sw, t: 0};
-  if(a.isMe){ UISound.play('whoosh'); STATS.gestures++; showBanner('⚔️ ' + sw.n + '!');
+  if(a.isMe){ did('swing', 'blade', {size: 0.4, or: 'whoosh'}); STATS.gestures++; showBanner('⚔️ ' + sw.n + '!');
     if(!hasHand(a, 'sword') && !hintedSword){ hintedSword = true; setTimeout(() => showBanner('Tip: pass a Checkers or Chess level to get the laser sword ⚔️'), 1200); } }
 }
 // ⚔️ Hold to throw (plan 11r): hold the ⚔️ button / key — a charge bar fills and the 💪 grows; let go in a zone:
@@ -1904,7 +1909,7 @@ function doThrow(a, T, power){
   const h = eqOf(fixAv(a.av), 'hand'), bi = h && h.id === 'sword' ? ((h.o || {}).blade || 0) : -1;
   setTimeout(() => { if(!R) return; a.swordOut = true;
     R.fx.push({sword: T.k, owner: a, x: a.x, y: a.y, dir: a.dir, t: 0, life: T.life, power, blade: bi, hits: new Set()}); }, 180);
-  if(a.isMe){ UISound.play('whoosh'); STATS.gestures++; showBanner('⚔️ ' + T.ic + ' ' + T.n + '!');
+  if(a.isMe){ did('swing', 'blade', {size: 0.7, or: 'whoosh'}); STATS.gestures++; showBanner('⚔️ ' + T.ic + ' ' + T.n + '!');
     if(!hasHand(a, 'sword') && !hintedSword){ hintedSword = true; setTimeout(() => showBanner('Tip: pass a Checkers or Chess level to get the laser sword ⚔️'), 1300); } }
 }
 // Where a thrown sword is at time t (grid x, y and height z) — one rule per throw kind.
@@ -1929,7 +1934,7 @@ function updateSwords(){
     const knock = e => { if(f.hits.has(e) || e === f.owner) return false; if(Math.hypot(e.x - p.x, e.y - p.y) > 0.55) return false; f.hits.add(e); return true; };
     R.avatars.forEach(o => { if(knock(o)){ o.gest = {g: WOBBLE, t: 0}; o.stance = 'stand'; o.path = []; } });
     R.pets.forEach(pt => { if(['dj', 'crowd', 'window', 'bowl', 'hang'].includes(pt.type)) return; if(knock(pt)){ pt.react = 1.2; pt.reactCh = '💫'; } });
-    if(f.t + 0.05 >= f.life && f.owner && f.owner.swordOut){ f.owner.swordOut = false; f.owner.gest = {g: CATCH_POSE, t: 0}; if(f.owner.isMe) UISound.play('pop'); }
+    if(f.t + 0.05 >= f.life && f.owner && f.owner.swordOut){ f.owner.swordOut = false; f.owner.gest = {g: CATCH_POSE, t: 0}; if(f.owner.isMe) did('pick', 'metal', {or: 'pop'}); }
   });
 }
 function drawSword(g, f, k){
@@ -1987,9 +1992,9 @@ function doBeast(a, which){
   let i = which != null ? which : Math.floor(Math.random() * BEAST_MOVES.length); if(which == null && i === beastNo) i = (i + 1) % BEAST_MOVES.length; beastNo = i;
   const M = BEAST_MOVES[i], G = beastGesture(M, v);
   a.stance = 'stand'; a.stanceUntil = 0; a.path = []; a.gest = {g: G, t: 0};
-  if(a.isMe){ UISound.play('whoosh'); STATS.gestures++; showBanner(M.ic + ' ' + RIDE_LOOK[v].n + ': ' + G.n + '!'); }
+  if(a.isMe){ if(M.k === 'roar') UISound.sfx('roar.dragon', {v: 0.5, or: 'whoosh'}); else did('swing', 'air', {size: 0.9, or: 'whoosh'}); STATS.gestures++; showBanner(M.ic + ' ' + RIDE_LOOK[v].n + ': ' + G.n + '!'); }
   if(M.k === 'stomp') setTimeout(() => {   // shockwave all around: like Power Push but in every direction
-    if(!R) return; R.fx.push({ring: true, floor: true, x: a.x, y: a.y, dir: 0, t: 0, life: 0.8});
+    if(!R) return; if(a.isMe) did('land', 'soft', {size: 1}); R.fx.push({ring: true, floor: true, x: a.x, y: a.y, dir: 0, t: 0, life: 0.8});
     const near = e => { const d = Math.hypot(e.x - a.x, e.y - a.y); return d > 0.1 && d < 2.8; };
     const shove = (e, far) => { const dx = e.x - a.x, dy = e.y - a.y, d = Math.hypot(dx, dy) || 1; for(let s = 0; s < 6; s++){ const nx = e.x + dx / d * far / 6, ny = e.y + dy / d * far / 6; if(nx > 0.4 && ny > 0.4 && nx < N - 0.4 && ny < N - 0.4 && free(nx, ny)){ e.x = nx; e.y = ny; } } e.path = []; };
     R.pets.forEach(p => { if(['dj', 'crowd', 'window', 'bowl', 'hang'].includes(p.type) || !near(p)) return; shove(p, 1.2); p.react = 1.2; p.reactCh = '💫'; });
@@ -2377,4 +2382,4 @@ boot();
 </body>
 </html>
 
-<!-- (11r+af-4+as-2+24g-3+24g-3b+rm-1+rf-1+rf-1b+rf-2+rf-3+mo-61) END OF Room.html -->
+<!-- (11r+af-4+as-2+24g-3+24g-3b+rm-1+rf-1+rf-1b+rf-2+rf-3+mo-61+snd-7) END OF Room.html -->

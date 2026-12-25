@@ -473,7 +473,7 @@ function renderJournal(){
       (gsOf(r).length ? '<span class="wj-gs">' + gsOf(r).map(g => '<span>' + UI.esc(JOURNAL_GAME(g)) + '</span>').join('') + '</span>' : '') + '</button>').join('') + '</div>';
   box.querySelectorAll('[data-jf]').forEach(b => b.onclick = () => { JF = b.dataset.jf; UISound.play('tap'); renderJournal(); });
   const words = shown.map(r => r[0]), pics = {}; shown.forEach(r => { pics[r[0]] = r[4] || ''; });
-  box.querySelectorAll('.wj-word').forEach(b => b.onclick = () => { UISound.play('pop'); WordPool.card(words, words.indexOf(b.dataset.w), {game: 'collection', from: 'journal', pic: w => pics[w] || ''}); });
+  box.querySelectorAll('.wj-word').forEach(b => b.onclick = () => { did('pick', 'paper', {or: 'pop'}); WordPool.card(words, words.indexOf(b.dataset.w), {game: 'collection', from: 'journal', pic: w => pics[w] || ''}); });
 }
 // 🌟 Mystical Beasts shelf (plan 11q): gold frame, a kid-friendly story for each, and both locks (miles + beast quest).
 function renderBeasts(l, have, miles, quests){
@@ -560,11 +560,11 @@ function renderBook(){
   fb.querySelectorAll('[data-bf]').forEach(b => b.onclick = () => { BOOK_F = b.dataset.bf; BOOK_N = 24; renderBook(); });
   const list = bookList();
   if(!list.length){ box.innerHTML = '<div class="book-empty">📚 No comics yet. Make the first one with 🎨 — and the games will add their best moments here soon!</div>'; return; }
-  box.innerHTML = list.slice(0, BOOK_N).map(c => '<button class="bk-cover" data-sound="pop" data-cid="' + c.id + '"><canvas></canvas><b>#' + c.issue + ' · ' + UI.esc(c.title || 'Untitled') + '</b><small>' + GAME_ICON(c.game) + ' ' + UI.esc(c.made.slice(5, 10)) + (c.votes ? ' · 👍 ' + c.votes : '') + '</small>' + (c.id === BOOK.cotd ? '<br><span class="cotd">🏅 TODAY</span>' : '') + '</button>').join('') +
+  box.innerHTML = list.slice(0, BOOK_N).map(c => '<button class="bk-cover" data-sound="none" data-cid="' + c.id + '"><canvas></canvas><b>#' + c.issue + ' · ' + UI.esc(c.title || 'Untitled') + '</b><small>' + GAME_ICON(c.game) + ' ' + UI.esc(c.made.slice(5, 10)) + (c.votes ? ' · 👍 ' + c.votes : '') + '</small>' + (c.id === BOOK.cotd ? '<br><span class="cotd">🏅 TODAY</span>' : '') + '</button>').join('') +
     (list.length > BOOK_N ? '<button class="chip" data-sound="pop" id="book-more" style="align-self:center">➕ ' + (list.length - BOOK_N) + ' more</button>' : '');
   box.querySelectorAll('[data-cid]').forEach(b => { const c = list.find(x => x.id === b.dataset.cid), cv = b.querySelector('canvas'), key = c.id + '|' + JSON.stringify(bookAv(c.player));
     let src = BOOK_COVERS.get(key); if(!src){ src = document.createElement('canvas'); try { Comic.render(src, Comic.cover(Comic.expand(c.page, bookAv), {issue: c.issue}), {w: 124, h: 165, t: 0.5, still: true, dpr: 2}); } catch(e){} BOOK_COVERS.set(key, src); }
-    cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); b.onclick = () => openReader(c.id); });
+    cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); b.onclick = () => { did('open', 'paper', {size: 0.5, or: 'pop'}); openReader(c.id); }; });
   const more = $('book-more'); if(more) more.onclick = () => { BOOK_N += 24; renderBook(); };
 }
 function sheetEl(){ let el = $('ck-sheet'); if(!el){ el = document.createElement('div'); el.id = 'ck-sheet'; el.className = 'ck-sheet'; el.onclick = e => { if(e.target === el) closeSheet(); }; document.body.appendChild(el); } el.classList.remove('hidden'); return el; }
@@ -574,14 +574,16 @@ function playOn(cv, pg, W, H){ cancelAnimationFrame(BOOK_RAF); const t0 = perfor
   const step = now => { if(!cv.isConnected) return; const t = (now - t0) / 1000; Comic.render(cv, pg, {w: W, h: H, t: reduce ? 0.5 : t, reveal: reduce ? 1 : Math.min(1, t / (n * 0.5)), lang: Comic.lang(CURRENT_PLAYER), still: reduce}); if(!reduce && t < 40) BOOK_RAF = requestAnimationFrame(step); };
   BOOK_RAF = requestAnimationFrame(step); }
 // 📖 the reader: one comic at a time, ‹ › flip, 👍 (one per player per day), 🔊, 🗑️ for the owner
+const did = (v, m, o) => { if(window.UISound && UISound.did) UISound.did(v, m, o); };   // 🔊 snd-7: comics and cards are paper
+try { if(window.UISound && UISound.world) UISound.world(['paper'], ['turn', 'open', 'pick']); } catch(e){}
 function openReader(id){
   const list = bookList(), i = list.findIndex(c => c.id === id); if(i < 0) return; const c = list[i], {W, H} = pageSize(), me = CURRENT_PLAYER, voted = (BOOK.votedToday || {})[me] === c.id;
   const el = sheetEl(); el.innerHTML = '<div class="ck-sheet-in t-card" role="dialog" aria-label="Comic"><h3>#' + c.issue + ' · ' + UI.esc(c.title || 'Untitled') + '</h3><canvas style="width:' + W + 'px;height:' + H + 'px"></canvas>' +
     '<div class="meta">' + GAME_ICON(c.game) + ' ' + UI.esc(c.game === 'maker' ? 'made by ' + c.player : c.game) + ' · ' + UI.esc(c.made) + (c.id === BOOK.cotd ? ' · 🏅 Comic of the day' : '') + '</div>' +
-    '<div class="ck-row"><button class="ck-btn" data-sound="nav" id="rd-prev"' + (i > 0 ? '' : ' disabled') + '>‹</button><button class="ck-btn go" data-sound="pop" id="rd-vote"' + (me && me !== c.player ? '' : ' disabled') + '>👍 ' + c.today + (voted ? ' · yours' : '') + '</button>' +
-    '<button class="ck-btn" data-sound="pop" id="rd-say">🔊</button>' + (me && me === c.player ? '<button class="ck-btn" data-sound="pop" id="rd-del">🗑️</button>' : '') + '<button class="ck-btn" data-sound="nav" id="rd-next"' + (i < list.length - 1 ? '' : ' disabled') + '>›</button><button class="ck-btn" data-sound="nav" id="rd-close">✕ Close</button></div></div>';
+    '<div class="ck-row"><button class="ck-btn" data-sound="none" id="rd-prev"' + (i > 0 ? '' : ' disabled') + '>‹</button><button class="ck-btn go" data-sound="pop" id="rd-vote"' + (me && me !== c.player ? '' : ' disabled') + '>👍 ' + c.today + (voted ? ' · yours' : '') + '</button>' +
+    '<button class="ck-btn" data-sound="pop" id="rd-say">🔊</button>' + (me && me === c.player ? '<button class="ck-btn" data-sound="pop" id="rd-del">🗑️</button>' : '') + '<button class="ck-btn" data-sound="none" id="rd-next"' + (i < list.length - 1 ? '' : ' disabled') + '>›</button><button class="ck-btn" data-sound="nav" id="rd-close">✕ Close</button></div></div>';
   playOn(el.querySelector('canvas'), Comic.expand(c.page, bookAv), W, H);
-  $('rd-close').onclick = closeSheet; $('rd-prev').onclick = () => openReader(list[i - 1].id); $('rd-next').onclick = () => openReader(list[i + 1].id);
+  $('rd-close').onclick = closeSheet; $('rd-prev').onclick = () => { did('turn', 'paper', {or: 'nav'}); openReader(list[i - 1].id); }; $('rd-next').onclick = () => { did('turn', 'paper', {or: 'nav'}); openReader(list[i + 1].id); };
   $('rd-say').onclick = () => { try { const words = c.page.panels.map(p => (p.bub && p.bub.text) || (p.sfx && p.sfx.text) || '').filter(Boolean).join('. '); if(window.speechSynthesis && words){ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(words.replace(/[^\w\s,!?'.-]/g, '')); u.pitch = 1.2; speechSynthesis.speak(u); } } catch(e){} };
   $('rd-vote').onclick = () => withPin(me, '👍 Give your vote of the day', pin => { const b = $('rd-vote'); UI.busy(b, 'collection', 'Voting');
     google.script.run.withSuccessHandler(bk => { BOOK = bk; UISound.play('success'); UI.toast('👍 Your vote of the day went to #' + c.issue + '!'); renderBook(); openReader(c.id); }).withFailureHandler(e => { UI.idle(b); pinFail(me, e); }).voteComic(me, c.id, pin); });
@@ -633,7 +635,7 @@ function openArtCard(a){
     '<div class="row"><span>Tools</span><b>' + (a.tools || []).map(t => ART_TOOL_N[t] || t).join(' · ') + '</b></div><div class="row"><span>Made by</span><b>' + UI.esc(a.maker) + ((a.team || []).length ? ' + ' + a.team.map(UI.esc).join(' + ') : '') + '</b></div>' +
     '<div class="row"><span>Date</span><b>' + UI.esc(String(a.made || '').slice(0, 10)) + '</b></div><div class="row"><span>⭐ Stars</span><b>' + (a.stars ? '⭐'.repeat(a.stars) : '—') + '</b></div>';
   const cv = document.querySelector('#art-card-in canvas'); if(window.artDraw) artDraw(cv.getContext('2d'), a.look, 180, 330, 270, 1);
-  document.getElementById('art-card').classList.remove('hidden'); UISound.play('pop');
+  document.getElementById('art-card').classList.remove('hidden'); did('pick', 'paper', {or: 'pop'});
 }
 function load(){
   const close = UI.section($('grid'), 'collection');
@@ -649,4 +651,4 @@ load();
 </script>
 </body>
 </html>
-<!-- (11m-2+11j+11i+11x-1+11y-4+sb-4+pp-4+ebr-4+bc-1+gr-4+wd-13+gs-4+af-4+sb2-2+as-2+ck-1b+size-1+td-1+pd-1+pk-1+sc-1+sc-2b+pd-4c+mm-1+fd-1b+ar-r1c-b+24g-3+24g-3b+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+paintpult-r0+24wp+wp-5+pb-r0+db-r0a+fl-c2+fl-j2+nog-r1+tg-r0+fl-c4a+sort-b1+ty-r0+gd-r0+cs-r0+gk-r0+ge-r0+nb-r1+pul-r0+st-r0+b5d) END OF Collection.html -->
+<!-- (11m-2+11j+11i+11x-1+11y-4+sb-4+pp-4+ebr-4+bc-1+gr-4+wd-13+gs-4+af-4+sb2-2+as-2+ck-1b+size-1+td-1+pd-1+pk-1+sc-1+sc-2b+pd-4c+mm-1+fd-1b+ar-r1c-b+24g-3+24g-3b+gp-r0+cc-r0+ss-r0+iw-r1+cw-r0+paintpult-r0+24wp+wp-5+pb-r0+db-r0a+fl-c2+fl-j2+nog-r1+tg-r0+fl-c4a+sort-b1+ty-r0+gd-r0+cs-r0+gk-r0+ge-r0+nb-r1+pul-r0+st-r0+b5d+snd-7) END OF Collection.html -->

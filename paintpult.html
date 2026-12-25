@@ -914,15 +914,15 @@ cv.addEventListener('pointerup', e => { const d = G && G.drag; if(!d || d.id !==
 cv.addEventListener('pointercancel', () => { if(G){ G.drag = null; G.place = null; } });
 // ✋ pp-r2b placing (Aowu pick C ⭐): grab a piece on YOUR island → it floats and follows your finger square by square (only where it fits) · a tap = turn it
 function placeDown(e, px, py){ if(V.fly && V.camTo > 0.5){ peek('me'); return; } const at = cellAt(V.me, px, py); if(!at) return; const n = G.M.n, B = G.M.me.board, id = B.who[at[0] * n + at[1]]; if(id < 0) return;
-  const p = B.pieces[id]; G.place = {id, pid: e.pointerId, gr: at[0] - p.r, gc: at[1] - p.c, sx: px, sy: py, moved: false, t: G.t}; G.picked = /* 🧩 the piece ↔ Flip works on */ id; try { cv.setPointerCapture(e.pointerId); } catch(_){} UISound.play('tap'); }
+  const p = B.pieces[id]; G.place = {id, pid: e.pointerId, gr: at[0] - p.r, gc: at[1] - p.c, sx: px, sy: py, moved: false, t: G.t}; G.picked = /* 🧩 the piece ↔ Flip works on */ id; try { cv.setPointerCapture(e.pointerId); } catch(_){} UISound.did('pick', 'wood', {size: .3, or: 'tap'}); }
 cv.addEventListener('pointermove', e => { const q = G && G.place; if(!q || q.pid !== e.pointerId) return; const rr = cv.getBoundingClientRect(), x = e.clientX - rr.left, y = e.clientY - rr.top;
   if(Math.hypot(x - q.sx, y - q.sy) > 10) q.moved = true; if(!q.moved) return; const at = cellAt(V.me, x, y); if(!at) return;
   const p = G.M.me.board.pieces[q.id], r = ppClamp(at[0] - q.gr, 0, G.M.n - 1), c = ppClamp(at[1] - q.gc, 0, G.M.n - 1);   // 🧩 pp-r4b: the grabbed square stays under your finger (straight: gr / gc is 0 across the line)
   const ok = PPE.canPlace(G.M.me.board, p.len, r, c, p.dir, G.M.noTouch, q.id, p.k); q.ghost = {cells: PPE.cellsFor(p.k, r, c, p.dir), ok};   // 👻 where it would land: green fits · red doesn't
   if(ok && PPE.movePiece(G.M, 'me', q.id, r, c, p.dir)){ UISound.play('tap'); G.flash.push({side: 'me', piece: q.id, t: G.t}); } });
 cv.addEventListener('pointerup', e => { const q = G && G.place; if(!q || q.pid !== e.pointerId) return; G.place = null;
-  if(q.moved){ moment('place', G.t); actNow(G.me, 'place'); UISound.play('pop'); return; }
-  if(PPE.turnPiece(G.M, 'me', q.id)){ UISound.play('pop'); G.flash.push({side: 'me', piece: q.id, t: G.t}); moment('place', G.t); }
+  if(q.moved){ moment('place', G.t); actNow(G.me, 'place'); UISound.did('put', 'wood', {or: 'pop'}); return; }
+  if(PPE.turnPiece(G.M, 'me', q.id)){ UISound.did('put', 'wood', {size: .3, or: 'pop'}); G.flash.push({side: 'me', piece: q.id, t: G.t}); moment('place', G.t); }
   else { UISound.play('error'); say('No room to turn it there — drag it first!', 'small'); } });
 addEventListener('touchstart', () => { if(!document.body.classList.contains('touchy')){ document.body.classList.add('touchy'); if(G) layout(); } }, {passive: true});
 if(window.matchMedia && matchMedia('(pointer: coarse)').matches) document.body.classList.add('touchy');
@@ -985,7 +985,7 @@ function preReact(){ if(!PP_MO_ON || G.ch || G.pz) return;
     const hit = willHit(b); b.pre = 0; if(hit === null || hit === mine) return;
     if(actStart(G.me, kind, b.land)) b.pre = 1; }); }
 function actNow(A, kind){ if(actStart(A, kind, G.t)) A.act.run.at(Math.max(G.t, A.act.run.contactT || G.t) + 1e-6); }   // a reaction: contact = THIS moment
-function actTick(A){ if(A === G.me && A.act){ const PR = myProps(); if(PR && PR.clicks > (A.clk || 0)) UISound.play('tap'); A.clk = PR ? PR.clicks : 0; }   // 🪵 clack-clack: one tick per crank click
+function actTick(A){ if(A === G.me && A.act){ const PR = myProps(); if(PR && PR.clicks > (A.clk || 0)) UISound.did('hit', 'wood', {size: .1, often: true, or: 'tap'}); A.clk = PR ? PR.clicks : 0; }   // 🪵 clack-clack: one tick per crank click
   if(!A || !A.act) return; const f = A.act.run.at(G.t + 1e-7); if(f.done) A.act = null; }
 const moment = (kind, t) => { window.PP_MOMENTS.push({kind, t}); if(window.PP_MOMENTS.length > 300) window.PP_MOMENTS.shift(); };
 
@@ -1070,9 +1070,9 @@ function radioFire(){ const R = G && G.radio; if(!R || R.c == null || R.r == nul
 function radioTick(){ if(!G || !G.radio || !radioOn()) return; const k = G.M.turn + ':' + (G.busy ? 1 : 0) + ':' + G.M.me.shots; if(k !== G.radioK){ G.radioK = k; radioShow(); } }
 // ↔ pp-r4b: flip the 🏡 L you touched last (else the first one) — a mirror image, the same squares count
 function flipPiece(){ if(!G || G.phase !== 'hide') return; const B = G.M.me.board, p0 = B.pieces[G.picked], p = p0 && PPE.canMirror(p0.k) ? p0 : B.pieces.find(q => PPE.canMirror(q.k)); if(!p) return;
-  if(PPE.mirrorPiece(G.M, 'me', p.id)){ G.picked = p.id; UISound.play('pop'); G.flash.push({side: 'me', piece: p.id, t: G.t}); moment('place', G.t); actNow(G.me, 'place'); }
+  if(PPE.mirrorPiece(G.M, 'me', p.id)){ G.picked = p.id; UISound.did('put', 'wood', {size: .3, or: 'pop'}); G.flash.push({side: 'me', piece: p.id, t: G.t}); moment('place', G.t); actNow(G.me, 'place'); }
   else { UISound.play('error'); say('No room to flip it there — drag it first!', 'small'); } }
-function shufflePieces(){ if(!G || G.phase !== 'hide') return; PPE.reshuffle(G.M, 'me', (Date.now() >>> 0) ^ Math.floor(Math.random() * 1e9)); UISound.play('pop'); G.flash.push({side: 'me', all: true, t: G.t}); moment('place', G.t); actNow(G.me, 'place'); }
+function shufflePieces(){ if(!G || G.phase !== 'hide') return; PPE.reshuffle(G.M, 'me', (Date.now() >>> 0) ^ Math.floor(Math.random() * 1e9)); UISound.did('put', 'wood', {size: .7, or: 'pop'}); G.flash.push({side: 'me', all: true, t: G.t}); moment('place', G.t); actNow(G.me, 'place'); }
 function startBattle(){
   if(!G || G.phase !== 'hide') return; G.phase = 'battle'; $('pp-hide').classList.add('hidden');
   G.tgt = G.M.foe.id; radioBuild(); buildTabs(); layout(); peek('foe'); dockBalls(); G.wait = G.t + 0.8; saveWatch();
@@ -1123,14 +1123,14 @@ function botTurn(){
 }
 function shownCell(tgt, r, c){ if(tgt === 'me') return cellCentre(V.me, r, c); return tgt === G.tgt ? cellCentre(V.foe, r, c) : null; }
 function snd(code, old, o){ if(UISound.sfx) return UISound.sfx(code, Object.assign({or: old}, o)); if(old) UISound.play(old); return false; }   // 🔊 tu-2b: the old sound plays while a real one is not there yet
-UISound.need && UISound.need(['toon', 'wood', 'beast', 'win']);
+UISound.need && UISound.need(['toon', 'wood', 'beast', 'win']); UISound.world && UISound.world(['wood', 'water', 'bang'], ['hit', 'put', 'pick', 'splash', 'pop', 'lose']);   // 🔊 snd-7
 function launch(P){   // CONTACT of the lever → the ball leaves the catapult
   moment(P.who === 'me' ? 'throw' : 'botThrow', P.launchAt);   // the planned contact tick (the frame that reaches it fires both)
   const src = catapultTip(P.who); let dst = shownCell(P.tgt, P.r, P.c), LA = null;
   if(P.aim){ LA = PPE.aimLand(G.M, P.tgt, P.ax, P.ay); const SB = shownBoard(P.tgt); dst = !SB || !LA ? null : LA.sea ? boardPt(SB, LA.x, LA.y) : cellCentre(SB, LA.r, LA.c); }
   G.balls.push({who: P.who, tgt: P.tgt, r: P.r, c: P.c, kind: P.kind, dir: P.dir, aim: !!P.aim, ax: P.ax, ay: P.ay, t0: P.launchAt, land: P.launchAt + FLIGHT * (G.flight || 1), from: src, to: dst || {x: V.w + 40, y: -40}, hidden: !dst,
     col: P.who === 'me' ? G.me.paint : rivalOf(P.who).paint});
-  G.arm[P.who] = G.t; UISound.play('whoosh'); snd('wood.creak', '', {v: P.who === 'me' ? .6 : .4});   /* 🔊 tu-2b */ if(G.ch) PpChase.launched(G.balls[G.balls.length - 1]);   // 🕹️ pp-r4c: where it REALLY lands (🚂 a point, not a square)
+  G.arm[P.who] = G.t; UISound.did('hit', 'wood', {size: P.who === 'me' ? .6 : .4, or: 'whoosh'});   /* 🔊 snd-7: the arm knocks on its stop */ if(G.ch) PpChase.launched(G.balls[G.balls.length - 1]);   // 🕹️ pp-r4c: where it REALLY lands (🚂 a point, not a square)
 }
 function landBall(b){
   if(G.ch) return PpChase.land(b);   // 🕹️ pp-r4c
@@ -1146,8 +1146,8 @@ function landBall(b){
   if(sea && shown){ const at = boardPt(shown, sea.x, sea.y); ripple(at.x, at.y, shown.s); ripple(at.x, at.y, shown.s * 1.4); }
   if(pw && b.kind === 'flare' && shown){ const at = cellCentre(shown, b.r, b.c); G.fx.push({k: 'flare', x: at.x, y: at.y, s: shown.s, t: G.t, life: 1.1}); }
   if(pw && b.kind === 'rainbow' && shown) G.fx.push({k: 'rainbow', cells: pw.cells, B: shown, t: G.t, life: 1});
-  if(anyHit) snd('splat', painted.length ? 'success' : 'drop'); else if(pw && b.kind === 'flare') UISound.play('pop'); else snd('water.splash', 'bump', {v: .7});
-  if(painted.length){ snd('wood.big', '', {v: .6, delay: .12}); if(b.who === 'me') snd('parrot', '', {v: .5, delay: .6}); }
+  if(anyHit) snd('splat', painted.length ? 'success' : 'drop'); else if(pw && b.kind === 'flare') UISound.did('pop', 'bang', {size: .2, or: 'pop'}); else snd('water.splash', 'bump', {v: .7});
+  if(painted.length){ UISound.did('good', {delay: .2}); if(b.who === 'me') snd('parrot', '', {v: .5, delay: .6}); }
   const tag = sea ? '🌊' : PPE.coord(b.r, b.c);
   if(b.who === 'me'){
     G.throwsMine++;
@@ -1188,7 +1188,7 @@ function luckyStep(){ const M = G.M; if(G.phase !== 'battle' || M.over || M.turn
   const live = PPE.others(M, 'me').filter(s0 => !s0.out).map(s0 => s0.id); if(!live.length) return;
   if(G.luckyAt !== M.me.shots && !G.spin){ G.spin = {t0: G.t, pick: live[Math.floor(Math.random() * live.length)], k: -1}; G.luckyAt = M.me.shots; }
   const sp = G.spin; if(!sp) return; const u = G.t - sp.t0, k = Math.floor(u / 0.14);
-  if(u < 0.98){ if(k !== sp.k){ sp.k = k; G.tgt = live[k % live.length]; tabsMark(); UISound.play('select'); } G.wait = Math.max(G.wait || 0, G.t + 0.2); return; }
+  if(u < 0.98){ if(k !== sp.k){ sp.k = k; G.tgt = live[k % live.length]; tabsMark(); UISound.did('count'); } G.wait = Math.max(G.wait || 0, G.t + 0.2); return; }
   G.spin = null; peek(sp.pick); UISound.play('pop'); say('🎲 Lucky throw: ' + rivalOf(sp.pick).icon + ' ' + rivalOf(sp.pick).name + '!', 'small'); }
 function step(){
   const M = G.M;
@@ -1200,7 +1200,7 @@ function step(){
   if(G.phase === 'battle' && !M.over && M.turn === 'me' && !G.busy && !G.ch && window.PP_AUTO && G.t >= (G.autoAt || 0)){
     if(PPE.sideOf(M, G.tgt).out){ const nx = PPE.others(M, 'me')[0]; if(nx) G.tgt = nx.id; }
     const p = PPE.autoPick(M, 'me', G.tgt); G.autoAt = G.t + 0.05; if(p){ if(M.aim){ tryAim(p[1] + 0.5, p[0] + 0.5); return; } if(M.me.balls.length && !G.armed){ G.armed = M.me.balls[0]; G.armIx = 0; } tryThrow(p[0], p[1]); } }
-  if(G.endActAt && G.t >= G.endActAt){ const W = M.winner, at = G.endActAt; G.endActAt = 0; if(W === 'me') snd('win.string'); moment(W === 'me' ? 'win' : 'lose', at); actStart(G.me, W === 'me' ? 'win' : 'lose', at);
+  if(G.endActAt && G.t >= G.endActAt){ const W = M.winner, at = G.endActAt; G.endActAt = 0; if(W === 'me') snd('win.string'); else UISound.did('lose'); moment(W === 'me' ? 'win' : 'lose', at); actStart(G.me, W === 'me' ? 'win' : 'lose', at);
     if(W === 'me') parrotAct('cheer', at); else { rivalAct(W, 'dance', at); parrotAct('hide', at); } }
   actTick(G.me);
   hud(); moodTick();
@@ -1494,7 +1494,7 @@ function autoWater(){   // 🌱 kid help: a finished row / column / piece → it
 function puzzleTap(r, c){
   const pz = G && G.pz; if(!pz || pz.done || G.paused) return; const n = pz.n, i = r * n + c, P = pz.P;
   G.guideShown = true;
-  if(pz.tool === 'water'){ if(pz.given[i] || pz.mark[i] === 1 || pz.mark[i] === 3) { UISound.play('tap'); return; } pz.mark[i] = pz.mark[i] === 2 || pz.mark[i] === 4 ? 0 : 2; UISound.play('tap'); keepNow(false); return; }
+  if(pz.tool === 'water'){ if(pz.given[i] || pz.mark[i] === 1 || pz.mark[i] === 3) { UISound.play('tap'); return; } pz.mark[i] = pz.mark[i] === 2 || pz.mark[i] === 4 ? 0 : 2; UISound.did('splash', 'water', {size: .1, often: true, or: 'tap'}); keepNow(false); return; }
   if(pz.given[i] || pz.mark[i] === 1 || pz.mark[i] === 3){ UISound.play('tap'); return; }
   const at = cellCentre(V.me, r, c), s = V.me.s;
   if(P.sol[i]){
@@ -1846,4 +1846,4 @@ boot();
 <script src="inc/Paintpult_chase.js"></script>   <!-- 📖 pp-r3b: the part loader + the Puzzle Book (Paintpult_book) — online it loads when 📖 is picked; offline + tests inline -->
 </body>
 </html>
-<!-- (paintpult-r0+pp-r1+pp-r3a+pp-r2a+pp-r2b+pp-r3b+pp-k2+pp-r4b+pp-mo49+pp-pool+pp-st+pp-st2+pp-st3+psw-1+vfx-1+pp-r5+tu-2b+mo-64+vfx-18) END OF Paintpult.html -->
+<!-- (paintpult-r0+pp-r1+pp-r3a+pp-r2a+pp-r2b+pp-r3b+pp-k2+pp-r4b+pp-mo49+pp-pool+pp-st+pp-st2+pp-st3+psw-1+vfx-1+pp-r5+tu-2b+mo-64+vfx-18+snd-7) END OF Paintpult.html -->

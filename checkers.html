@@ -780,7 +780,7 @@ function clockTick(){
   const now = performance.now();
   if(isHumanTurn() && !G.pausedAt && G.clockLeft != null) G.clockLeft -= now - G.clockLast;
   G.clockLast = now; clockShow();
-  if(G.clockLeft != null && G.clockLeft <= 0 && isHumanTurn()){ G.clockLeft = 0; clockShow(); UISound.play('error'); endGame(-1, 'time'); }
+  if(G.clockLeft != null && G.clockLeft <= 0 && isHumanTurn()){ G.clockLeft = 0; clockShow(); endGame(-1, 'time'); }
 }
 function clockShow(){   // 🎛️ p1b: the 💀 Hardcore move clock is a ⏳ counter in the shared bar (amber in the last 10 s)
   if(!clockOn()){ BAR.hide('clock'); return; }
@@ -1137,7 +1137,7 @@ function tapSquare(i){
       showBanner(G.moves[0].caps.length ? 'You must jump with a glowing piece! 🟠' : 'That piece can\'t move right now', 'bad');
       return;
     }
-    G.prefix = [i]; G.hopCaps = 0; UISound.play('tap'); render(); return;
+    G.prefix = [i]; G.hopCaps = 0; snd('wood.tap', 'tap'); render(); return;
   }
   if(!G.prefix){ return; }
   if(!targets().includes(i)){ UISound.play('error'); if(G.prefix.length === 1){ G.prefix = null; render(); } else showBanner('Keep jumping! Tap a glowing ring', 'warn'); return; }
@@ -1165,6 +1165,7 @@ function hopVisual(from, to, origin){
     if(G.hopCaps >= 2){ hopNumber(to, G.hopCaps); chime(G.hopCaps); e.classList.remove('rainbow'); void e.offsetWidth; e.classList.add('rainbow'); }
   } else snd('wood.tap', 'drop', {delay: .2});   // when it lands, not when it lifts
 }
+const sndHit = () => snd('wood.big', 'bump');   // 🔊 snd-7: a disc is knocked away (like Chess)
 /* ---------- take-out effects ----------
    Normal pieces: knock (flies off with wood chips), poof (sparkles), zap (laser + pixels),
    squash (pancake + dust), pop (bubble pop + drops). Kings get a power-up ending:
@@ -1176,20 +1177,20 @@ function burstOf(cls, x, y, cs, count, spread, extra){ for(let k = 0; k < count;
 function sparks(x, y, cs, list, up){ list.forEach((b, k) => { const a = k / list.length * Math.PI * 2, d = cs * (0.55 + Math.random() * 0.4); fxEl('spark', x, y, {'--dx': Math.cos(a) * d + 'px', '--dy': (Math.sin(a) * d - cs * (up || 0.35)) + 'px', '--rot': (Math.random() * 180 - 90) + 'deg'}, b); }); }
 function pieceColor(sq){ return G.b[sq] > 0 ? DESIGNS[design].p1 : DESIGNS[design].p2; }
 const TAKE_NORMAL = {
-  knock(e, x, y, cs){ e.classList.add('gone'); UISound.play('bump'); burstOf('chip', x, y, cs, 7, [0.5, 0.6], {}); for(let k = 0; k < 3; k++) fxEl('puff', x, y + cs * 0.2, {'--dx': (k - 1) * cs * 0.4 + 'px', '--dy': -cs * 0.1 + 'px'}, '💨'); },
+  knock(e, x, y, cs){ e.classList.add('gone'); sndHit(); burstOf('chip', x, y, cs, 7, [0.5, 0.6], {}); for(let k = 0; k < 3; k++) fxEl('puff', x, y + cs * 0.2, {'--dx': (k - 1) * cs * 0.4 + 'px', '--dy': -cs * 0.1 + 'px'}, '💨'); },
   poof(e, x, y, cs){ setTimeout(() => e.classList.add('gone'), 60); UISound.play('pop'); setTimeout(() => UISound.play('success'), 160); sparks(x, y, cs, ['✨', '⭐', '💖', '🌟', '✨', '💫', '🌸', '✨']); fxEl('ring', x, y, {'--pxc': '#FF7EB9'}); },
   zap(e, x, y, cs, bx, by, sq){
     const col = pieceColor(sq), shooter = G.b[sq] > 0 ? DESIGNS[design].p2 : DESIGNS[design].p1, len = Math.hypot(x - bx, y - by), ang = Math.atan2(y - by, x - bx);
     const beam = fxEl('beam', bx, by - cs * 0.04, {'--pxc': shooter}); beam.style.width = len + 'px'; beam.style.transform = 'rotate(' + ang + 'rad)';
     e.classList.add('gone'); UISound.play('whoosh');
-    setTimeout(() => { UISound.play('bump'); fxEl('ring', x, y, {'--pxc': col}); burstOf('px', x, y, cs, 12, [0.4, 0.7], k => ({'--rot': '0deg', '--pxc': k % 3 ? col : '#FFFFFF'})); }, 140);
+    setTimeout(() => { sndHit(); fxEl('ring', x, y, {'--pxc': col}); burstOf('px', x, y, cs, 12, [0.4, 0.7], k => ({'--rot': '0deg', '--pxc': k % 3 ? col : '#FFFFFF'})); }, 140);
   },
-  squash(e, x, y, cs){ e.classList.add('gone'); UISound.play('drop'); setTimeout(() => { UISound.play('bump'); [-1, 1].forEach(s => fxEl('puff', x + s * cs * 0.25, y + cs * 0.25, {'--dx': s * cs * 0.5 + 'px', '--dy': '0px'}, '💨')); fxEl('ring', x, y + cs * 0.15, {'--pxc': 'rgba(255,255,255,0.8)'}); }, 300); },
+  squash(e, x, y, cs){ e.classList.add('gone'); setTimeout(() => { sndHit(); [-1, 1].forEach(s => fxEl('puff', x + s * cs * 0.25, y + cs * 0.25, {'--dx': s * cs * 0.5 + 'px', '--dy': '0px'}, '💨')); fxEl('ring', x, y + cs * 0.15, {'--pxc': 'rgba(255,255,255,0.8)'}); }, 300); },
   pop(e, x, y, cs, bx, by, sq){ e.classList.add('gone'); setTimeout(() => { UISound.play('pop'); fxEl('ring', x, y, {'--pxc': '#FFFFFF'}); burstOf('drip', x, y, cs, 10, [0.45, 0.4], {'--pxc': pieceColor(sq)}); }, 380); }
 };
 const TAKE_KING = {
-  meteor(e, x, y, cs){ fxEl('drop', x, y, {}, '☄️', 700); UISound.play('whoosh'); setTimeout(() => { e.classList.add('gone'); UISound.play('bump'); if(!REDUCED){ const f = $('frame'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); } fxEl('ring', x, y, {'--pxc': '#FF9F1C'}); burstOf('chip', x, y, cs, 10, [0.5, 0.9], {}); sparks(x, y, cs, ['🔥', '💥', '🔥', '✨']); }, 360); },
-  strike(e, x, y, cs){ fxEl('bolt', x, y, {}, null, 600); UISound.play('bump'); setTimeout(() => { e.classList.add('gone'); fxEl('ring', x, y, {'--pxc': '#FFE066'}); sparks(x, y, cs, ['⚡', '💥', '⚡', '✨', '⚡']); }, 200); },
+  meteor(e, x, y, cs){ fxEl('drop', x, y, {}, '☄️', 700); UISound.play('whoosh'); setTimeout(() => { e.classList.add('gone'); sndHit(); if(!REDUCED){ const f = $('frame'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); } fxEl('ring', x, y, {'--pxc': '#FF9F1C'}); burstOf('chip', x, y, cs, 10, [0.5, 0.9], {}); sparks(x, y, cs, ['🔥', '💥', '🔥', '✨']); }, 360); },
+  strike(e, x, y, cs){ fxEl('bolt', x, y, {}, null, 600); sndHit(); setTimeout(() => { e.classList.add('gone'); fxEl('ring', x, y, {'--pxc': '#FFE066'}); sparks(x, y, cs, ['⚡', '💥', '⚡', '✨', '⚡']); }, 200); },
   vortex(e, x, y, cs){ fxEl('hole', x, y, {}, null, 1400); UISound.play('whoosh'); setTimeout(() => { e.classList.add('gone'); UISound.play('unlock'); }, 150); },
   rocket(e, x, y, cs){ e.classList.add('gone'); UISound.play('whoosh'); burstOf('puff', x, y + cs * 0.2, cs, 3, [0.2, 0.3], {}); setTimeout(() => { UISound.play('success'); const fy = y - cs * 3.6; ['🎆', '🎇', '✨', '⭐', '🎆', '✨', '🌟', '🎇'].forEach((b, k) => { const a = k / 8 * Math.PI * 2; fxEl('spark', x, fy, {'--dx': Math.cos(a) * cs + 'px', '--dy': Math.sin(a) * cs + 'px'}, b); }); fxEl('ring', x, fy, {'--pxc': '#FFC845'}); }, 650); },
   tornado(e, x, y, cs){ fxEl('twist', x, y, {'--dx': cs * 1.2 + 'px'}, '🌪️', 1300); UISound.play('whoosh'); setTimeout(() => { e.classList.add('gone'); burstOf('chip', x, y, cs, 6, [0.4, 0.5], {}); }, 120); }
@@ -1198,7 +1199,7 @@ const TAKE_KING = {
 const POW_WORDS = ['POW!', 'BAM!', 'ZAP!', 'WHAM!', 'KAPOW!', 'BOOM!'];
 const DANCE_MOVES = ['Spin!', 'Freeze!', 'Robot!', 'Wave!', 'Slide!', 'Twirl!', 'Pop & lock!', 'Moonwalk!'];
 const TAKE_THEME = {
-  pow(e, x, y, cs, bx, by, sq){ fxEl('pow', x, y, {}, pick(POW_WORDS), 800); UISound.play('bump'); if(Math.abs(G.b[sq]) === 2) sparks(x, y, cs, ['⭐', '💥', '⭐', '✨', '💥']); setTimeout(() => { e.classList.add('gone', 't-knock'); burstOf('chip', x, y, cs, 5, [0.4, 0.5], {}); }, 120); },
+  pow(e, x, y, cs, bx, by, sq){ fxEl('pow', x, y, {}, pick(POW_WORDS), 800); sndHit(); if(Math.abs(G.b[sq]) === 2) sparks(x, y, cs, ['⭐', '💥', '⭐', '✨', '💥']); setTimeout(() => { e.classList.add('gone', 't-knock'); burstOf('chip', x, y, cs, 5, [0.4, 0.5], {}); }, 120); },
   pets(e, x, y, cs, bx, by, sq){ const cat = G.b[sq] < 0, catWins = !cat; fxEl('says', x, y - cs * 0.3, {'--dx': '0px', '--dy': -cs * 0.6 + 'px'}, cat ? pick(['Woof!', 'Arf arf!', 'Yip!']) + ' 🐶' : pick(['Meow!', 'Hiss!', 'Mrrrow!']) + ' 🐱');
     UISound.play('pop'); setTimeout(() => { e.classList.add('gone', 't-poof'); for(let k = 0; k < 4; k++) fxEl('puff', x, y + cs * 0.1, {'--dx': (k - 1.5) * cs * 0.35 + 'px', '--dy': -cs * 0.15 + 'px'}, k % 2 ? '💨' : '🐾'); sparks(x, y, cs, catWins ? ['🦴', '✨', '🐾'] : ['🧶', '✨', '🐾']); }, 160); },
   battle(e, x, y, cs, bx, by, sq, bySq){
@@ -1587,7 +1588,7 @@ function endGame(winner, why){
     saveWin(lvl, {timeSec: secs, stars, score, theme: design, stats: Object.assign({}, G.feats, {wins: 1, perfect: left === G.start ? 1 : 0})});
   } else {
     sendFeats(G.feats);
-    UISound.play(winner ? 'bump' : 'pop');
+    UISound.did('lose', {delay: .35, or: winner ? 'bump' : 'pop'});
     setTimeout(() => {
       if(G !== thisGame) return;
       GF.result({wrap: $('result'), card: $('result-card'), win: winner ? false : null, icon: winner ? '🤖' : '🤝', title: winner ? 'Good game!' : 'It\'s a draw!',   /* 🧱 b3w2: the shared 🏁 card */
@@ -2003,4 +2004,4 @@ const GMOOD = (function(){
 </script>
 </body>
 </html>
-<!-- (11w-1+11x-4+r32+back-1+modes-3+p1b+cs-3a+lk-3c+lk-5a+lk-5b+lk-5f+lk-5g+b3w2+st-1+24s-b+24u-b+lk-6b+ui-st4+gs-st2+snd-4+snd-5b+fit-1) END OF Checkers.html -->
+<!-- (11w-1+11x-4+r32+back-1+modes-3+p1b+cs-3a+lk-3c+lk-5a+lk-5b+lk-5f+lk-5g+b3w2+st-1+24s-b+24u-b+lk-6b+ui-st4+gs-st2+snd-4+snd-5b+fit-1+snd-7) END OF Checkers.html -->

@@ -679,7 +679,9 @@ function makeDecoys(){ const out = [], lanes = (G.world.lanes || {}).decoy || {}
     ENG.decoys(gl, {lat: 89, lon: 179}, Math.ceil((G.L.decoys || 0) / 2), G.seed * 5 + (++k)).forEach(p => out.push({id: 100 + out.length, decoy: true, kind, icon: D.icon, real: D.real, name: D.name, p: {lat: p.lat, lon: p.lon, dir: 0}, shown: 0})); });
   return out.slice(0, G.L.decoys || 0); }
 function snd(code, old, o){ if(UISound.sfx) return UISound.sfx(code, Object.assign({or: old}, o)); if(old) UISound.play(old); return false; }   // 🔊 tu-2d: the old sound plays while a real one is not there yet
-UISound.need && UISound.need(['sky', 'metal', 'step', 'desk', 'win']);
+function did(verb, of, o){ if(UISound.did) UISound.did(verb, of, o); else if(o.or) UISound.play(o.or); }   // 🔊 snd-7, for every Gridrone part
+function droneUp(){ if(!UISound.loop) return; const h = UISound.loop('drone', {v: .3}); setTimeout(() => h.stop(1.5), 2200); }   // Pip takes off, then the sky is quiet
+UISound.need && UISound.need(['sky', 'metal', 'step', 'desk', 'win', 'card', 'page', 'toon', 'stone']);
 function startGame(lvl){
   cancelAnimationFrame(rafId); hideResult(); if(Cover) Cover.hide();
   if(window.GridronePages) GridronePages.begin(PICK.world, PICK.mode);   /* 🗺️ gd-r9a: the 🌍 sheet takes the picked page's box · lighthouse HQ · movers */
@@ -697,7 +699,7 @@ function startGame(lvl){
   BAR.level(L.emoji + ' ' + L.name + ' · ' + world.icon + ' ' + world.name.replace('STEAM ', ''), L.hardcore ? 'hc' : ''); BAR.score(0);
   showScreen('play'); BAR.fit(); layout(); if(L.grid === 'deg'){ const la = padVals('lat'); if(!la.includes(G.call.a)) G.call.a = la.reduce((p, v) => Math.abs(v - G.call.a) < Math.abs(p - G.call.a) ? v : p, la[0]); }   /* gd-r9d: Cape Horn (56° S) rounds to 60° S, off its own page: the drum showed 50° S but the radio held 60° S */
   padShow(); hud();
-  G.mood = startMood(); act('launch', 0.45); if(window.GridronePages) GridronePages.start();   /* 🔦 gd-r9a: relight mission on a dark page */
+  G.mood = startMood(); act('launch', 0.45); droneUp(); if(window.GridronePages) GridronePages.start();   /* 🔦 gd-r9a: relight mission on a dark page */
   if(hunt){ if(part === 'GridronePost') GridronePost.start(); else if(part === 'GridronePages') GridronePages.globeStart(); else if(part === 'GridroneVoyage') GridroneVoyage.start(); else if(part === 'GridronePlaces') GridronePlaces.start(); else GridroneTrail.start(PICK.mode); hud(); G.last = performance.now(); rafId = requestAnimationFrame(loop); return; }
   mira(L.grid === 'letters' ? '📻 Mira: Pip is up! Tap something that moves, then read its ROW letter and COLUMN number.' : L.grid === 'steps' ? '📻 Mira: Count the steps from the gold middle lines — up-down first, then across.'
     : L.ahead ? '🌙 Mira: Lantern night. Exact degrees — and HQ looks 2 s after you call, so call where it WILL be. Mind the look-alikes!'
@@ -724,7 +726,7 @@ function resolveCall(call, t0){ const grid = G.grid, L = G.L; let hit = null;
     G.bubbles.push({lat: hit.p.lat, lon: hit.p.lon, text: M.who + ' ' + M.thanks + '!', t: G.t});
     if(hit.sos){ G.sosSaved++; G.bubbles.push({lat: hit.p.lat - 3, lon: hit.p.lon, text: '🆘 Saved before the rocks! +150', t: G.t}); }
     UISound.play('success'); act('cheer', 0.2); mira('📻 Mira: Got it — ' + M.icon + ' at ' + callLabel(call) + '!' + (hit.sos ? ' The raft kids are safe! 🛟' : ' Pin on the HQ board.'), 'good');
-    const bump = () => { $('gd-hq').classList.add('bump'); setTimeout(() => $('gd-hq').classList.remove('bump'), 260); }, g1 = G; if(fxOn()) FXG.later(() => { if(G !== g1) return; hud(); bump(); }, 0.64); else bump();   /* 🎇 vfx-13: the number moves when the telegram lands */
+    const bump = () => { did('put', 'paper', {size: .3}); $('gd-hq').classList.add('bump'); setTimeout(() => $('gd-hq').classList.remove('bump'), 260); }, g1 = G; if(fxOn()) FXG.later(() => { if(G !== g1) return; hud(); bump(); }, 0.64); else bump();   /* 🎇 vfx-13: the number moves when the telegram lands */
     if(window.GridronePages) GridronePages.hit(hit);   /* 🔦 gd-r9a: 3 movers radioed = the page's lighthouse is lit */
     if(G.right >= G.L.goal){ G.over = true; G.cleared = true; G.winT = G.t + 1.5; const gw = G; setTimeout(() => { if(G === gw) finishGame(); }, fxOn() ? 3400 : 1500); }
     else setTimeout(() => { if(G && !G.over){ G.movers = G.movers.filter(m => !m.gone || G.t - m.gone < 1); G.movers.push(newMover()); } }, 1300); }
@@ -766,7 +768,7 @@ function tickMission(){ const L = G.L;
   if(!L.clock) return; const left = L.clock - G.t, sec = Math.ceil(left);
   if(sec !== G.clockSec){ G.clockSec = sec; BAR.time(ENG.clockText(left), left <= 20); }
   if(left <= 60 && !G.warned[60]){ G.warned[60] = 1; mira('🌇 Mira: One minute to sunset — ' + (L.goal - G.right) + ' to go!'); }
-  if(left <= 20 && !G.warned[20]){ G.warned[20] = 1; UISound.play('tick'); mira('🌇 Mira: 20 seconds — the lamps are coming on!', 'hint'); }
+  if(left <= 20 && !G.warned[20]){ G.warned[20] = 1; UISound.play('key'); mira('🌇 Mira: 20 seconds — the lamps are coming on!', 'hint'); }
   if(left <= 0){ G.over = true; G.cleared = false; G.timeUp = true; G.pending = null; mira('🌙 Mira: The sun went down — HQ is lighting the lamps.'); setTimeout(() => finishGame(), 1200); } }
 /* 🌅 the day on the chart (pitch §1b ③): 🔥 the light warms toward sunset as the clock runs · 💀 lantern night */
 function drawSky(){ const L = G.L; let c = null;
@@ -1039,4 +1041,4 @@ boot();
 <script src="inc/GridroneVoyage.js"></script>   <!-- 🌱 born split (gd-r3a): the part loader + 🗺️ GridroneTrail (Treasure Trail + Chain Hunt) + 🧭 GridronePlaces (gd-r3b1 Expedition) — online each loads when its way to play is picked; offline + tests inline -->
 </body>
 </html>
-<!-- (gd-r0+gd-r1+gd-r1b+gd-r2+gd-r3a+gd-r3b1+gd-r3b2+gd-r4a+gd-r4b+gd-r4c+gd-r4d+gk-0c+gd-r9a+gd-r9b+wd2-lc2a+wd2-lc4+tu-2d+gd-fx5+gd-r9d+gd-r9e+3d-load2+3d-night1) END OF Gridrone.html -->
+<!-- (gd-r0+gd-r1+gd-r1b+gd-r2+gd-r3a+gd-r3b1+gd-r3b2+gd-r4a+gd-r4b+gd-r4c+gd-r4d+gk-0c+gd-r9a+gd-r9b+wd2-lc2a+wd2-lc4+tu-2d+gd-fx5+gd-r9d+gd-r9e+3d-load2+3d-night1+snd-7) END OF Gridrone.html -->

@@ -424,14 +424,14 @@ function wake(){
   if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a coin that is open 🔓'); return; }
   const L = PE.LEVELS[PICK.lvl], TB = T(), R = TB.rules(PICK.lvl, {last: LS(MK('last')) || null}); LS(MK('last'), R.deck); R.TB = TB;
   G = {R, pz: {}, paused: false, over: false, t0: Date.now(), drainT: 0};
-  const g0 = G;
+  const g0 = G; hears(TB.id);
   BAR.level(L.emoji + ' ' + L.name + ' · ' + (TB.MACHINE || '🦕'), R.RL.hardcore ? 'hc' : ''); hud(); showScreen('play'); BAR.fit();
   viewReady(V => { if(G !== g0) return; window.PB3_GAME = G;
     V.play({lvl: PICK.lvl, map: TB.id, avatar: myAvatar(), crane: () => G === g0 && G.R.craneAt ? G.R.craneAt(V.world().time) : null, on: {
       events: (ev, W) => { if(G !== g0 || G.over) return; onEvents(ev, W); },
       frame: W => { if(G !== g0 || G.over) return; onFrame(W); },
       lane: on => { if(G === g0) laneChip(on); },
-      launch: W => { if(G === g0){ said(G.R.launched(W.time)); UISound.play('whoosh'); } }}});
+      launch: W => { if(G === g0){ said(G.R.launched(W.time)); UISound.sfx('pin.flipper', {v: 0.7, rate: 0.8, or: 'whoosh'}); } }}});
     fitMargins(); laneChip(V.inLane()); pushLit(); fxReady(TB.id);
     const TW = TB.TWISTS[R.twist]; tag(TW.e + ' ' + TW.say + (R.RL.hardcore ? ' · 💀 one ball, ×3' : '') + (innerWidth > innerHeight && innerHeight <= 560 ? '' : ' — hold the right side, then let go to launch!'), 6500)   /* sideways phone: the plunger sign says it */;
   });
@@ -452,62 +452,93 @@ function onFrame(W){ const R = G.R, out = R.tick(W.time).concat(R.sync(W)); if(o
   if(now - needAt > 250){ needAt = now; const n = R.need(), md = R.mode;
     if(VIEW && R.TB.id === 'valley') VIEW.museum({rex: !!(md && md.id === 'rex') || R.stampede, skel: R.done.fossil ? 3 : md && md.id === 'fossil' ? Math.min(3, md.got) : 0, phx: md && md.id === 'phoenix' ? (md.got >= 2 ? 'adult' : 'chick') : R.done.phoenix ? 'adult' : null}); $('pb-need').textContent = R.dish && R.dishHud ? R.dishHud() : R.dish ? '📡 ' + '▮'.repeat(R.dish.bars) + '▯'.repeat(5 - R.dish.bars) + ' tap in the beam!' : !n ? (R.moon ? NE.moon + ' ' + R.moon.hit.length + '/6 colours' : R.crane ? '🏗️ Tap a flipper to drop!' : R.shatterLit ? NE.shatter : R.startLit() ? NE.start : R.stampede ? NE.multi : '')
       : n.e + ' ' + (n.id === 'erupt' ? '🌋 ' + n.val.toLocaleString() : n.id === 'phoenix' ? n.got + '/' + n.need + ' · 🪶 ' + n.heat + '/' + n.heatNeed : n.id === 'race' && n.left ? n.got + '/' + n.need + ' · 🦎 lap ' + Math.min(n.need, Math.floor(n.raptor) + 1) : n.got + '/' + n.need) + (n.left ? ' · ⏳ ' + Math.ceil(n.left) + 's' : ''); } }
+/* 🔊 snd-7: hears(map) = the packs of a machine · touch(ev) = what the ball knocks on gives the sound (one a frame) · ride(k) = up a tube, down a hole · note(n) = progress climbs the scale. KN = the ball just knocked: no extra pop on top */
+let KN = false; const SCALE = [1, 1.122, 1.26, 1.498, 1.682, 2], note = n => UISound.did('score', {v: 0.7, delay: KN ? 0.1 : 0, rate: SCALE[Math.max(0, Math.min(5, (n || 1) - 1))], or: 'pop'}), softPop = () => KN || UISound.play('pop');
+function hears(map){ UISound.need(['pin', 'beast', 'toon']); UISound.world(['paper'], ['slide', 'score', 'star', 'win', 'aww', 'up']);
+  if(map === 'deep') UISound.world(['water', 'glass', 'soft', 'stone', 'metal'], ['hit', 'put', 'splash', 'pop', 'break']);
+  else if(map === 'rust') UISound.world(['metal', 'glass', 'wood', 'soft', 'air'], ['hit', 'put', 'land', 'turn', 'open', 'throw', 'break']);
+  else UISound.world(['stone', 'glass', 'soft', 'metal', 'wood', 'fire', 'air'], ['hit', 'put', 'land', 'turn', 'shoot', 'throw', 'break']); }
+function touch(ev){ const map = G.R.TB.id; KN = ev.some(e => { const t = e.t, i = String(e.id || ''), size = Math.min(0.74, 0.25 + (e.sp || 0) / 300);
+    if(t === 'bump') return UISound.sfx('pin.bumper', {v: 0.6, or: 'bump'});
+    if(t === 'sling' || t === 'kick') return UISound.sfx('pin.bumper', {v: 0.4, rate: 1.3, or: 'bump'});
+    if(t === 'eject') return UISound.sfx('pin.flipper', {v: 0.35, rate: 0.8});
+    if(t === 'spin') return map !== 'deep' && UISound.did('turn', 'metal', {size: 0.3, often: true});
+    if(t === 'trig') return /^echo\d$/.test(i) ? note(+i[4]) : /^(egg|sun)\d$/.test(i) && UISound.did('hit', 'metal', {size: 0.1, often: true});
+    if(t === 'sink'){ if(/Out$/.test(i)) return false; if(map === 'deep') return /^(cave|grotto)$/.test(i) ? UISound.did('splash', 'water', {size: 0.6}) : UISound.did('pop', 'water');
+      return map === 'rust' && i !== 'compost' ? UISound.did('land', 'metal', {size: 0.3}) : /^(cave|roostpipe|geyser)$/.test(i) ? UISound.did('land', 'stone') : UISound.did('land', 'soft'); }
+    if(t !== 'hit' && t !== 'target' && t !== 'count') return false;
+    if(/^(geode|gem|dome|solar|window)/.test(i)) return UISound.did('hit', 'glass', {size});
+    if(/^(tram\d?$|bolt|plant|vault|crane|buoy)/.test(i)) return UISound.did('hit', 'metal', {size});
+    if(/^barr/.test(i)) return UISound.did('hit', 'wood', {size});
+    if(i === 'songshell') return note(e.n);
+    if(i === 'octo' || i === 'arm') return UISound.sfx('squeak', {v: 0.4, rate: 0.8});
+    if(i === 'school') return UISound.did('splash', 'water', {size: 0.2});
+    if(/^(rex|raptor$|turtle|cat|cone|orca\d|knot|fan|star)/.test(i)) return UISound.did('hit', 'soft', {size: i === 'rex' ? 0.9 : Math.min(0.5, size)});
+    return UISound.did('hit', 'stone', {size}); }); }
+function ride(k){
+  if(k === 'ledge' || k === 'roost') return UISound.did('shoot', 'fire', {size: 0.6, or: 'whoosh'}), true;
+  if(k === 'crown') return UISound.did('turn', 'wood', {size: 0.7, delay: 0.25, or: 'whoosh'}), true;
+  if(k === 'reefUp' || k === 'whaleUp') return UISound.did('pop', 'water', {size: 0.9, or: 'whoosh'}), true;
+  if(/^(waveUp|poolUp)$/.test(k)) return UISound.did('splash', 'water', {size: 0.8, or: 'whoosh'}), true;
+  if(/^(reefFall|whaleFall|waveFall|down)$/.test(k)) return UISound.did('splash', 'water', {size: 0.2, or: 'whoosh'}), true;
+  if(/^(tubeUp|gearUp|dishUp|sigUp|rbFall|gwFall|zip)$/.test(k)) return UISound.did('throw', 'air', {size: 0.9, or: 'whoosh'}), true;
+  return false; }
 /* what the rules said → tag · sound · Avatar beats · window · cards */
 function said(out){ if(!out || !G) return; const R = G.R;
   for(const o of out){ const k = o.kind;
-    if(k === 'offer'){ showCards(o.cards); VIEW && VIEW.act('pick'); UISound.play('pop'); tag(o.say, 4000); }
-    else if(k === 'start'){ hideCards(); tag(o.say, 5000); UISound.play('success'); VIEW && VIEW.act('start_' + o.id); }
-    else if(k === 'chapter'){ tag(o.say, 4200); setTimeout(() => G && tag('🔬 ' + o.fact, 5200), 4300); UISound.play('success'); if(VIEW){ VIEW.crack(o.n); VIEW.act(o.n === 3 ? 'clear' : 'crack'); } }
-    else if(k === 'shatter'){ tag(o.say, 5200); setTimeout(() => G && tag(R.TB.SHATTER_FACT || '🔬 A crystal splits white moonlight into all its colours: that is a rainbow!', 5000), 5300); UISound.play('success'); if(VIEW){ VIEW.shatter(); VIEW.moon(true); VIEW.act('shatter'); } }
-    else if(k === 'hatch'){ tag(o.say, 6000); UISound.play('success'); const al = LS(MK('album')) || []; al.push(o.dino[1]); LS(MK('album'), al.slice(-200)); if(VIEW){ VIEW.moon(false); VIEW.crack(0); VIEW.act('hatch'); VIEW.baby(o.dino); } setTimeout(() => G && tag('🔬 ' + o.dino[2], 5200), 6100); }
+    if(k === 'offer'){ showCards(o.cards); VIEW && VIEW.act('pick'); UISound.did('slide', 'paper', {or: 'pop'}); tag(o.say, 4000); }
+    else if(k === 'start'){ hideCards(); tag(o.say, 5000); UISound.play('success'); if(o.id === 'rex') UISound.sfx('roar.dino', {v: 0.6, delay: 0.2}); VIEW && VIEW.act('start_' + o.id); }
+    else if(k === 'chapter'){ tag(o.say, 4200); setTimeout(() => G && tag('🔬 ' + o.fact, 5200), 4300); UISound.did('hit', 'glass', {size: 0.7, delay: KN ? 0.12 : 0}); UISound.did('good', {delay: 0.3, or: 'success'}); if(VIEW){ VIEW.crack(o.n); VIEW.act(o.n === 3 ? 'clear' : 'crack'); } }
+    else if(k === 'shatter'){ tag(o.say, 5200); setTimeout(() => G && tag(R.TB.SHATTER_FACT || '🔬 A crystal splits white moonlight into all its colours: that is a rainbow!', 5000), 5300); UISound.did('break', 'glass', {size: 0.9}); UISound.did('star', {delay: 0.6, or: 'success'}); if(VIEW){ VIEW.shatter(); VIEW.moon(true); VIEW.act('shatter'); } }
+    else if(k === 'hatch'){ tag(o.say, 6000); UISound.did('star', {or: 'success'}); if(R.TB.id === 'rust') UISound.did('up', {delay: 1.1}); else UISound.sfx('baby.chirp', {v: 0.6, delay: 1.1}); const al = LS(MK('album')) || []; al.push(o.dino[1]); LS(MK('album'), al.slice(-200)); if(VIEW){ VIEW.moon(false); VIEW.crack(0); VIEW.act('hatch'); VIEW.baby(o.dino); } setTimeout(() => G && tag('🔬 ' + o.dino[2], 5200), 6100); }
     else if(k === 'visitor'){ tag(o.say, 4500); UISound.play('pop'); VIEW && VIEW.visitor(o.id, o.shot); }
     else if(k === 'visitorEnd'){ VIEW && VIEW.visitor(null); }
     else if(k === 'visitorHit'){ tag(o.say, 3500); UISound.play('success'); if(VIEW){ VIEW.visitor(null); VIEW.act('clear'); } }
-    else if(k === 'bonk'){ tag(o.say, 2600); UISound.play('bump'); VIEW && VIEW.act('hit'); }
+    else if(k === 'bonk'){ tag(o.say, 2600); if(!KN) UISound.play('bump'); VIEW && VIEW.act('hit'); }
     else if(k === 'lock'){ tag(o.say, 3800); UISound.play('success'); VIEW && VIEW.act('hit'); setTimeout(() => { if(G && !G.over && VIEW && !freeBalls()) VIEW.serve(); }, 700); }
     else if(k === 'stampedeEnd'){ tag(o.say, 2500); VIEW && VIEW.stage('stampede', false); }
     else if(k === 'moonEnd'){ tag(o.say, 3500); if(VIEW){ VIEW.moon(false); VIEW.crack(R.cracks); } }
-    else if(k === 'multiball'){ tag(o.say, 4500); UISound.play('success'); TOPUP = true; if(VIEW){ VIEW.act('stampede'); VIEW.stage('stampede', true); } }
+    else if(k === 'multiball'){ tag(o.say, 4500); UISound.play('success'); TOPUP = true; if(R.TB.id === 'valley') UISound.sfx('roar.dino', {v: 0.6, delay: 0.2}); else if(R.TB.id === 'deep') UISound.did('splash', 'water', {size: 0.9, delay: 0.2}); if(VIEW){ VIEW.act('stampede'); VIEW.stage('stampede', true); } }
     else if(k === 'fail'){ tag(o.say, 4000); UISound.play('error'); VIEW && VIEW.act('fail'); }
     /* 👑 c3-pb4a Nest Crown: the basket ride · sky eggs · cooled eggs · the griffin's nest → 🏔️ the Peak (the Skysail glide comes in c3-pb4b) */
-    else if(k === 'crown'){ tag(o.say, 4000); UISound.play('whoosh'); VIEW && VIEW.act('start_tree'); }
-    else if(k === 'sky'){ tag(o.say, 2600); UISound.play(o.n === 3 ? 'success' : 'pop'); VIEW && VIEW.act('hit'); }
+    else if(k === 'crown'){ tag(o.say, 4000); ride(k); VIEW && VIEW.act('start_tree'); }
+    else if(k === 'sky'){ tag(o.say, 2600); if(o.n === 3) UISound.play('success'); else note(o.n); VIEW && VIEW.act('hit'); }
     else if(k === 'cool'){ tag(o.say, 3000); UISound.play('error'); }
     else if(k === 'peak'){ tag(o.say, 2400); UISound.play('success'); startPeak(); }
     else if(k === 'peakEnd'){ tag(o.say, 4200); UISound.play(o.home ? 'success' : 'pop'); }
     else if(k === 'crownOpen'){ }
     /* 🤖 c3-pb6b Rust City: the crane holds your ball (tap a flipper = drop) · drops that land · turbines filling · 5 barricades down */
-    else if(k === 'crane'){ tag(o.say, 4000); UISound.play('whoosh'); VIEW && VIEW.act('crane'); }
-    else if(k === 'craneDrop'){ UISound.play('whoosh'); }
+    else if(k === 'crane'){ tag(o.say, 4000); UISound.did('turn', 'metal', {size: 0.7, delay: 0.3, or: 'whoosh'}); VIEW && VIEW.act('crane'); }
+    else if(k === 'craneDrop'){ UISound.did('open', 'metal', {or: 'whoosh'}); }
     else if(k === 'craneHit' || k === 'barrSet'){ tag(o.say, 3000); UISound.play('success'); VIEW && VIEW.act('hit'); }
-    else if(k === 'power'){ UISound.play('pop'); }
+    else if(k === 'power'){ softPop(); }
     /* 📡 c3-pb6c3 the dish: signal pulses · the seed drone + zip-line · seeds bloom */
-    else if(k === 'signal'){ tag(o.say, 1600); UISound.play(o.full ? 'success' : 'pop'); if(o.full && VIEW) VIEW.act('hit'); }
+    else if(k === 'signal'){ tag(o.say, 1600); note(o.n); if(o.full && VIEW) VIEW.act('hit'); }
     else if(k === 'fizz'){ tag('📡 Wait for the glowing beam…', 1100); }
-    else if(k === 'drone'){ tag(o.say, 4600); UISound.play('success'); VIEW && VIEW.act('clear'); setTimeout(() => UISound.play('whoosh'), 1100); setTimeout(() => G && tag('🔬 A big dish gathers faint radio waves and bounces them all to one point in its middle.', 4200), 4700); }
-    else if(k === 'dishUp' || k === 'sigUp'){ tag(o.say, 3400); UISound.play('whoosh'); VIEW && VIEW.act('hit'); }
+    else if(k === 'drone'){ tag(o.say, 4600); UISound.did('up', {or: 'success'}); VIEW && VIEW.act('clear'); setTimeout(() => G && UISound.did('throw', 'air', {or: 'whoosh'}), 1100); setTimeout(() => G && tag('🔬 A big dish gathers faint radio waves and bounces them all to one point in its middle.', 4200), 4700); }
+    else if(k === 'dishUp' || k === 'sigUp'){ tag(o.say, 3400); ride(k); VIEW && VIEW.act('hit'); }
     else if(k === 'bloom'){ tag(o.say, 2600); UISound.play('success'); VIEW && VIEW.act('hit'); }
     /* 🗼 c3-pb6e Deep Song's tower: up to the reef · onto the whale · into the spout lagoon · the dolphin's jumps, hoops and big leap · the bubble that saves a fall */
-    else if(k === 'reefUp' || k === 'whaleUp' || k === 'stepsUp' || k === 'waveUp' || k === 'poolUp'){ tag(o.say, 3600); UISound.play('whoosh'); VIEW && VIEW.act('hit'); }
-    else if(k === 'reefFall' || k === 'whaleFall' || k === 'waveFall' || k === 'down'){ tag(o.say, 2600); UISound.play('whoosh'); }
+    else if(k === 'reefUp' || k === 'whaleUp' || k === 'stepsUp' || k === 'waveUp' || k === 'poolUp'){ tag(o.say, 3600); ride(k) || softPop(); VIEW && VIEW.act('hit'); }
+    else if(k === 'reefFall' || k === 'whaleFall' || k === 'waveFall' || k === 'down'){ tag(o.say, 2600); ride(k); }
     else if(k === 'poolIn'){ tag(o.say, 4200); }
     else if(k === 'poolMiss'){ tag(o.say, 1200); }
-    else if(k === 'jump'){ tag(o.say, 1600); UISound.play(o.full ? 'success' : 'pop'); if(o.full && VIEW) VIEW.act('hit'); }
+    else if(k === 'jump'){ tag(o.say, 1600); UISound.did('splash', 'water', {size: 0.2, or: 'pop'}); if(o.full && VIEW) VIEW.act('hit'); }
     else if(k === 'hoop'){ tag(o.say, 1200); UISound.play('success'); }
-    else if(k === 'leap'){ tag(o.say, 4200); UISound.play('success'); if(VIEW) VIEW.act(o.big ? 'clear' : 'hit'); if(o.big) setTimeout(() => G && tag('🔬 Dolphins leap to look around, to play, and because gliding through air is easier than pushing water.', 4600), 5800); }
-    else if(k === 'songCrack'){ tag(o.say, 4200); UISound.play('success'); if(VIEW){ VIEW.crack(o.n); VIEW.act('crack'); } }
+    else if(k === 'leap'){ tag(o.say, 4200); UISound.did('splash', 'water', {size: o.big ? 0.9 : 0.5}); UISound.did('good', {delay: 0.25, or: 'success'}); if(VIEW) VIEW.act(o.big ? 'clear' : 'hit'); if(o.big) setTimeout(() => G && tag('🔬 Dolphins leap to look around, to play, and because gliding through air is easier than pushing water.', 4600), 5800); }
+    else if(k === 'songCrack'){ tag(o.say, 4200); UISound.did('hit', 'glass', {size: 0.7}); UISound.did('good', {delay: 0.3, or: 'success'}); if(VIEW){ VIEW.crack(o.n); VIEW.act('crack'); } }
     /* 🌋 c3-pb5a Ash Ledge: the steam pipe ride · fire gems · back down the drain pipe */
-    else if(k === 'ledge'){ tag(o.say, 4000); UISound.play('whoosh'); VIEW && VIEW.act('ledge'); }
-    else if(k === 'gem'){ tag(o.say, 2400); UISound.play('pop'); VIEW && VIEW.act('hit'); }
+    else if(k === 'ledge'){ tag(o.say, 4000); ride(k); VIEW && VIEW.act('ledge'); }
+    else if(k === 'gem'){ tag(o.say, 2400); note(o.n); VIEW && VIEW.act('hit'); }
     else if(k === 'gems'){ tag(o.say, 4200); UISound.play('success'); VIEW && VIEW.act('gems'); }
     else if(k === 'ledgeOpen' || k === 'ledgeOut'){ }
     /* 🔥 c3-pb5b Phoenix Roost: the roost pipe ride · feather passes fill the steam · the armed geyser = the Peak (the 'peak' line above starts the glide from the geyser) */
-    else if(k === 'roost'){ tag(o.say, 4000); UISound.play('whoosh'); VIEW && VIEW.act('roost'); }
-    else if(k === 'armed'){ tag(o.say, 3600); UISound.play('success'); VIEW && VIEW.act('armed'); }
-    else if(k === 'press'){ tag('🪶 Steam ' + o.n + ' / ' + o.need, 1400); UISound.play('pop'); }
+    else if(k === 'roost'){ tag(o.say, 4000); ride(k); VIEW && VIEW.act('roost'); }
+    else if(k === 'armed'){ tag(o.say, 3600); UISound.did('shoot', 'fire', {size: 0.8, delay: 0.1, or: 'success'}); VIEW && VIEW.act('armed'); }
+    else if(k === 'press'){ tag('🪶 Steam ' + o.n + ' / ' + o.need, 1400); softPop(); }
     else if(k === 'roostOpen'){ if(o.say) tag(o.say, 3600); }
-    else if(k === 'step' || k === 'pathStep' || k === 'moonHit'){ if(o.say) tag(o.say, 2500); UISound.play('pop'); VIEW && VIEW.act('hit'); }
-    else if(o.say) { tag(o.say, 3000); if(k !== 'hint') UISound.play(k === 'combo' || k === 'skill' || k === 'jackpot' ? 'success' : 'pop'); } }
+    else if(k === 'step' || k === 'pathStep' || k === 'moonHit'){ if(o.say) tag(o.say, 2500); note(o.got || o.n); VIEW && VIEW.act('hit'); }
+    else if(o.say) { tag(o.say, 3000); if(k !== 'hint' && !ride(k)){ if(k === 'jackpot') UISound.did('star', {delay: 0.1, or: 'success'}); else if(k === 'combo' || k === 'skill') UISound.play('success'); else softPop(); } } }
   pushLit();
 }
 /* 🏔️ c3-pb4b the Peak: the griffin's nest + 3 warm sky eggs → 🦅 Skysail glides 20 s over your own table (the table waits); ◀ ▶ steer · both = dive · catch the volcano's eggs → the 4 glowing nests */
@@ -515,9 +546,9 @@ function startPeak(){ if(!VIEW || !G) return; const g0 = G, R = G.R, pk = PE.pea
   TOUCH.clear(); KB.L = KB.R = false; flipKeys(); laneChip(false);
   if(!VIEW.peak(pk, {
     events: ev => { if(G !== g0) return; for(const e of ev){
-      if(e.k === 'catch'){ UISound.play('pop'); tag('🥚 Caught! Fly it to a glowing 🪺 nest', 2200); }
+      if(e.k === 'catch'){ UISound.did('put', 'soft', {size: 0.2, or: 'pop'}); tag('🥚 Caught! Fly it to a glowing 🪺 nest', 2200); }
       else if(e.k === 'home'){ UISound.play('success'); tag('🪺 Egg home +' + e.pts.toLocaleString('en'), 2000); }
-      else if(e.k === 'keeper'){ UISound.play('success'); tag('🏔️ All 4 nests: Sky Keeper! +' + e.pts.toLocaleString('en'), 3200); } } },
+      else if(e.k === 'keeper'){ UISound.did('star', {or: 'success'}); tag('🏔️ All 4 nests: Sky Keeper! +' + e.pts.toLocaleString('en'), 3200); } } },
     frame: pk => { if(G !== g0) return; const S = pk.S; $('pb-need').textContent = '🦅 🥚 ' + S.carry + '/2 · 🪺 ' + S.home + ' · ⏳ ' + Math.max(0, Math.ceil(PE.PEAK_T - S.t)) + (S.lift ? ' · 🔥 warm air' : ''); },
     end: pk => { if(G !== g0) return; said(G.R.peakDone(pk, 0)); hud(); VIEW && VIEW.act('clear'); }})) return;
   setTimeout(() => G === g0 && VIEW && VIEW.flying() === 'glide' && tag('🦅 Skysail! Hold ◀ or ▶ to steer · both = dive · catch the volcano’s eggs, drop them in the 🪺 nests', 5200), 1900);
@@ -542,16 +573,16 @@ function fxEvents(ev, out, gained, W){ if(!FX) return; let given = 0;
   const rest = gained - given; if(rest > 0){ const b = W.balls.find(x => !x.out); FX.bonus(rest, b ? b.p : null); } }
 function onEvents(ev, W){
   const R = G.R, s0 = R.score, out = R.feed(ev, W.time); fxEvents(ev, out, R.score - s0, W);
-  said(out.filter(o => o.kind !== 'pts')); if(out.some(o => o.kind === 'pts' && (o.t === 'bump' || o.t === 'sling'))) UISound.play('bump');
+  touch(ev); said(out.filter(o => o.kind !== 'pts')); KN = false;
   if(ev.some(e => e.t === 'drain')) drained(W);
   if(out.length) hud();
 }
 function drained(W){
   W.balls = W.balls.filter(b => !b.out); const n = W.balls.filter(b => !isLocked(b)).length; said(G.R.ballsNow(Math.max(1, n)));
-  const r = G.R.drain(W.time, n); hud(); if(r === 'multi') return; hideCards(); VIEW.stage('stampede', false); TOPUP = false; if(r !== 'saved') VIEW.act('drain');
-  if(r === 'saved'){ tag('🛟 Grandma Pell caught it! Here it comes again', 3000); UISound.play('pop'); setTimeout(() => { if(G && !G.over) VIEW.serve(); }, 800); return; }
-  if(r === 'next'){ tag('⚪ Ball ' + G.R.ball + ' — ' + G.R.left + ' left', 3000); UISound.play('error'); setTimeout(() => { if(G && !G.over) VIEW.serve(); }, 1000); return; }
-  G.over = true; UISound.play('error'); setTimeout(ticket, 900);
+  const r = G.R.drain(W.time, n); hud(); const R0 = G.R.TB.id; if(r === 'multi' || r !== 'saved' && r !== 'next'){ if(R0 === 'deep') UISound.did('splash', 'water', {size: 0.2}); else UISound.did('put', 'metal', {size: 0.2}); } if(r === 'multi') return; hideCards(); VIEW.stage('stampede', false); TOPUP = false; if(r !== 'saved') VIEW.act('drain');
+  if(r === 'saved'){ tag('🛟 Grandma Pell caught it! Here it comes again', 3000); if(R0 === 'deep') UISound.did('pop', 'water', {or: 'pop'}); else UISound.did('land', 'soft', {size: 0.3, or: 'pop'}); setTimeout(() => { if(G && !G.over) VIEW.serve(); }, 800); return; }
+  if(r === 'next'){ tag('⚪ Ball ' + G.R.ball + ' — ' + G.R.left + ' left', 3000); UISound.did('aww', {v: 0.5, or: 'error'}); setTimeout(() => { if(G && !G.over) VIEW.serve(); }, 1000); return; }
+  G.over = true; setTimeout(ticket, 900);
 }
 function leaveGame(){
   if(!G || G.over){ backToRoom(); return; }
@@ -563,7 +594,7 @@ $('pb-follow').onclick = e => { e.stopPropagation(); if(!VIEW) return; const on 
 
 /* ================= 👆 touch + keys: left / right half = flipper · right side while a ball waits = 🪙 plunger ================= */
 const TOUCH = new Map();
-function flipKeys(){ const v = [...TOUCH.values()]; const L = v.includes('L') || KB.L, R = v.includes('R') || KB.R; if(VIEW) VIEW.keys({L, R}); $('pad-l').classList.toggle('down', L); $('pad-r').classList.toggle('down', R); }
+function flipKeys(){ const v = [...TOUCH.values()]; const L = v.includes('L') || KB.L, R = v.includes('R') || KB.R; if(G && !G.over && !G.paused && !(VIEW && VIEW.flying && VIEW.flying())) [['l', L], ['r', R]].forEach(([k, on], n) => { if(on && !$('pad-' + k).classList.contains('down')) UISound.sfx('pin.flipper', {v: 0.4, pan: n ? 0.3 : -0.3}); }); if(VIEW) VIEW.keys({L, R}); $('pad-l').classList.toggle('down', L); $('pad-r').classList.toggle('down', R); }
 const KB = {L: false, R: false};
 $('stage').addEventListener('pointerdown', e => { if(G && G.duo){ duoTouch(e); return; } if(!G || G.over || G.paused || !VIEW || e.target.closest('.pb-chip')) return; e.preventDefault();
   const r = $('stage').getBoundingClientRect(), right = e.clientX > r.left + r.width / 2;
@@ -609,7 +640,7 @@ function ticket(){
     + (al.length ? '<div class="note">📚 Worlds I woke: ' + al.length + ' ' + (TB.ALBUM_ONE || 'baby dino') + (al.length > 1 ? 's' : '') + ' · ' + new Set(al).size + ' of ' + TB.HATCH.length + ' kinds</div>' : '')
     + '<div class="note" id="save-note">📒 Saving to your score book…</div>'
     + '<div class="btns">' + (next ? '<button class="main" data-sound="pop" onclick="nextLevel()">Next coin ▶</button>' : '') + '<button class="' + (next ? '' : 'main') + '" data-sound="pop" onclick="wake()">🪙 Play again</button><button data-sound="tap" onclick="backToRoom()">🎪 Back Room</button>' + (al.length ? '<button data-sound="pop" onclick="showAlbum()">📚 Album</button>' : '') + '</div>';
-  $('ticket').classList.remove('hidden'); UISound.play(cleared ? 'success' : 'pop');
+  $('ticket').classList.remove('hidden'); if(cleared) UISound.did('win', {or: 'success'}); else UISound.did('lose', {or: 'pop'});
   saveGame(PICK.lvl, {score: R.score, stars: cleared ? st : 0, cleared, theme: TB.id, timeSec: secs, stats: {topScore: R.score, chapters: R.stats.chapters, cracks: R.stats.cracks, moons: R.stats.moons, hatched: R.album.length, stampedes: R.stats.stampedes, combos: R.stats.combos, ramps: R.stats.ramps, decks: R.stats.decks, fossils: R.stats.fossils, crowns: R.stats.crowns, peaks: R.stats.peaks, skyHome: R.stats.skyHome || 0}});
 }
 function hideTicket(){ $('ticket').classList.add('hidden'); }
@@ -655,4 +686,4 @@ boot();
 <script src="inc/Pinball3DDuo.js"></script>   <!-- 👥 Two Shores: the setup chart, both seats, the game for two (c3-pb7c, after the page's own script) -->
 </body>
 </html>
-<!-- (c3-pb2+c3-pb3a+c3-pb3b+c3-pb4a+c3-pb4b+c3-pb5a+c3-pb5b+c3-pb5d+c3-pb7b+c3-pb7c+c3-pb10) END OF Pinball3D.html -->
+<!-- (c3-pb2+c3-pb3a+c3-pb3b+c3-pb4a+c3-pb4b+c3-pb5a+c3-pb5b+c3-pb5d+c3-pb7b+c3-pb7c+c3-pb10+snd-7) END OF Pinball3D.html -->

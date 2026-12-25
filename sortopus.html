@@ -730,15 +730,15 @@ function renderMem(){ const box = $('so-mem'); if(!box) return; const st = stops
     WS.order.map(k => { const on = (st.best[k] || 0) >= 3, sv = souvOf(k); return '<div class="mc ' + (on ? 'on' : 'off') + '" title="' + UI.esc(tr(sv.en, sv.th)) + '"><span class="ic">' + sv.icon + '</span><span class="tg">' + WS[k].icon + (on ? '⭐' : '🔒') + '</span></div>'; }).join('') + '</div>';
   const b = $('btn-reopen'); if(b) b.onclick = () => startReopen(); }
 const STAND_COL = {sea: '#9FE6F5', laundry: '#F7C6D9', market: '#FFE08A', toys: '#C9B6F2', home: '#BFE3B4', space: '#B8C6E8'};
-function startReopen(){ lookShut(); hideResult(); stopMood(); if(Cover) Cover.hide(); if(SCENE) SCENE.stop(); G = null; ls.set('reopened', 1);
+function startReopen(){ UISound.need && UISound.need(['wood', 'metal', 'stone', 'card', 'body', 'win']); lookShut(); hideResult(); stopMood(); if(Cover) Cover.hide(); if(SCENE) SCENE.stop(); G = null; ls.set('reopened', 1);
   ['so-race', 'so-duo', 'so-tw'].forEach(id => $(id).classList.remove('on', 'warn')); $('so-hintb').classList.add('hidden'); $('so-sign').classList.add('hidden'); $('so-tchip').classList.add('hidden');
   skinWorld('sea'); showScreen('play'); BAR.fit(); BAR.level('🎉 ' + tr('Grand Reopening', 'วันเปิดร้านใหม่'), ''); const my = (REO.my = (REO.my || 0) + 1);
   REO.on = true; GameComic._reset(); GameComic._feed({type: 'reopen', stops: WS.order.slice(), friends: WS.order.map(k => WS[k].friend.icon)}, null);   /* 💥📣 the 4-panel strip + the crowd */
   needScene(F => { if(REO.my !== my || G) return; F.sleep(false); calloutSetup();
     soBanner(tr('🎉 The Tide Pool Shop opens again — all your friends are coming!', '🎉 ร้านแอ่งน้ำทะเลเปิดอีกครั้ง — เพื่อน ๆ มากันครบเลย!'), {icon: '🐙'});
     F.reopen({stops: WS.order.map(k => ({k, friendIcon: WS[k].friend.icon, col: STAND_COL[k]})), on: (type, d) => { if(REO.my !== my || G) return; GameComic._feed(Object.assign({type, stop: type === 'souv' ? WS.order[(d || {}).i] : null}, d || {}), null);   /* 💥📣 souv {i} · star · done */
-      if(type === 'souv'){ const k = WS.order[d.i], W = WS[k], sv = souvOf(k); UISound.play('pop'); say(W.friend.icon + ' ' + friendName(W) + ': ' + tr(sv.en + ' — for your Memory Shelf!', sv.th + ' — ไว้บนชั้นความทรงจำนะ!'), 'good'); }
-      if(type === 'star'){ UISound.play('whoosh'); say(tr('✂️ Snip! ⭐ The shop is open!', '✂️ ฉับ! ⭐ ร้านเปิดแล้ว!'), 'big'); }
+      if(type === 'souv'){ const k = WS.order[d.i], W = WS[k], sv = souvOf(k); if(k === 'space') UISound.did('put', 'metal', {or: 'pop'}); else if(k === 'laundry') UISound.did('put', 'soft', {or: 'pop'}); else if(k === 'sea') UISound.did('put', 'stone', {size: .3, or: 'pop'}); else UISound.did('put', 'wood', {size: .4, or: 'pop'}); say(W.friend.icon + ' ' + friendName(W) + ': ' + tr(sv.en + ' — for your Memory Shelf!', sv.th + ' — ไว้บนชั้นความทรงจำนะ!'), 'good'); }
+      if(type === 'star'){ UISound.did('cut', 'paper', {or: 'whoosh'}); UISound.did('star', {delay: .4}); say(tr('✂️ Snip! ⭐ The shop is open!', '✂️ ฉับ! ⭐ ร้านเปิดแล้ว!'), 'big'); }
       if(type === 'done') setTimeout(() => { if(REO.my !== my || G) return; GF.result({wrap: $('result'), card: $('result-card'), comic: true, win: true, icon: '🎉', title: tr('The Tide Pool Shop is open again!', 'ร้านแอ่งน้ำทะเลเปิดอีกครั้งแล้ว!'),
         sub: tr('Every friend came — your Memory Shelf is full. Thank you, Sortopus helper! 🐙', 'เพื่อน ๆ มาครบทุกคน — ชั้นความทรงจำเต็มแล้ว ขอบคุณนะผู้ช่วยซอร์โทปัส! 🐙'), steps: GAME_STEPS,
         stats: WS.order.map(k => { const W = WS[k], sv = souvOf(k); return [sv.icon, tr(sv.en, sv.th) + ' · ' + W.friend.icon + ' ' + friendName(W)]; }), buddy: {name: S.player, av: myAvatar()},
@@ -787,10 +787,19 @@ let SEED = 0;
 function lookShut(){ $('so-look').classList.remove('on'); $('so-dim').classList.remove('on'); if(SCENE && SCENE.lookUid && SCENE.lookUid()) SCENE.look(null); }
 function snd(code, old, o){ if(UISound.sfx) return UISound.sfx(code, Object.assign({or: old}, o)); if(old) UISound.play(old); return false; }   // 🔊 tu-2d: the old sound plays while a real one is not there yet
 UISound.need && UISound.need(['body', 'win']);
+// 🔊 snd-7: a carrot is soft, a pot rings, a book is paper. mat = the kind of the thing in your hand, how = 'pick' or 'put'
+const SO_MAT = {block: 'wood', puzzle: 'wood', cup: 'wood', kitchen: 'metal', tool: 'metal', wear: 'metal', laundry: 'metal', fuel: 'metal', cargo: 'metal', car: 'plastic', toy: 'plastic', care: 'plastic', clean: 'plastic', trash: 'plastic', paper: 'paper', school: 'paper', drink: 'paper', shell: 'stone', science: 'stone'},
+  SO_ID = {can: 'metal', bottle: 'glass', mug: 'glass', bowl: 'glass', peel: 'soft', snackbag: 'paper', ball: 'soft', swimring: 'soft', plantpod: 'soft'};
+function thingSnd(how, it, v){ const t = it && it.traits, m = it && (SO_ID[it.id] || t && SO_MAT[t.kind]) || 'soft', o = {size: .3, v: v || 1, or: how === 'pick' ? 'tap' : 'pop'}, up = how === 'pick';
+  if(m === 'wood') up ? UISound.did('pick', 'wood', o) : UISound.did('put', 'wood', o); else if(m === 'metal') up ? UISound.did('pick', 'metal', o) : UISound.did('put', 'metal', o);
+  else if(m === 'plastic') up ? UISound.did('pick', 'plastic', o) : UISound.did('put', 'plastic', o); else if(m === 'paper') up ? UISound.did('pick', 'paper', o) : UISound.did('put', 'paper', o);
+  else if(m === 'glass') up ? UISound.did('pick', 'glass', o) : UISound.did('put', 'glass', o); else if(m === 'stone') up ? UISound.did('pick', 'stone', o) : UISound.did('put', 'stone', o);
+  else up ? UISound.did('pick', 'soft', o) : UISound.did('put', 'soft', o); }
 // 🔊 tu-2d: every world tidies with its own material: a bubble in the sea, cloth in the laundry, a squeaky toy, a tin in the market, a hatch in space (its pack loads with the first item)
-const PUT_PACK = {sea: () => UISound.need(['toon']), toys: () => UISound.need(['toon']), market: () => UISound.need(['metal']), space: () => UISound.need(['space'])};
-function putSnd(){ const k = G && G.W ? G.W.k : ''; if(PUT_PACK[k] && UISound.need && !putSnd[k]){ putSnd[k] = 1; PUT_PACK[k](); }
-  if(k === 'sea') snd('bubble.pop', 'pop', {v: .7}); else if(k === 'laundry') snd('cloth', 'pop', {v: .7}); else if(k === 'toys') snd('squeak', 'pop', {v: .4}); else if(k === 'market') snd('tin.hit', 'pop', {v: .4}); else if(k === 'space') snd('hatch', 'pop', {v: .4}); else snd('land.soft', 'pop', {v: .6}); }
+const PUT_PACK = {sea: () => UISound.need(['toon', 'stone', 'card']), toys: () => UISound.need(['toon', 'wood', 'card']), market: () => UISound.need(['metal', 'card', 'page', 'desk', 'stone']), home: () => UISound.need(['wood', 'metal', 'card', 'page', 'stone', 'beast', 'desk']), space: () => UISound.need(['space', 'metal', 'toy', 'stone'])};
+const soPack = () => { const k = G && G.W ? G.W.k : ''; if(PUT_PACK[k] && UISound.need && !putSnd[k]){ putSnd[k] = 1; PUT_PACK[k](); } };
+function putSnd(it){ const k = G && G.W ? G.W.k : ''; soPack();
+  if(k === 'sea') snd('bubble.pop', 'pop', {v: .7}); else if(k === 'laundry') snd('cloth', 'pop', {v: .7}); else if(it && it.id === 'duck') snd('squeak', 'pop', {v: .4}); else if(k === 'space') snd('hatch', 'pop', {v: .4}); else thingSnd('put', it); }
 function startGame(lvl, o){
   lookShut(); hideResult(); if(Cover) Cover.hide(); $('so-tw').classList.remove('on', 'warn'); $('so-sign').classList.remove('hidden'); $('so-tchip').classList.remove('hidden'); REO.my++;
   const D = o && o.daily, wk = D ? D.world : PICK.world, rule = D ? D.rule : PICK.mode, size = D ? D.size : PICK.size, vsPick = D ? 'solo' : PICK.vs;   /* 🍾 sort-b4c: the daily bottle picks the stop + rule + level */
@@ -838,7 +847,7 @@ function nextWave(){
     if(old.bot) ENG.race(M, {carry: old});   /* 🐚 his score rides on to the next sign */
     if(old.p2) ENG.duo(M, {carry: old});   /* 👥 both helpers' points ride on */
     G.M = M; G.ended = false; G.flipping = false; signSet(); hintBtn(); hud();
-    SCENE.play({M, world: G.W, lvl: G.lvl, lang: PICK.lang, duo: duoOpts(), on: (type, d, pi) => onScene(type, d, my, pi)}); setPaused(false, 'flip'); UISound.play('whoosh');
+    SCENE.play({M, world: G.W, lvl: G.lvl, lang: PICK.lang, duo: duoOpts(), on: (type, d, pi) => onScene(type, d, my, pi)}); setPaused(false, 'flip'); UISound.did('put', 'wood', {size: .6, or: 'whoosh'});
     if(!w.hidden) soBanner(tr(WS.SIGN[w.rule].en + '!', WS.SIGN[w.rule].th + '!'), {icon: WS.SIGN[w.rule].icon}); };
   setTimeout(step, 700);
 }
@@ -881,10 +890,9 @@ window.GameComic = (function(){ const L = [], LOG = []; let held = false;
 function drain(){
   const M = G.M, ev = M.ev.splice(0); window.SO_EV = (window.SO_EV || []).concat(ev).slice(-400); ev.forEach(e => GameComic._feed(e, M));   /* 💥📣 sort-b4d */
   ev.forEach(e => { const it = M.items[e.uid] || {};
-    if(e.type === 'take'){ UISound.play('tap'); SCENE && SCENE.fx('take', e); }
-    if(e.type === 'pull'){ UISound.play('whoosh'); }
-    if(e.type === 'table'){ snd('land.soft', 'drop', {v: .5}); SCENE && SCENE.fx('table', e); }
-    if(e.type === 'place'){ putSnd(); SCENE && SCENE.fx('place', e); if(G.mood && G.mood.lift && e.streak && e.streak % 5 === 0) G.mood.lift();
+    if(e.type === 'take'){ soPack(); thingSnd('pick', it, .8); SCENE && SCENE.fx('take', e); }
+    if(e.type === 'table'){ thingSnd('put', it, .8); SCENE && SCENE.fx('table', e); }
+    if(e.type === 'place'){ putSnd(it); SCENE && SCENE.fx('place', e); if(G.mood && G.mood.lift && e.streak && e.streak % 5 === 0) G.mood.lift();
       if(M.rule === 'trash' && it.fact && !G.seen[it.id]){ G.seen[it.id] = 1; factCard(it); saveSeen(G.seen); }
       else if(Math.random() < 0.18) say(tr(['Home!', 'Yes!', 'Tidy!'][Math.floor(Math.random() * 3)], ['กลับบ้านแล้ว!', 'ใช่เลย!', 'เรียบร้อย!'][Math.floor(Math.random() * 3)]), 'small'); }
     if(e.type === 'check'){ UISound.play(e.out ? 'error' : 'tap'); say(M.drop === 'lineup' ? tr('Line-up check! ' + e.out + ' go back to the Table 🪵', 'ตรวจขั้นบันได! ' + e.out + ' ชิ้นกลับไปที่โต๊ะ 🪵') : tr('Row check! ' + e.out + ' go back to the Table 🪵', 'ตรวจแถว! ' + e.out + ' ชิ้นกลับไปที่โต๊ะ 🪵'), 'big'); }   /* ⚡🌋 sort-b3r */
@@ -893,27 +901,30 @@ function drain(){
     if(e.type === 'streak'){ SCENE && SCENE.fx('streak', e); say(tr(e.n + ' in a row! 🐙 juggles!', 'ถูก ' + e.n + ' ครั้งติด! 🐙 โยนของเล่น!'), 'good'); }
     if(e.type === 'set'){ snd('star.steel', 'success', {v: .8}); SCENE && SCENE.fx('set', e); const f = G.W.friend.short || [G.W.friend.en, G.W.friend.th];
       say(M.drop === 'tidy' ? tr('A whole row is tidy! 🌈', 'จัดครบหนึ่งแถวแล้ว! 🌈') : M.drop === 'cubby' ? (e.streak >= 3 ? tr(e.streak + ' matches in a row! 🐙 juggles!', 'จับคู่ติดกัน ' + e.streak + ' ครั้ง! 🐙 โยนของเล่น!') : tr('3 the same! ' + f[0] + ' packs them 🧺', 'ครบ 3 ชิ้น! ' + f[1] + 'เก็บใส่ตะกร้า 🧺')) : M.drop === 'peg' ? tr('A pair! ' + f[0] + ' folds it 🧦', 'ได้คู่แล้ว! ' + f[1] + 'พับเก็บ 🧦') : tr('Lined up! ' + f[0] + ' puts it on the shelf 📏', 'เรียงครบ! ' + f[1] + 'เอาขึ้นชั้น 📏'), 'good'); }
-    if(e.type === 'up'){ UISound.play('whoosh'); SCENE && SCENE.fx('up', e); say(tr('The back row comes forward 🔦', 'แถวหลังเลื่อนขึ้นมาแล้ว 🔦'), 'small'); }
-    if(e.type === 'open'){ UISound.play('success'); SCENE && SCENE.fx('open', e); say(tr('The glass door opens! 🚪', 'ประตูกระจกเปิดแล้ว! 🚪'), 'good'); }
+    if(e.type === 'up'){ UISound.did('swing', 'air', {size: .4, or: 'whoosh'}); SCENE && SCENE.fx('up', e); say(tr('The back row comes forward 🔦', 'แถวหลังเลื่อนขึ้นมาแล้ว 🔦'), 'small'); }
+    if(e.type === 'open'){ UISound.did('put', 'glass', {size: .6}); UISound.did('good', {delay: .15, or: 'success'}); SCENE && SCENE.fx('open', e); say(tr('The glass door opens! 🚪', 'ประตูกระจกเปิดแล้ว! 🚪'), 'good'); }
     if(e.type === 'full'){ UISound.play('bump'); if(M.drop === 'cubby') SCENE && SCENE.fx('full', e); say(M.drop === 'tidy' ? tr('That cubby is full — try the next one in the row', 'ช่องนี้เต็มแล้ว — ลองช่องถัดไปในแถว') : M.drop === 'cubby' ? (M.targets[e.i] && M.targets[e.i].glass && M.sets < M.targets[e.i].glass ? tr('The glass door opens after ' + M.targets[e.i].glass + ' matches 🚪', 'ประตูกระจกจะเปิดเมื่อจับครบ ' + M.targets[e.i].glass + ' ชุด 🚪') : tr('That cubby is full — 3 spots only', 'ช่องนี้เต็มแล้ว — ใส่ได้ 3 ชิ้น')) : M.drop === 'lineup' ? tr('That step has one — wait on the 🪵 Table', 'ขั้นนี้มีแล้ว — วางบนโต๊ะก่อนนะ') : tr('Full — try another spot', 'เต็มแล้ว — ลองที่อื่น'), 'small'); }
     if(e.type === 'win'){ snd('win.steel', 'success'); SCENE && SCENE.fx('win', e); }
     /* 🐚 sort-b4a: Hermy's moves (his own sounds + a few words, never the kid's oops) */
-    if(e.type === 'botTake'){ UISound.play('tap'); SCENE && SCENE.fx('botTake', e); }
-    if(e.type === 'botPlace'){ UISound.play('drop'); SCENE && SCENE.fx('botPlace', e); G.hmN = (G.hmN || 0) + 1; if(G.hmN === 1) say(tr('Hermy got one! Quick! 🐚', 'เฮอร์มี่ได้ไปหนึ่งชิ้น! เร็วเข้า! 🐚'), 'small'); }
+    if(e.type === 'botTake'){ thingSnd('pick', it, .4); SCENE && SCENE.fx('botTake', e); }
+    if(e.type === 'botPlace'){ thingSnd('put', it, .5); SCENE && SCENE.fx('botPlace', e); G.hmN = (G.hmN || 0) + 1; if(G.hmN === 1) say(tr('Hermy got one! Quick! 🐚', 'เฮอร์มี่ได้ไปหนึ่งชิ้น! เร็วเข้า! 🐚'), 'small'); }
     if(e.type === 'botOops'){ UISound.play('bump'); SCENE && SCENE.fx('botOops', e); if(Math.random() < 0.6) say(tr('Hermy: oops, wrong place! 🫣', 'เฮอร์มี่: อุ๊ย ผิดที่! 🫣'), 'small'); }
     if(e.type === 'botMiss'){ SCENE && SCENE.fx('botMiss', e); say(tr('Too quick for Hermy! 🏃', 'เร็วกว่าเฮอร์มี่อีก! 🏃'), 'small'); }
     if(e.type === 'slip' && e.max){ say(tr('Slip ' + e.n + ' of ' + e.max + '!', 'พลาด ' + e.n + ' จาก ' + e.max + ' ครั้ง!'), e.n >= e.max - 1 ? 'big' : 'small'); }   /* 💀 */
     if(e.type === 'warn' || e.type === 'twist' || e.type === 'dodge') twistShow(e);   /* 🌪️ sort-b3t */
-    if(e.type === 'lose'){ UISound.play('error'); say(e.why === 'moves' ? tr('Out of moves — the shop closes for now 💀', 'ย้ายครบแล้ว — ร้านปิดก่อนนะ 💀') : tr('3 slips — the shop closes for now 💀', 'พลาด 3 ครั้ง — ร้านปิดก่อนนะ 💀'), 'big'); }
+    if(e.type === 'lose'){ UISound.did('lose', {or: 'error'}); say(e.why === 'moves' ? tr('Out of moves — the shop closes for now 💀', 'ย้ายครบแล้ว — ร้านปิดก่อนนะ 💀') : tr('3 slips — the shop closes for now 💀', 'พลาด 3 ครั้ง — ร้านปิดก่อนนะ 💀'), 'big'); }
   });
 }
 /* 🌪️ sort-b3t: the stop's trouble (Worlds twist rows, words from the stop's story): ⚠️ warn chip pulses → what happened (2.4 s) · beat it = 🎉 */
+function twistSnd(e, key){   /* 🔊 snd-7: the trouble you see */
+  if(e.kind === 'dark') UISound.did('down', {or: 'bump'}); else if(key === 'wave' || key === 'surge' || key === 'rain') UISound.did('splash', 'water', {size: e.big ? .9 : .5, or: 'whoosh'});
+  else if(key === 'puppy') UISound.sfx('dog', {v: .6, or: 'whoosh'}); else if(key === 'customer' || key === 'rushhour' || key === 'visitors') UISound.sfx('type.bell', {v: .7, or: 'whoosh'}); else UISound.did('throw', 'air', {size: .8, or: 'whoosh'}); }
 function twistShow(e){ const T0 = G.W.twist || {}, tw = ((G.M.drop === 'cubby' || G.M.drop === 'tidy') && T0.shelf ? T0.shelf : T0)[e.big ? 'big' : 'small'] || {},   /* 🗄️ sort-b4f: shelf words */ el = $('so-tw'); if(!el) return;
   const words = e.type === 'warn' ? tw.warn : e.type === 'dodge' ? ['All home before it hit! 🎉', 'เก็บครบก่อนเลย! 🎉'] : (e.uids && !e.uids.length ? ['Phew — nothing to take!', 'เฮ้อ — ไม่มีอะไรหลุด!'] : tw.en);
   el.querySelector('.ic').textContent = tw.icon || '🌪️'; el.querySelector('.w').textContent = words ? tr(words[0], words[1]) : '';
   el.classList.toggle('big', !!e.big); el.classList.toggle('warn', e.type === 'warn'); el.classList.add('on'); clearTimeout(G.twT);
   if(e.type === 'warn'){ UISound.play(e.big ? 'error' : 'tap'); SCENE && SCENE.fx('warn', e); return; }
-  if(e.type === 'twist'){ UISound.play(e.kind === 'dark' ? 'bump' : 'whoosh'); SCENE && SCENE.fx('twist', e); if(e.big) say(tr(tw.en[0], tw.en[1]), 'big'); }
+  if(e.type === 'twist'){ twistSnd(e, tw.key); SCENE && SCENE.fx('twist', e); if(e.big) say(tr(tw.en[0], tw.en[1]), 'big'); }
   if(e.type === 'dodge'){ UISound.play('success'); say(tr(words[0], words[1]), 'good'); }
   G.twT = setTimeout(() => el.classList.remove('on', 'warn'), e.kind === 'dark' || e.kind === 'rush' ? Math.max(2400, (e.sec || 0) * 1000) : 2400); }
 /* 💡 help by level (pitch §4): 🌱 the item glows + 👆 + its target glows · 🐣 the target glows after 3 s · 🔦 Sortopus points after 5 s · 🪵 suggest the Table after 5 s (🌱 🐣) */
@@ -1066,4 +1077,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (sort-b1+sort-b1b+sort-b4c+sort-b4d+sort-b4e+sort-b4f+sort-b4g+tu-2d+mo-64) END OF Sortopus.html -->
+<!-- (sort-b1+sort-b1b+sort-b4c+sort-b4d+sort-b4e+sort-b4f+sort-b4g+tu-2d+mo-64+snd-7) END OF Sortopus.html -->

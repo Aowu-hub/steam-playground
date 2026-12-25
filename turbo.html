@@ -773,7 +773,7 @@ function resume(){ if(G && G.paused && !G.over){ G.pausedTotal += performance.no
 
 /* ---------- driving ---------- */
 function snd(code, old, o){ if(UISound.sfx) return UISound.sfx(code, Object.assign({or: old}, o)); if(old) UISound.play(old); return false; }   // 🔊 tu-2a: the old sound plays while a real one is not there yet
-UISound.need && UISound.need(['road', 'toy', 'metal', 'body', 'card', 'win']);
+UISound.need && UISound.need(['road', 'toy', 'metal', 'body', 'card', 'stone', 'win']);
 // 🔊 tu-2a: the motor hums low under everything and climbs with the speed; it stops with the race, on pause and in the menu
 let ENG = null;
 function engine(){
@@ -785,6 +785,8 @@ function engine(){
 // 🔊 tu-2f: animals bump softly, cars crash on metal; only wheels squeal
 const animal = () => /^(horse|dragon)$/.test(G.T.ride), wheels = () => /^(car|bike)$/.test(G.T.ride);
 function bumpSnd(big){ if(animal()) snd(big ? 'body.big' : 'body.hit', big ? 'error' : 'bump', {v: .7}); else snd(big ? 'metal.big' : 'metal.hit', big ? 'error' : 'bump', {v: big ? .8 : .6}); }
+const wet = () => /^(boat|horse)$/.test(G.T.ride);
+function landSnd(){ if(G.T.ride === 'boat') UISound.did('splash', 'water', {size: .4, or: 'drop'}); else UISound.did('land', 'soft', {size: .5, or: 'drop'}); }   // 🔊 snd-7
 function doJump(power){
   const p = G.p; if(p.z > 0.05 || G.count > 0) return false;
   if(!power){ if(p.jumpCool > 0){ UISound.play('bump'); return false; } p.jumpCool = 2.2; }
@@ -792,7 +794,7 @@ function doJump(power){
 }
 function crash(text, kind){
   const p = G.p; if(p.inv > 0 || p.spin > 0) return;
-  p.spin = 0.9; p.spinDir = Math.random() < 0.5 ? -1 : 1; p.v = Math.min(p.v, 6); p.inv = 1.8; p.boost = 0; p.stars = 1.6; G.crashes++; G.shake = 0.35; if(typeof tbbHit === 'function') tbbHit('crash'); /* 🎬 b3b3 */ cheerSay('miss'); if(kind === 'water') UISound.play('bump'); else bumpSnd(true); showBanner(duoTag() + text, 'bad');
+  p.spin = 0.9; p.spinDir = Math.random() < 0.5 ? -1 : 1; p.v = Math.min(p.v, 6); p.inv = 1.8; p.boost = 0; p.stars = 1.6; G.crashes++; G.shake = 0.35; if(typeof tbbHit === 'function') tbbHit('crash'); /* 🎬 b3b3 */ cheerSay('miss'); if(kind === 'water') UISound.did('splash', 'water', {size: .9, or: 'bump'}); else bumpSnd(true); showBanner(duoTag() + text, 'bad');
   if(G.L.oneCrash && G.hardOut == null && !G.finished){ G.hardOut = G.t; showBanner('💀 ' + text + ' — Hardcore ends here!', 'bad'); }   // 💀 Hardcore: one crash ends the race
   for(let i = 0; i < 10; i++) G.fx.push({ch: kind === 'water' ? '💦' : pick(['💫', '⭐', '💥']), d: p.d + rand(-1, 2), x: p.ax - roadCx(p.d) + rand(-1.5, 1.5), t: 0, life: 0.8, vy: rand(4, 12), s: rand(0.8, 1.4)});
 }
@@ -828,7 +830,7 @@ function update(dt){
   // move forward
   const dPrev = p.d; p.d += p.v * dt; if(racing) G.score += (G.L.mult || 1) * (p.d - dPrev) * 1;
   // jumping
-  if(p.z > 0 || p.vz > 0){ p.vz -= GRAV * dt; p.z += p.vz * dt; if(p.z <= 0){ p.z = 0; p.vz = 0; G.shake = Math.max(G.shake, 0.08); UISound.play('drop'); if(typeof tbbHit === 'function') tbbHit('jump'); } }   /* 🎬 b3b3 */
+  if(p.z > 0 || p.vz > 0){ p.vz -= GRAV * dt; p.z += p.vz * dt; if(p.z <= 0){ p.z = 0; p.vz = 0; G.shake = Math.max(G.shake, 0.08); landSnd(); if(typeof tbbHit === 'function') tbbHit('jump'); } }   /* 🎬 b3b3 */
   p.jumpCool = Math.max(0, p.jumpCool - dt); p.inv = Math.max(0, p.inv - dt);
   if(G.hardOut != null && G.t - G.hardOut > 0.9){ finishGame(); return; }
   if(racing){ G.timeLeft -= dt; G.raceTime += dt; if(G.rec){ while(G.rec.length / 3 <= G.raceTime / GSTEP && G.rec.length < 12000) G.rec.push(Math.round(p.d * 10), Math.round(rel() * 10), Math.round(p.z * 10)); } const s = Math.ceil(G.timeLeft); if(G.timeLeft <= 10 && s < G.lastBeep && s > 0){ G.lastBeep = s; if(s === 5) cheerSay('close'); UISound.play('key'); } if(G.timeLeft <= 0){ G.timeLeft = 0; if(G.duo){ G.finished = true; G.cleared = false; G.finishT = G.t; showBanner('⏰ ' + G.who + ' ran out of time!', 'bad'); UISound.play('pop'); } else finishGame(); return; } }
@@ -856,9 +858,9 @@ function update(dt){
     else if(o.kind === 'coin'){ if(!o.got && ov && xo && (o.air ? p.z > 0.6 : p.z < 1.6)){ o.got = true; G.coins++; G.score += (G.L.mult || 1) * 25; snd('coins.get', 'pop', {v: .7}); if(typeof tbbHit === 'function') tbbHit('coin'); /* 🎬 b3b3 */ addFx('+25', o.d, o.x, '#FFD23F'); } }
     else if(o.kind === 'ramp'){ if(!o.used && ov && xo && p.z < 0.1){ o.used = true; doJump(12); G.score += (G.L.mult || 1) * 75; addFx('🚀 +75 ' + T.ramp + '!', p.d, px, '#FFC845'); } }
     else if(o.kind === 'boost'){ if(!o.used && ov && xo && p.z < 0.2){ o.used = true; p.boost = 2.2; snd('power.up', 'unlock', {v: .9}); if(typeof tbbHit === 'function') tbbHit('boost'); /* 🎬 b3b3 */ showBanner('⚡ TURBO BOOST!', 'gold'); cheerSay('big', 'boost'); } }
-    else if(o.kind === 'oil'){ if(!o.used && ov && xo && p.z < 0.1 && p.inv <= 0){ o.used = true; p.spin = 0.7; p.spinDir = Math.random() < 0.5 ? -1 : 1; p.slide = p.spinDir * 3; if(wheels()) snd('car.skid', 'whoosh', {v: .6}); else UISound.play('whoosh'); if(typeof tbbHit === 'function') tbbHit('skid'); /* 🎬 b3b3 */ showBanner('🌀 Whoa — ' + T.oil[0] + '!'); } }
+    else if(o.kind === 'oil'){ if(!o.used && ov && xo && p.z < 0.1 && p.inv <= 0){ o.used = true; p.spin = 0.7; p.spinDir = Math.random() < 0.5 ? -1 : 1; p.slide = p.spinDir * 3; if(wheels()) snd('car.skid', 'whoosh', {v: .6}); else if(wet()) UISound.did('splash', 'paint', {or: 'whoosh'}); else UISound.play('whoosh'); if(typeof tbbHit === 'function') tbbHit('skid'); /* 🎬 b3b3 */ showBanner('🌀 Whoa — ' + T.oil[0] + '!'); } }
     else if(o.kind === 'pot'){ if(!o.used && ov && xo && p.z < 0.1){ o.used = true; p.v *= 0.55; G.shake = 0.25; snd('land.big', 'bump', {v: .5, rate: 1.2}); if(typeof tbbHit === 'function') tbbHit('bump'); /* 🎬 b3b3 */ showBanner('😵 Bumpy — ' + T.pot + '!'); } }
-    else if(o.kind === 'flood'){ if(!o.told && p.d > o.d && p.d < o.d + o.len){ o.told = true; showBanner('💦 ' + T.flood[0] + ' — sloooow!'); UISound.play('whoosh'); } }
+    else if(o.kind === 'flood'){ if(!o.told && p.d > o.d && p.d < o.d + o.len){ o.told = true; showBanner('💦 ' + T.flood[0] + ' — sloooow!'); if(G.T.ride === 'rocket') UISound.play('whoosh'); else UISound.did('splash', 'water', {size: .6, or: 'whoosh'}); } }
   }
   if(p.inFlood && p.v > 4 && Math.random() < dt * 25) G.fx.push({ch: '💧', d: p.d - 1, x: px + rand(-1.2, 1.2), t: 0, life: 0.5, vy: rand(3, 7), s: 0.6});
   if(p.offroad && p.v > 5 && Math.random() < dt * 14) G.fx.push({dust: true, d: p.d - 2, x: px + rand(-1, 1), t: 0, life: 0.6, vy: 0, s: 1});
@@ -876,8 +878,8 @@ function update(dt){
   if(disRate && racing){ G.nextDis -= dt; if(G.nextDis <= 0){ G.nextDis = lrand(4, 7) / disRate; const thunder = G.stormRate && !L.disasters ? true : LR() < 0.5;
       G.warns.push({kind: thunder ? 'thunder' : 'rock', d: p.d + Math.max(22, p.v * 1.3), x: clamp(px + lrand(-1.5, 1.5), -roadW(L) / 2 + 1, roadW(L) / 2 - 1), t: 0, warn: 1.4}); } }
   G.warns.forEach(w => { w.t += dt; if(!w.done && w.t >= w.warn){ w.done = true;
-      if(w.kind === 'thunder'){ G.flash = 0.25; UISound.play('error'); if(Math.abs(p.d - w.d) < 3 && Math.abs(px - w.x) < 2.2 && p.z < 1.2) crash('⚡ Zapped by the ' + T.thunder[0].toLowerCase() + '!'); G.marks.push({d: w.d, x: w.x, scorch: true}); }
-      else { G.shake = 0.2; UISound.play('drop'); if(Math.abs(p.d - w.d) < 2.6 && Math.abs(px - w.x) < 2 && p.z < 1.2 && !p.secret) crash('🪨 Bonk — ' + (w.label || T.rock[0]).toLowerCase() + '!'); else G.objs.push(w.crater ? {kind: 'pot', d: w.d, x: w.x, w: 2.2, len: 2.2, h: 0, crater: 6} : {kind: 'block', d: w.d, x: w.x, w: 1.8, len: 1.8, h: 1, ch: w.ch || T.rock[1]}); } } });
+      if(w.kind === 'thunder'){ G.flash = 0.25; UISound.did('boom', 'bang', {size: .8, or: 'error'}); if(Math.abs(p.d - w.d) < 3 && Math.abs(px - w.x) < 2.2 && p.z < 1.2) crash('⚡ Zapped by the ' + T.thunder[0].toLowerCase() + '!'); G.marks.push({d: w.d, x: w.x, scorch: true}); }
+      else { G.shake = 0.2; UISound.did('land', 'stone', {size: .7, or: 'drop'}); if(Math.abs(p.d - w.d) < 2.6 && Math.abs(px - w.x) < 2 && p.z < 1.2 && !p.secret) crash('🪨 Bonk — ' + (w.label || T.rock[0]).toLowerCase() + '!'); else G.objs.push(w.crater ? {kind: 'pot', d: w.d, x: w.x, w: 2.2, len: 2.2, h: 0, crater: 6} : {kind: 'block', d: w.d, x: w.x, w: 1.8, len: 1.8, h: 1, ch: w.ch || T.rock[1]}); } } });
   G.warns = G.warns.filter(w => w.t < w.warn + 0.4);
   // trail + fx
   const tr = TRAILS[(G.look || LOOK).trail][0]; if(p.v > 12 && Math.random() < dt * (p.boost > 0 ? 40 : 14)) G.fx.push(Object.assign(trailPart(tr, 0, 0, 0.7), {d: p.d - 2.4, x: px + rand(-0.4, 0.4), trail: true}));
@@ -1326,15 +1328,15 @@ function busyUpdate(dt, W, racing){
       else if(o.busy && o.drop && racing){ if(o.d - lead < 90 && o.d > lead - 10){ o.dropT -= dt; if(o.dropT <= 0){ o.dropT = o.busy === 'treat' ? 0.7 : 1.3;
           const treat = o.busy === 'treat'; G.objs.push({kind: treat ? 'coin' : 'roll', d: o.d - o.len / 2 - 1, x: o.x, w: 1.3, len: 1.3, h: treat ? 9 : 1, ch: o.busy === 'barrel' ? B.barrel : o.drop[Math.floor(LR() * o.drop.length)], treat, vx: (LR() < 0.5 ? -1 : 1) * lrand(2, 4), life: 3.5}); } } }
       else if(o.busy === 'boom' && !o.popT && o.d - lead < 120){ o.popT = 2.5; }
-      if(o.busy === 'boom' && o.popT > 0){ o.popT -= dt; if(o.popT <= 0){ o.gone = true; UISound.play('drop'); G.shake = Math.max(G.shake, 0.15); addFx('💥 POP!', o.d, o.x, '#FFC845');
+      if(o.busy === 'boom' && o.popT > 0){ o.popT -= dt; if(o.popT <= 0){ o.gone = true; UISound.did('boom', 'bang', {size: .3, or: 'drop'}); G.shake = Math.max(G.shake, 0.15); addFx('💥 POP!', o.d, o.x, '#FFC845');
           o.parts.forEach((ch, i) => G.objs.push({kind: 'roll', d: o.d - i * 1.5, x: o.x, w: 1.2, len: 1.2, h: 1, ch, vx: (i - 1) * lrand(2.5, 4) || 3, life: 3})); } }
     });
     G.objs = G.objs.filter(o => !o.gone && !(o.kind === 'wrong' && o.d < duoBack() - 40) && !(o.kind === 'amb' && o.d > lead + 220));
   }
   // live: ambulance from behind (Junior+), wind gusts, comets — per driver
   if(racing && (L.chars || 0) > 0){ if(p.nextAmb == null) p.nextAmb = lrand(14, 26) / L.chars; p.nextAmb -= dt;
-    if(p.nextAmb <= 0 && !p.secret){ p.nextAmb = lrand(22, 36) / L.chars; const ln = Math.round((px + road - LANE_W / 2) / LANE_W); G.objs.push({kind: 'amb', d: p.d - 48, x: laneX(L, clamp(ln, 0, L.lanes - 1)), w: 2.2, len: 5, h: 1.6, v: p.v + 14, t: 0, forP: me, ch: B.amb[0]}); showBanner(duoTag() + '🚨 ' + B.amb[1] + ' behind you — move to another lane!'); UISound.play('key'); } }
-  if(racing && G.wx === 'wind'){ if(p.nextGust == null) p.nextGust = lrand(3, 6); p.nextGust -= dt; if(p.nextGust <= 0){ p.nextGust = lrand(4, 7); p.gust = {side: LR() < 0.5 ? -1 : 1, t: 1.3}; showBanner(duoTag() + '💨 Gust ' + (p.gust.side > 0 ? '→' : '←') + ' hold on!'); } }
+    if(p.nextAmb <= 0 && !p.secret){ p.nextAmb = lrand(22, 36) / L.chars; const ln = Math.round((px + road - LANE_W / 2) / LANE_W); G.objs.push({kind: 'amb', d: p.d - 48, x: laneX(L, clamp(ln, 0, L.lanes - 1)), w: 2.2, len: 5, h: 1.6, v: p.v + 14, t: 0, forP: me, ch: B.amb[0]}); showBanner(duoTag() + '🚨 ' + B.amb[1] + ' behind you — move to another lane!'); if(wheels()) snd('car.horn', 'key', {v: .4}); else UISound.play('key'); } }
+  if(racing && G.wx === 'wind'){ if(p.nextGust == null) p.nextGust = lrand(3, 6); p.nextGust -= dt; if(p.nextGust <= 0){ p.nextGust = lrand(4, 7); p.gust = {side: LR() < 0.5 ? -1 : 1, t: 1.3}; showBanner(duoTag() + '💨 Gust ' + (p.gust.side > 0 ? '→' : '←') + ' hold on!'); UISound.play('whoosh'); } }
   if(p.gust){ p.gust.t -= dt; if(!p.secret) p.ax += p.gust.side * 2.2 * dt; if(p.gust.t <= 0) p.gust = null; }
   if(racing && G.wx === 'comets'){ if(p.nextCom == null) p.nextCom = lrand(2, 4); p.nextCom -= dt; if(p.nextCom <= 0){ p.nextCom = lrand(2.5, 4.5); G.warns.push({kind: 'rock', ch: '☄️', label: 'Comet', crater: true, d: p.d + Math.max(24, p.v * 1.5), x: clamp(px + lrand(-3, 3), -road + 1, road - 1), t: 0, warn: 1.5}); } }
   if(racing && G.wx === 'rain' && !p.secret){ const steer = (p.held.right ? 1 : 0) - (p.held.left ? 1 : 0); p.slide += steer * 1.4 * dt; if(p.held.down) p.v += 6 * dt; }
@@ -1343,7 +1345,7 @@ function busyUpdate(dt, W, racing){
   if(p.secret){ busySecret(dt); return; }
   for(const o of G.objs){
     const dd = Math.abs(o.d + (o.kind === 'zone' ? o.len / 2 : 0) - p.d), ov = dd < ((o.len || 1) + CAR_L) / 2 - 0.3, xo = Math.abs(o.x - px) < ((o.w || 1) + CAR_W) / 2 - 0.25;
-    if(o.kind === 'wrong'){ if(!o['w' + me] && o.d - p.d < (p.v - o.v) * 2.2 && o.d > p.d){ o['w' + me] = 1; if(!o.police){ showBanner(duoTag() + '🚨 ' + (o.name || 'Wrong-way') + ' coming AT you — change lane!', 'bad'); UISound.play('error'); } }
+    if(o.kind === 'wrong'){ if(!o['w' + me] && o.d - p.d < (p.v - o.v) * 2.2 && o.d > p.d){ o['w' + me] = 1; if(!o.police){ showBanner(duoTag() + '🚨 ' + (o.name || 'Wrong-way') + ' coming AT you — change lane!', 'bad'); if(wheels()) snd('car.horn', 'error', {v: .5}); else UISound.play('error'); } }
       if(ov && xo && p.z < o.h && !o['hit' + me]){ o['hit' + me] = 1; crash('💥 ' + (o.police ? 'Bonk!' : 'Head-on bonk!')); }
       if(!o['past' + me] && o.d < p.d - CAR_L && !o['hit' + me]){ o['past' + me] = 1; const gap = Math.abs(o.x - px) - (o.w + CAR_W) / 2; if(gap < 1.6){ G.score += (L.mult || 1) * 60; addFx('😮 +60 Close call!', p.d, px, '#FFFFFF'); } } }
     else if(o.kind === 'amb' && o.forP === me){ o.t += dt; o.v = Math.max(o.v, p.v + 13); o.d += o.v * dt;
@@ -1352,16 +1354,16 @@ function busyUpdate(dt, W, racing){
     else if(o.kind === 'cone'){ if(ov && xo && p.z < 0.8 && !o['hit' + me]){ o['hit' + me] = 1; o.knock = 1; busyBump(p, '🚧 Oops — the cones close this lane!'); } }
     else if(o.kind === 'merge'){ if(!o['w' + me] && o.d - p.d < Math.max(30, p.v * 3) && o.d > p.d){ o['w' + me] = 1; showBanner(duoTag() + B.works[0] + ' ' + B.works[1] + ' — lane closed, move ' + (o.dir > 0 ? 'right →' : '← left')); } }
     else if(o.kind === 'crane'){ const down = ((G.t + o.ph) % o.per) < o.per * 0.45; if(down && ov && xo && p.z < 1.2 && !o['hit' + me]){ o['hit' + me] = 1; crash('🏗️ Bonk — the crane beam!'); } }
-    else if(o.kind === 'gravel'){ if(ov && xo && p.z < 0.1){ p.v *= (1 - 1.6 * dt); G.shake = Math.max(G.shake, 0.06); if(!o['w' + me]){ o['w' + me] = 1; showBanner(duoTag() + '🪨 Bumpy gravel!'); UISound.play('bump'); } } }
-    else if(o.kind === 'cement'){ if(ov && xo && p.z < 0.1){ p.cement = 1; if(!o['w' + me]){ o['w' + me] = 1; showBanner(duoTag() + '🪣 Wet cement — sticky! Jump over it next time'); } } }
-    else if(o.kind === 'ice'){ if(ov && xo && p.z < 0.1 && !o['w' + me]){ o['w' + me] = 1; p.slide = (Math.random() < 0.5 ? -1 : 1) * 2.6; UISound.play('whoosh'); showBanner(duoTag() + '❄️ Whee — ice!'); } }
+    else if(o.kind === 'gravel'){ if(ov && xo && p.z < 0.1){ p.v *= (1 - 1.6 * dt); G.shake = Math.max(G.shake, 0.06); if(!o['w' + me]){ o['w' + me] = 1; showBanner(duoTag() + '🪨 Bumpy gravel!'); UISound.did('hit', 'stone', {size: .2, or: 'bump'}); } } }
+    else if(o.kind === 'cement'){ if(ov && xo && p.z < 0.1){ p.cement = 1; if(!o['w' + me]){ o['w' + me] = 1; UISound.did('splash', 'paint', {size: .4}); showBanner(duoTag() + '🪣 Wet cement — sticky! Jump over it next time'); } } }
+    else if(o.kind === 'ice'){ if(ov && xo && p.z < 0.1 && !o['w' + me]){ o['w' + me] = 1; p.slide = (Math.random() < 0.5 ? -1 : 1) * 2.6; UISound.did('slide', 'ice', {or: 'whoosh'}); showBanner(duoTag() + '❄️ Whee — ice!'); } }
     else if(o.kind === 'twister'){ if(ov && xo && p.inv <= 0 && !o['hit' + me]){ o['hit' + me] = 1; p.spin = 0.8; p.spinDir = Math.sign(o.vx) || 1; p.slide = Math.sign(o.vx) * 3; p.stars = 1.2; UISound.play('whoosh'); showBanner(duoTag() + '🌪️ Spun by the tornado!', 'bad'); } }
     else if(o.kind === 'scaffold'){ if(!o['w' + me] && o.d - p.d < 45 && o.d > p.d){ o['w' + me] = 1; for(let i = 0; i < 2; i++) G.warns.push({kind: 'rock', ch: o.ch, label: 'Falling ' + (o.ch === '🧱' ? 'bricks' : 'stuff'), d: o.d + i * 6, x: clamp(o.x + (i ? -1 : 1) * 1.2, -road + 1, road - 1), t: 0, warn: 1.3 + i * 0.3}); } }
     else if(o.kind === 'ramp' && o.plank && o.used && !o['b' + me]){ o['b' + me] = 1; G.score += (L.mult || 1) * 50; addFx('🪵 +50 Plank jump!', p.d, px, '#FFC845'); }
     else if(o.kind === 'zone'){ const inside = p.d > o.d && p.d < o.d + o.len, k = 'z' + me;
       if(!o['w' + me] && o.d - p.d < 60 && o.d > p.d){ o['w' + me] = 1; showBanner(duoTag() + '🚩 Slow zone — under ' + Math.round(o.lim * 3.6) + ' km/h for a bonus!'); }
       if(inside){ o[k] = Math.max(o[k] || 0, p.v); }
-      else if(o[k] != null && p.d >= o.d + o.len && !o['done' + me]){ o['done' + me] = 1; if(o[k] <= o.lim + 0.8){ G.score += (L.mult || 1) * 150; addFx('🚩 +150 Safe driver!', p.d, px, '#9DFF9D'); UISound.play('success'); } else { G.timeLeft = Math.max(1, G.timeLeft - 3); showBanner(duoTag() + '🚩 Too fast in the slow zone — −3 s', 'bad'); } } }
+      else if(o[k] != null && p.d >= o.d + o.len && !o['done' + me]){ o['done' + me] = 1; if(o[k] <= o.lim + 0.8){ G.score += (L.mult || 1) * 150; addFx('🚩 +150 Safe driver!', p.d, px, '#9DFF9D'); UISound.play('success'); } else { G.timeLeft = Math.max(1, G.timeLeft - 3); showBanner(duoTag() + '🚩 Too fast in the slow zone — −3 s', 'bad'); UISound.did('no', {or: 'error'}); } } }
     else if(o.kind === 'secret'){ if(!o['used' + me] && Math.abs(o.d - p.d) < 3 && Math.abs(o.x - px) < 2.0 && p.z < 1){ o['used' + me] = 1; p.secret = {type: o.type, name: o.name, side: o.side, start: p.d, len: 140, coin: 0};
         UISound.play('unlock'); showBanner(duoTag() + '🕳️ A secret ' + (o.type === 'under' ? 'way under' : o.type === 'above' ? 'way up' : 'side path') + ': ' + o.name + '!', 'gold'); } }
   }
@@ -1535,7 +1537,7 @@ function finishDuo(quiet){
   rows.sort((a, b) => a.place - b.place || b.dist - a.dist || b.score - a.score);
   const win = rows[0].cleared ? rows[0] : rows[0].dist > rows[1].dist ? rows[0] : null;
   cheerEndDuo(win);   // 📣 cs-2a
-  if(win){ say(win.who + ' wins!'); confetti(['🏁', '🏆', '🎉', G.T.icon], 40); UISound.play('success'); } else { UISound.play('pop'); say('Time is up!'); }
+  if(win){ say(win.who + ' wins!'); confetti(['🏁', '🏆', '🎉', G.T.icon], 40); if(!win.cleared) UISound.did('win', {or: 'success'}); /* 🔊 snd-7: the finish line played it */ } else { UISound.did('lose', {or: 'pop'}); say('Time is up!'); }
   setTimeout(() => {
     if(G !== thisGame) return;
     const lvl = G.lvl, again = G.opts;   /* 🧱 b3w1: the shared 🏁 result card + the 2-player podium */
@@ -1560,7 +1562,7 @@ function finishGame(quiet){
   cheerEnd(cleared, place);   // 📣 cs-2a
   if(cleared && G.ghostRace) saveGhost(score);
   if(quiet) return;
-  if(!cleared){ UISound.play('pop'); say('Time is up!'); }
+  if(!cleared){ UISound.did('lose', {or: 'pop'}); say('Time is up!'); }
   setTimeout(() => {
     if(G !== thisGame) return;
     const lvl = G.lvl, again = G.opts, hasNext = cleared && lvl < LEVELS.length - 1, ranked = L.rivals || G.ghosts.length;   /* 🧱 b3w1: the shared 🏁 result card */
@@ -1842,9 +1844,9 @@ const ANN = (function(){
   function hit(k){
     if(!k || !snd()) return false; const now = Date.now(); if(now - lastHit < 450) return false; lastHit = now;
     try{
-      if(k === 'start'){ UISound.noise(.32, {gain: HK * .16, from: 500, to: 3200}); UISound.note('G5', .22, {instrument: 'bell', gain: HK * .16, delay: .2}); UISound.note('D6', .38, {instrument: 'bell', gain: HK * .18, delay: .34}); }
-      else if(k === 'big'){ UISound.noise(.28, {gain: HK * .2, from: 3000, to: 400}); UISound.tone(120, .42, {type: 'sine', gain: HK * .32, slide: 42, delay: .2});
-        UISound.noise(.9, {gain: HK * .07, from: 650, to: 1150, q: 1.4, delay: .3}); UISound.note('C5', .3, {instrument: 'pluck', gain: HK * .1, delay: .22}); UISound.note('G5', .45, {instrument: 'bell', gain: HK * .12, delay: .3}); }
+      if(k === 'start'){ UISound.note('G5', .22, {instrument: 'bell', gain: HK * .16, delay: .2}); UISound.note('D6', .38, {instrument: 'bell', gain: HK * .18, delay: .34}); }
+      else if(k === 'big'){   /* 🔊 snd-7: two clean notes only, the thump and the hiss covered the game's own sounds */
+        UISound.note('C5', .3, {instrument: 'pluck', gain: HK * .1, delay: .22}); UISound.note('G5', .45, {instrument: 'bell', gain: HK * .12, delay: .3}); }
       else if(k === 'warn'){ UISound.tone(196, .28, {type: 'sawtooth', gain: HK * .09}); UISound.tone(147, .5, {type: 'sawtooth', gain: HK * .09, delay: .26}); }
       else UISound.tone(660, .12, {type: 'triangle', gain: HK * .12, slide: 880});
     }catch(e){ return false; }
@@ -1909,4 +1911,4 @@ const ANN = (function(){
 </script>
 </body>
 </html>
-<!-- (11o+r33+modes-3+p1c+cs-2a+p6f+b3w1+pz-1+24m+24u-c+b3b3+an-1+an-2+24y-b+lk-8e+sbp-joy+24js-r+ui-st3+psw-1+vfx-4b+tu-2a) END OF Turbo.html -->
+<!-- (11o+r33+modes-3+p1c+cs-2a+p6f+b3w1+pz-1+24m+24u-c+b3b3+an-1+an-2+24y-b+lk-8e+sbp-joy+24js-r+ui-st3+psw-1+vfx-4b+tu-2a+snd-7) END OF Turbo.html -->

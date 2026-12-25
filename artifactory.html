@@ -772,22 +772,30 @@ function costOf(kind, mat, setting){ const K = KINDS[kind], c = {}; if(!K) retur
 function canPay(cost){ return Object.keys(cost).every(m => have(m) >= cost[m]); }
 function costText(cost){ return Object.keys(cost).map(m => (MATS[m] || ['🧱'])[0] + '×' + cost[m]).join(' '); }
 
-/* ================= 🔊 sounds (tiny synth) ================= */
-function tone(f, d, type, gain, slide, delay){ try{ if(!UISound.get().enabled) return; const c = UISound.wake(); if(!c) return; const t0 = c.currentTime + (delay || 0), o = c.createOscillator(), gn = c.createGain();
-  o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0); if(slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + d);
-  const pk = Math.max(0.0001, (gain || 0.25) * UISound.get().volume); gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(pk, t0 + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
-  o.connect(gn); gn.connect(c.destination); o.start(t0); o.stop(t0 + d + 0.03); }catch(e){} }
+/* ================= 🔊 sounds: a workshop, every craft made of its own stuff (snd-7) ================= */
+if(UISound.world) UISound.world(['wood', 'metal', 'glass', 'stone', 'soft', 'paper', 'plastic', 'water', 'fire', 'tech'], ['hit', 'put', 'pick', 'break', 'rub', 'cut', 'splash', 'pour', 'shoot', 'up']);
+if(UISound.need) UISound.need(['heat', 'space', 'stone']);
+const did = (v, of, o) => UISound.did(v, of, o);
+let rubAt = 0; const rub = f => { const n = performance.now(); if(n - rubAt > 420){ rubAt = n; f(); } };   // the hand never stops: one stroke at a time
 const SND = {
-  scrape: hard => tone(170 + Math.random() * 60 + (1 - hard) * 260, 0.07, 'sawtooth', 0.05),
-  rub: () => tone(90 + Math.random() * 40, 0.06, 'triangle', 0.06),
-  scratch: () => tone(900, 0.12, 'square', 0.08, 500),
-  cut: q => { tone(q > 0.7 ? 1320 : q > 0.35 ? 880 : 300, 0.12, 'triangle', 0.18); if(q > 0.7) tone(1760, 0.1, 'sine', 0.12, null, 0.06); },
-  brush: () => tone(240 + Math.random() * 80, 0.05, 'sine', 0.04),
-  pop: () => tone(660, 0.08, 'triangle', 0.2, 990),
-  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'triangle', 0.22, null, i * 0.08)),
-  bad: () => tone(200, 0.3, 'sine', 0.25, 120),
-  spin: () => tone(110, 0.5, 'sawtooth', 0.04, 220)
+  scrape: () => rub(() => did('rub', 'wood', {size: .6, often: true})),
+  rub: () => rub(() => did('rub', 'wood', {size: .3, often: true})),
+  scratch: wood => wood ? did('hit', 'wood', {size: .3}) : did('hit', 'stone', {size: .3}),
+  cut: q => { if(q > 0.35) did('hit', 'glass', {size: q > 0.7 ? .4 : .8}); else did('hit', 'stone', {size: .5}); if(q > 0.75) did('good', {v: .7, delay: .12}); },
+  brush: () => rub(() => did('rub', 'soft', {size: .2, often: true})),
+  hammer: () => did('hit', 'metal', {size: .5, or: 'bump'}),
+  cold: () => did('hit', 'metal', {size: .1, or: 'bump'}),
+  steam: () => did('shoot', 'fire', {size: .5, or: 'whoosh'}),
+  smash: g => g === 'metal' ? did('break', 'metal', {or: 'bump'}) : g === 'clay' || g === 'glass' ? did('break', 'glass', {or: 'bump'}) : g === 'stone' ? did('break', 'stone', {or: 'bump'}) : g === 'fabric' ? did('pick', 'soft', {size: .8, or: 'bump'}) : did('break', 'wood', {or: 'bump'}),
+  pop: () => UISound.play('pop'),
+  win: () => did('good', {or: 'success'}),   // one piece of work is done
+  made: () => did('win', {or: 'success'}),   // … and the thing is kept: the big one
+  bad: () => did('no', {or: 'error'})
 };
+// 🔁 sounds that last as long as the work: welding sizzles, the bellows feed the fire, the printer runs
+let humOn = '', humH = null;
+function hum(off){ const k = off || !G || G.done ? '' : G.st === 'weld' && G.seam && G.seam.holding ? 'weld' : G.blowing ? 'fire' : G.phase === 'printing' ? 'print' : '';
+  if(k === humOn || !UISound.loop) return; humOn = k; if(humH) humH.stop(.3); const weld = k === 'weld'; humH = !k ? null : k === 'print' ? UISound.loop('machine', {v: .35}) : UISound.loop(weld ? 'sizzle' : 'fire', {v: .5}); }
 function toggleSound(){ const on = !UISound.get().enabled; UISound.set(on); $('h-snd').textContent = on ? '🔊' : '🔇'; }
 
 /* ================= MENUS ================= */
@@ -982,8 +990,8 @@ function sizeCanvas(){
 }
 let lastSize = '';
 const RO = window.ResizeObserver ? new ResizeObserver(() => { if(!G) return; const r = $('stage').getBoundingClientRect(), m = $('mirror').getBoundingClientRect(), key = [r.width, r.height, m.width, m.height].map(Math.round).join('x'); if(key === lastSize) return; lastSize = key; sizeCanvas(); }) : null;
-function startLoop(){ cancelAnimationFrame(RAF); let last = performance.now(); const tick = now => { const dt = Math.min(0.05, Math.max(0, now - last) / 1000); last = now; if(G){ G.t += dt; if(G.step) G.step(dt); if(G.draw) G.draw(); drawCloseUp(); drawMirror(dt); if(G && G.timer && !G.done){ const sec = Math.floor((performance.now() - G.t0) / 1000); if(sec !== G.ts){ G.ts = sec; setStep('⏱️ ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')); } } } RAF = requestAnimationFrame(tick); }; RAF = requestAnimationFrame(tick); }
-function stopLoop(){ cancelAnimationFrame(RAF); RAF = 0; }
+function startLoop(){ cancelAnimationFrame(RAF); let last = performance.now(); const tick = now => { const dt = Math.min(0.05, Math.max(0, now - last) / 1000); last = now; if(G){ G.t += dt; if(G.step) G.step(dt); hum(); if(G && G.draw) G.draw(); drawCloseUp(); drawMirror(dt); if(G && G.timer && !G.done){ const sec = Math.floor((performance.now() - G.t0) / 1000); if(sec !== G.ts){ G.ts = sec; setStep('⏱️ ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')); } } } RAF = requestAnimationFrame(tick); }; RAF = requestAnimationFrame(tick); }
+function stopLoop(){ cancelAnimationFrame(RAF); RAF = 0; hum(true); }
 function goal(html){ $('goal').innerHTML = html; $('goal').classList.toggle('hidden', !html); }
 function banner(txt, ms){ const b = $('banner'); b.textContent = txt; b.classList.add('on'); clearTimeout(banner.t); banner.t = setTimeout(() => b.classList.remove('on'), (ms || 900) * Math.max(0.2, SPEED)); }
 function pointHand(x, y){ const h = $('hand'); if(x == null){ h.classList.add('hidden'); return; } h.classList.remove('hidden'); h.style.left = (x - 10) + 'px'; h.style.top = (y + 4) + 'px'; }
@@ -1075,7 +1083,7 @@ function startLathe(){
   const K = KINDS[G.kind];
   goal(blue ? '📐 Carve the ' + K[3].toLowerCase() + ' to match the <b style="color:#B45309">gold plan</b> — within ' + Math.round(L.tol * 100) + ' %' : '🌀 Drag the chisel along the spinning ' + MATS[G.mat][1].toLowerCase() + ' to carve your ' + K[3].toLowerCase());
   setStep(K[4] + ' ' + K[3]); setAcc(blue ? '🎯 —' : '🎨 Free');
-  latheUi(); SND.spin(); if(G.guide) setTimeout(latheHand, 60);
+  latheUi(); did('up', {v: .5}); if(G.guide) setTimeout(latheHand, 60);
 }
 function latheHand(){ if(!G || G.st !== 'lathe' || !G.first) return; const Gm = G.geom(); let u = 0.5, rr = 0.75;
   if(G.side === 'in'){ pointHand(Gm.R - 10, Gm.cy - 0.25 * Gm.Rp); return; }
@@ -1186,7 +1194,7 @@ function stoneUi(){
   stoneMeter(); setStep(G.phase === 'grind' ? '🪨 ' + (G.grit + 1) + ' / 4' : '✂️ ' + (G.facet + 1) + ' / ' + G.facets);
 }
 function stoneHow(){ banner('↔️ Rub slowly, back and forth', 1400); const Gm = G.geom(); pointHand(Gm.cx, Gm.cy); setTimeout(() => pointHand(), 1500 * Math.max(0.2, SPEED)); }
-function stoneNextGrit(){ G.polish[G.grit] = 100; SND.pop(); G.flash = 1; G.flashCol = 'rgba(255,255,255,';
+function stoneNextGrit(){ G.polish[G.grit] = 100; SND.win(); G.flash = 1; G.flashCol = 'rgba(255,255,255,';
   if(G.grit < 3){ G.grit++; banner('✨ Grit ' + AF.GRITS[G.grit] + ' — smoother!'); react('clap'); stoneGoal(); stoneUi(); return; }
   G.phase = 'cut'; G.last = null; banner('💎 Now cut the facets!', 1200); react('cheer'); stoneGoal(); stoneUi(); }
 function stoneEdgeMid(i){ return G.ang + (i + 0.5) * Math.PI * 2 / G.facets - Math.PI / 2; }
@@ -1300,7 +1308,7 @@ function finishUi(){
   h += '<div class="af-row">' + (P !== 'paint' ? '<button class="af-btn soft" data-sound="pop" onclick="finishPrev()">◀</button>' : '') + (P === 'engrave' ? '<button class="af-btn ok" data-sound="none" id="fin-done" onclick="finishDone()">✅ Finished!</button>' : '<button class="af-btn" data-sound="pop" id="fin-next" onclick="finishNext()"' + (canNext ? '' : ' disabled') + '>' + (P === 'varnish' && !G.varnish ? 'Skip ▶' : 'Next ▶') + '</button>') + '</div>';
   ctl(h);
   $('ctl').querySelectorAll('[data-col]').forEach(b => b.onclick = () => { G.col = AF.COLORS[Number(b.dataset.col)]; recolorLayer(); finishUi(); });
-  $('ctl').querySelectorAll('[data-stk]').forEach(b => b.onclick = () => { const i = Number(b.dataset.stk), at = G.stk.indexOf(i); if(at >= 0) G.stk.splice(at, 1); else if(G.stk.length < 3){ G.stk.push(i); G.stk.sort((x, y) => x - y); SND.pop(); } else { banner('3 stickers max'); return; } finishUi(); });
+  $('ctl').querySelectorAll('[data-stk]').forEach(b => b.onclick = () => { const i = Number(b.dataset.stk), at = G.stk.indexOf(i); if(at >= 0) G.stk.splice(at, 1); else if(G.stk.length < 3){ G.stk.push(i); G.stk.sort((x, y) => x - y); did('put', 'paper', {size: .3, or: 'pop'}); } else { banner('3 stickers max'); return; } finishUi(); });
   const e = $('fin-eng'); if(e) e.oninput = () => { G.eng = e.value.replace(/[<>"'`\\]/g, '').slice(0, 12); };
   finishCoverage();
 }
@@ -1365,8 +1373,8 @@ function startPlaner(){
       else G.last = {x: p.x, y: p.y, t: performance.now()}; },
     move: p => { const Gm = G.geom(); if(G.phase === 'plane' && G.sweep){ G.sweep.b = (p.x - Gm.L) / (Gm.R - Gm.L); G.sweep.x = p.x; }
       if(G.phase === 'sand' && G.last){ const now = performance.now(), d = Math.hypot(p.x - G.last.x, p.y - G.last.y), sp = d / Math.max(1, now - G.last.t) / (W / 900);
-        if(p.y > Gm.y0 - G.h[0] * Gm.S - 40 && p.y < Gm.y0 + 10){ if(sp > 3.4 && now - G.scrT > 450 && d > 8){ G.scrT = now; G.scratches++; SND.scratch(); banner('Too fast — scratch! 🐢'); react('shrug'); }
-          else { G.polish[G.grit] = Math.min(100, G.polish[G.grit] + d / (Gm.R - Gm.L) * 55); if(now - G.rubT > 90){ G.rubT = now; SND.rub(); } if(G.polish[G.grit] >= 100){ SND.pop(); if(G.grit < 2){ G.grit++; banner('✨ Grit ' + [80, 120, 240][G.grit] + ' — smoother!'); react('clap'); } else { banner('✨ Silky smooth!'); } planerUi(); } } }
+        if(p.y > Gm.y0 - G.h[0] * Gm.S - 40 && p.y < Gm.y0 + 10){ if(sp > 3.4 && now - G.scrT > 450 && d > 8){ G.scrT = now; G.scratches++; SND.scratch('wood'); banner('Too fast — scratch! 🐢'); react('shrug'); }
+          else { G.polish[G.grit] = Math.min(100, G.polish[G.grit] + d / (Gm.R - Gm.L) * 55); if(now - G.rubT > 90){ G.rubT = now; SND.rub(); } if(G.polish[G.grit] >= 100){ SND.win(); if(G.grit < 2){ G.grit++; banner('✨ Grit ' + [80, 120, 240][G.grit] + ' — smoother!'); react('clap'); } else { banner('✨ Silky smooth!'); } planerUi(); } } }
         G.last = {x: p.x, y: p.y, t: now}; planerMeter(); } },
     up: () => { if(G.phase === 'plane' && G.sweep){ const s = G.sweep; G.sweep = null; if(Math.abs(s.b - s.a) >= 0.04){ bpGrainCheck(s.a, s.b); const rem = AF.planePass(G.h, Math.max(0, s.a), Math.min(1, s.b), AF.DEPTHS[G.depth]); G.passes++;
         if(rem > 0){ SND.scrape(1); if(FX) for(let i = 0; i < 14; i++) G.chips.push({x: G.geom().L + (Math.min(s.a, s.b) + Math.random() * Math.abs(s.b - s.a)) * (G.geom().R - G.geom().L), y: G.geom().y0 - Math.max(...G.h) * G.geom().S, vx: (Math.random() - 0.5) * 160, vy: -80 - Math.random() * 140, life: 1.1, a: 0}); }
@@ -1432,8 +1440,7 @@ function seamMove(p){
   if(pr.d > Sm.band * 2.4){ if(now - Sm.lost > 700){ Sm.lost = now; banner(Sm.kind === 'stitch' ? '🪡 Back on the line!' : '🔥 Stay on the seam!'); } Sm.lastAt = now; Sm.lastT = pr.t; return; }
   if(pr.t > Sm.lastT){ const speed = (pr.t - Sm.lastT) / dt / Sm.v0; const b0 = Math.floor(Sm.lastT * 30), b1 = Math.min(29, Math.floor(pr.t * 30));
     for(let b = b0; b <= b1; b++) if(Sm.bins[b] == null){ Sm.bins[b] = AF.beadQ(pr.d, Sm.band, speed); Sm.dots.push({x: p.x, y: p.y, q: Sm.bins[b], t: G.t}); }
-    if(Sm.kind === 'weld'){ if(FX && Sm.sparks.length < 60) for(let i = 0; i < 3; i++) Sm.sparks.push({x: p.x, y: p.y, vx: (Math.random() - 0.5) * 300, vy: -Math.random() * 260, life: 0.5}); if(Math.random() < 0.3) tone(1400 + Math.random() * 900, 0.03, 'square', 0.03); }
-    else if(Math.random() < 0.25) tone(520, 0.03, 'triangle', 0.05);
+    if(Sm.kind === 'weld'){ if(FX && Sm.sparks.length < 60) for(let i = 0; i < 3; i++) Sm.sparks.push({x: p.x, y: p.y, vx: (Math.random() - 0.5) * 300, vy: -Math.random() * 260, life: 0.5}); } else rub(() => did('pick', 'soft', {size: .2, often: true}));
     Sm.prog = Math.max(Sm.prog, pr.t); }
   Sm.lastT = Math.max(Sm.lastT, pr.t); Sm.lastAt = now; seamMeter();
 }
@@ -1491,7 +1498,7 @@ function startForge(){
   enterPlay('forge'); goal('⚒️ Heat it with the <b>🔥 bellows</b> until it glows orange, then tap the metal to hammer it into the <b style="color:#B45309">gold outline</b>');
   setStep(KINDS[G.kind][4] + ' ' + KINDS[G.kind][3]);
   ctl('<div class="af-meter">🌡️ Heat <div class="bar"><i id="forge-t"></i></div></div><div class="af-row"><button class="af-btn amber" data-sound="none" id="forge-bellows">🔥 Bellows (hold)</button></div><div class="af-row"><button class="af-btn ok" data-sound="none" id="forge-done" onclick="forgeDone()">💧 Quench it!</button></div>');
-  const bb = $('forge-bellows'); const on = e => { e.preventDefault(); G.blowing = true; SND.spin(); }, off = () => { if(G) G.blowing = false; };
+  const bb = $('forge-bellows'); const on = e => { e.preventDefault(); G.blowing = true; }, off = () => { if(G) G.blowing = false; };
   bb.addEventListener('pointerdown', on); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => bb.addEventListener(ev, off));
   if(G.guide) setTimeout(() => { if(G && G.first){ const r = bb.getBoundingClientRect(), s = $('stage').getBoundingClientRect(); pointHand(Math.min(r.left - s.left + 30, W - 20), Math.min(r.top - s.top, H - 30)); } }, 80);
 }
@@ -1501,14 +1508,14 @@ function forgeHit(p){
   const Gm = G.geom(), dx = (p.x - Gm.cx) / Gm.R, dy = (p.y - Gm.cy) / Gm.R, d = Math.hypot(dx, dy); if(d > 1.4) return;
   const a = Math.atan2(dy, dx) + Math.PI / 2, idx = ((Math.round(a / (Math.PI * 2) * AF.FN) % AF.FN) + AF.FN) % AF.FN;
   G.hammerT = 1; G.hammerAt = p;
-  if(G.T < 0.45){ tone(1800, 0.06, 'square', 0.08); banner('🥶 Too cold — pump the bellows!'); react('shrug'); return; }
+  if(G.T < 0.45){ SND.cold(); banner('🥶 Too cold — pump the bellows!'); react('shrug'); return; }
   AF.forgeHit(G.r, G.tgt, idx, G.T > 0.8 && G.T <= 1.02 ? 0.5 : 0.3); G.T -= 0.035; G.hits++;
-  tone(260, 0.08, 'square', 0.18, 120); if(FX) for(let i = 0; i < 10; i++) G.sparks.push({x: p.x, y: p.y, vx: (Math.random() - 0.5) * 340, vy: -Math.random() * 300, life: 0.6});
+  SND.hammer(); if(FX) for(let i = 0; i < 10; i++) G.sparks.push({x: p.x, y: p.y, vx: (Math.random() - 0.5) * 340, vy: -Math.random() * 300, life: 0.6});
   const e = AF.forgeErr(G.r, G.tgt); setAcc('🎯 ' + Math.round((1 - e) * 100) + '%');
 }
 function forgeDone(){
   if(!G || G.done) return; if(G.hits < 3){ banner('Hammer it into shape first ⚒️'); return; }
-  G.done = true; G.blowing = false; G.steam = 1; pointHand(); tone(900, 0.6, 'sawtooth', 0.05, 200); SND.win(); react('cheer');
+  G.done = true; G.blowing = false; G.steam = 1; pointHand(); SND.steam(); did('good', {or: 'success', delay: .5}); react('cheer');
   const secs = Math.round((performance.now() - G.t0) / 1000), look = G.look();
   let bp = null; if(G.blue){ const e = Math.min(1, AF.forgeErr(G.r, G.tgt) + G.burn * 0.05), st = AF.starsFor(e, G.level); bp = {level: G.level, stars: st, score: AF.scoreFor(e, G.level, secs), timeSec: secs, acc: Math.round((1 - e) * 100)}; }
   waitStep('forge').then(() => itemCard({station: 'forge', kind: G.kind, mat: G.mat, look, blueprint: bp, name: S.player + "'s " + MATS[G.mat][1] + ' ' + KINDS[G.kind][3]}));
@@ -1546,7 +1553,7 @@ function startPottery(){
     for(let j = Math.floor(idx - 2); j <= Math.ceil(idx + 2); j++){ if(j < 0 || j > 15) continue; const w = Math.max(0, 1 - Math.abs(j - idx) / 2.4); G.p[j] += (rr - G.p[j]) * Math.min(1, 7 * dt * w * wetF); }
     G.wet = Math.max(0, G.wet - dt * 0.06); const wm = $('pot-w'); if(wm) wm.style.width = (G.wet * 100) + '%';
     if(G.wet < 0.2 && Math.random() < 0.02){ banner('💧 The clay is drying — add water!'); say(pickLine('pottery', 'dry'), 'warn'); }
-    if(Math.random() < 0.15) tone(140 + Math.random() * 40, 0.06, 'sine', 0.05); if(G.blue && Math.random() < 0.2) potteryMeter();
+    if(G.touching && Math.random() < 0.012) did('splash', 'water', {size: .05, often: true}); if(G.blue && Math.random() < 0.2) potteryMeter();
   };
   G.draw = drawPottery;
   G.onResize = () => { if(G.first && G.guide){ const Gm = G.geom(); pointHand(Gm.cx + Gm.Rp * 0.9, Gm.y0 - Gm.Hp * 0.5); } };
@@ -1562,7 +1569,7 @@ function potteryUi(){
     $('ctl').querySelectorAll('[data-glaze]').forEach(b => b.onclick = () => { const i = Number(b.dataset.glaze); G.glaze = i ? AF.COLORS[i - 1] : ''; potteryUi(); }); }
   const wm = $('pot-w'); if(wm) wm.style.width = (G.wet * 100) + '%'; potteryMeter();
 }
-function potteryWater(){ G.wet = 1; SND.pop(); const wm = $('pot-w'); if(wm) wm.style.width = '100%'; }
+function potteryWater(){ G.wet = 1; did('splash', 'water', {size: .3, or: 'pop'}); const wm = $('pot-w'); if(wm) wm.style.width = '100%'; }
 function potteryUndo(){ if(G.undo.length){ G.p = G.undo.pop(); potteryMeter(); } }
 function potteryGlaze(){ G.phase = 'glaze'; G.touching = false; react('clap'); potteryGoal(); potteryUi(); }
 function potteryDone(){
@@ -1596,7 +1603,7 @@ function startSew(){
   G.lifted = [0, 0, 0, 0, 0, 0];
   G.geom = () => { const s = Math.min(W * 0.8, H * 0.72) / 6; return {s, x0: W / 2 - s * 3, y0: H * 0.16}; };
   wirePointer({
-    down: p => { if(G.done) return; if(G.phase === 'stitch'){ seamDown(p); return; } const Gm = G.geom(), c = Math.floor((p.x - Gm.x0) / Gm.s); if(c >= 0 && c < 6 && p.y > Gm.y0 - 30 && p.y < Gm.y0 + Gm.s * 6 + 10){ G.lifted[c] = G.lifted[c] ? 0 : 1; SND.pop(); if(G.first){ G.first = false; pointHand(); } } },
+    down: p => { if(G.done) return; if(G.phase === 'stitch'){ seamDown(p); return; } const Gm = G.geom(), c = Math.floor((p.x - Gm.x0) / Gm.s); if(c >= 0 && c < 6 && p.y > Gm.y0 - 30 && p.y < Gm.y0 + Gm.s * 6 + 10){ G.lifted[c] = G.lifted[c] ? 0 : 1; did('pick', 'soft', {size: .3, or: 'pop'}); if(G.first){ G.first = false; pointHand(); } } },
     move: p => { if(G.phase === 'stitch' && !G.done){ seamMove(p); if(seamFilled() >= 0.97) sewDone(); } },
     up: () => { if(G.seam) G.seam.holding = false; }
   });
@@ -1618,7 +1625,7 @@ function sewUi(){
 function sewPass(){
   if(!G || G.phase !== 'weave') return; const row = G.lifted.map(x => x ? '1' : '0').join('');
   if(G.plan && G.level === 5 && row !== G.plan[1].slice(G.row * 6, G.row * 6 + 6)){ /* Hardcore: no second chances, it still counts */ }
-  G.made += row; G.row++; G.shuttle = 1; tone(330, 0.15, 'triangle', 0.15, 520);
+  G.made += row; G.row++; G.shuttle = 1; did('put', 'wood', {size: .4, or: 'drop'});
   if(G.plan){ const ok = row === G.plan[1].slice((G.row - 1) * 6, G.row * 6); banner(ok ? '✨ Perfect row!' : '🧵 Row ' + G.row + ' done', 600); if(ok) react('clap'); }
   G.lifted = [0, 0, 0, 0, 0, 0];
   if(G.row >= 6){ G.phase = 'stitch'; seamStart('stitch'); banner('🪡 Now stitch the edge!', 1100); }
@@ -1656,7 +1663,7 @@ function startLight(){
   G.look = () => { const base = item ? Object.assign({}, item.look) : {k: 'lantern'}; if(G.closed){ base.gl = 1; base.lc = G.lc; } else if(!item){ base.gl = 0; base.lc = G.lc; } return base; };
   G.geom = () => { const s = Math.min(W / (G.c.w + 0.6), H * 0.86 / (G.c.h + 0.6)); return {s, x0: W / 2 - s * G.c.w / 2, y0: H * 0.53 - s * G.c.h / 2}; };
   wirePointer({down: p => { if(G.done || G.closed) return; const Gm = G.geom(), cx = Math.floor((p.x - Gm.x0) / Gm.s), cy = Math.floor((p.y - Gm.y0) / Gm.s); if(cx < 0 || cy < 0 || cx >= G.c.w || cy >= G.c.h) return;
-    if(AF.tapTile(G.c, cy * G.c.w + cx)){ G.taps++; tone(700, 0.05, 'triangle', 0.12); if(G.first){ G.first = false; pointHand(); } lightCheck(); } }});
+    if(AF.tapTile(G.c, cy * G.c.w + cx)){ G.taps++; did('put', 'plastic', {size: .4, or: 'drop'}); if(G.first){ G.first = false; pointHand(); } lightCheck(); } }});
   G.step = dt => { if(G.closed) G.flow += dt; };
   G.draw = drawLight;
   enterPlay('light'); goal('🔌 Tap the wire pieces to turn them: <b>🔋 → 💡' + (G.c.leds > 1 ? ' × ' + G.c.leds : '') + ' → back to 🔋</b> in one loop' + (G.c.tiles.some(t => t.k === 'sw') ? ' — and switch it ON' : ''));
@@ -1668,7 +1675,7 @@ function startLight(){
 function lightHint(){ if(!G || G.st !== 'light' || G.closed) return; const i = G.c.tiles.findIndex(t => !t.extra && (((t.k === 'wire' || t.k === 'led') && t.m !== t.sol) || (t.k === 'sw' && !t.on))); if(i < 0) return; const Gm = G.geom(); G.hint = i; if(G.first) pointHand(Gm.x0 + (i % G.c.w + 0.5) * Gm.s, Gm.y0 + (Math.floor(i / G.c.w) + 0.6) * Gm.s); }
 function lightCheck(){
   const r = AF.checkCircuit(G.c); setAcc('👆 ' + G.taps + (r.lit ? ' · 💡' + r.lit : ''));
-  if(r.closed){ G.closed = true; SND.win(); react('cheer'); banner('💡 It lights up!', 1200); setTimeout(lightDone, 900 * Math.max(0.05, SPEED)); }
+  if(r.closed){ G.closed = true; did('up', {or: 'success'}); react('cheer'); banner('💡 It lights up!', 1200); setTimeout(lightDone, 900 * Math.max(0.05, SPEED)); }
   else if(r.swOff && r.lit === G.c.leds) banner('Almost — switch it ON!', 800);
   if(G.guide) lightHint();
 }
@@ -1716,7 +1723,7 @@ function startWhittle(){
       let bi = -1, br = {dir: 0, q: 0}; G.segs.forEach((sg, i) => { if(G.passes[i].length >= 2) return; const r = AF.whittleStroke(sg, pts, G.band); if(r.dir && (bi < 0 || r.q > br.q)){ bi = i; br = r; } });
       if(bi < 0){ banner('🪵 Carve along a dotted guide'); return; }
       if(br.dir < 0){ G.unsafe++; SND.bad(); banner('⚠️ Carve AWAY from your hand!', 1200); react('facepalm'); return; }
-      G.passes[bi].push(br.q); G.best[bi] = G.passes[bi].reduce((a, b) => a + b, 0) / 2; tone(300 + Math.random() * 120, 0.08, 'sawtooth', 0.08); react(G.prog() >= 1 ? 'cheer' : 'clap');
+      G.passes[bi].push(br.q); G.best[bi] = G.passes[bi].reduce((a, b) => a + b, 0) / 2; did('cut', 'wood', {size: .3, or: 'drop'}); react(G.prog() >= 1 ? 'cheer' : 'clap');
       if(FX) for(let i = 0; i < 6; i++){ const sg = G.segs[bi]; G.chips.push({x: Gm.x0 + sg[2] * Gm.s, y: Gm.y0 + sg[3] * Gm.s, vx: (Math.random() - 0.5) * 180, vy: -60 - Math.random() * 120, life: 1, a: 0}); }
       whittleUi(); if(G.prog() >= 1) banner('✨ All carved!', 900); }
   });
@@ -1759,9 +1766,9 @@ function startPrint(){
   wirePointer({
     down: p => { if(G.done || G.phase !== 'design' || G.simple) return; G.undo.push(spin ? G.p.slice() : G.ol.slice()); G.drawing = true; G.pts = [p]; if(G.first){ G.first = false; pointHand(); } if(spin) printSpinAt(p); },
     move: p => { if(!G.drawing) return; G.pts.push(p); if(spin) printSpinAt(p); },
-    up: () => { if(!G.drawing) return; G.drawing = false; if(!spin && G.pts.length > 5){ const Gm = G.geom(); G.ol = AF.outlineFromPts(G.pts.map(q => ({x: (q.x - Gm.cx) / Gm.R, y: (q.y - Gm.cy) / Gm.R}))); SND.pop(); } G.pts = []; printMeter(); }
+    up: () => { if(!G.drawing) return; G.drawing = false; if(!spin && G.pts.length > 5){ const Gm = G.geom(); G.ol = AF.outlineFromPts(G.pts.map(q => ({x: (q.x - Gm.cx) / Gm.R, y: (q.y - Gm.cy) / Gm.R}))); did('rub', 'paper', {size: .4, or: 'pop'}); } G.pts = []; printMeter(); }
   });
-  G.step = dt => { if(G.phase === 'printing'){ G.printing = Math.min(1, G.printing + dt / (3.2 * Math.max(0.02, SPEED))); if(G.printing >= 1 && !G.done) printDone(); else if(Math.random() < 0.3) tone(900 + Math.random() * 300, 0.02, 'square', 0.02); } };
+  G.step = dt => { if(G.phase === 'printing'){ G.printing = Math.min(1, G.printing + dt / (3.2 * Math.max(0.02, SPEED))); if(G.printing >= 1 && !G.done) printDone(); } };
   G.draw = drawPrint;
   G.onResize = () => { if(G.first && G.guide && !G.simple){ const Gm = G.geom(); pointHand(spin ? Gm.cx + Gm.R * 0.5 : Gm.cx, spin ? Gm.y0 - Gm.Hp * 0.5 : Gm.cy - Gm.R * 0.8); } };
   enterPlay('print'); printGoal(); printUi(); setTimeout(() => G && G.onResize && G.onResize(), 60);
@@ -1866,7 +1873,7 @@ function startCharm(){
   G.look = () => ({k: 'fcharm', m: 'flower', c: G.fc, fl: G.fl.slice(), q: Math.round(AF.resinQ(G.level2, G.lo, G.hi) * 100)});
   G.geom = () => ({cx: W / 2, cy: H * 0.5, R: Math.min(W, H) * 0.32});
   wirePointer({down: p => { if(G.done || G.phase !== 'flowers') return; const Gm = G.geom(), dx = (p.x - Gm.cx) / (Gm.R * 0.7), dy = (p.y - Gm.cy) / (Gm.R * 0.7); if(Math.hypot(dx, dy) > 1.1 || G.fl.length >= 3) return;
-    G.fl.push([Math.round(10 + dx * 10), Math.round(10 + dy * 10)].map(v => Math.max(0, Math.min(20, v)))); SND.pop(); if(G.first){ G.first = false; pointHand(); } charmUi(); }});
+    G.fl.push([Math.round(10 + dx * 10), Math.round(10 + dy * 10)].map(v => Math.max(0, Math.min(20, v)))); did('put', 'soft', {size: .2, or: 'pop'}); if(G.first){ G.first = false; pointHand(); } charmUi(); }});
   G.step = dt => { if(G.pouring && !G.done){ G.level2 = Math.min(1.1, G.level2 + dt * 0.32); if(G.level2 > G.hi + 0.04 && Math.random() < 0.05) banner('💦 Overflowing!'); } };
   G.draw = drawCharm;
   enterPlay('nature'); $('h-title').textContent = '🌿 Nature crafts' + (blue ? ' · ⭐ ' + L.name : ''); charmGoal(); charmUi();
@@ -1877,7 +1884,7 @@ function charmUi(){
   setStep(G.phase === 'flowers' ? '🌸 ' + G.fl.length + ' / 3' : '🫗 resin');
   if(G.phase === 'flowers') ctl('<div class="af-tools">' + ['#FF8FB1', '#FFD23F', '#B388FF', '#FF6B6B', '#FFFFFF'].map((c, i) => '<button class="af-tool' + (G.fc === c ? ' on' : '') + '" data-sound="pop" data-flc="' + c + '"><span class="sw" style="background:' + c + '"></span></button>').join('') + '</div><div class="af-row"><button class="af-btn soft" data-sound="pop" onclick="G.fl=[];charmUi()">↩️ Clear</button><button class="af-btn ok" data-sound="pop" id="ch-next" onclick="charmPour()"' + (G.fl.length ? '' : ' disabled') + '>🫗 Resin ▶</button></div>');
   else { ctl('<div class="af-meter">🫗 Resin level <div class="bar"><i id="ch-m"></i></div></div><div class="af-row"><button class="af-btn amber" data-sound="none" id="ch-pour">🫗 Pour (hold)</button></div><div class="af-row"><button class="af-btn ok" data-sound="none" id="ch-done" onclick="charmDone()">✅ Done</button></div>');
-    const b = $('ch-pour'), on = e => { e.preventDefault(); G.pouring = true; }, off = () => { if(G) G.pouring = false; }; b.addEventListener('pointerdown', on); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, off)); }
+    const b = $('ch-pour'), on = e => { e.preventDefault(); if(!G.pouring) did('pour', 'water', {size: .3}); G.pouring = true; }, off = () => { if(G) G.pouring = false; }; b.addEventListener('pointerdown', on); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, off)); }
   $('ctl').querySelectorAll('[data-flc]').forEach(b => b.onclick = () => { G.fc = b.dataset.flc; charmUi(); });
 }
 function charmPour(){ G.phase = 'resin'; react('think'); charmGoal(); charmUi(); }
@@ -1980,7 +1987,7 @@ function keepItem(o){
   call.then(r => {
     S.bag = r.bag || S.bag; const i = S.arts.findIndex(x => x.id === r.item.id); if(i >= 0) S.arts[i] = r.item; else S.arts.unshift(r.item); shareArtSkins();
     if(o.blueprint && r.level){ const p = S.progress[S.player] || (S.progress[S.player] = {unlocked: 0, tokens: [], best: []}); p.unlocked = Math.max(p.unlocked || 0, r.level.unlocked || 0); if(o.blueprint.stars) ls('sp_artifactory_won:' + S.player, String(Math.max(unlockedOf(S.player), o.blueprint.level + 1))); }
-    SND.win(); confetti([KINDS[o.kind][4], '✨', '⭐', '🛠️'], 30); if(G) G.done = true;
+    SND.made(); confetti([KINDS[o.kind][4], '✨', '⭐', '🛠️'], 30); if(G) G.done = true;
     const K = KINDS[o.kind], wear = K[1];
     if(r.bp) S.bp = r.bp; if(r.chal) S.chal = r.chal; let bpMsg = '';
     if(o.bpId && o.blueprint && o.blueprint.stars){ const e = BP.get(o.bpId), nx = e && !e.ch && !e.fam ? BP.get(e.kind + '_' + (e.n + 1)) : null; if(nx){ SET.bp = nx.id; savePrefs(); const op = bpOpen(nx); bpMsg = op.ok ? '<br>📘 #' + nx.n + ' ' + UI.esc(nx.name) + ' is open!' : '<br>📘 Next: #' + nx.n + ' — ' + UI.esc(op.why); } }
@@ -2330,7 +2337,7 @@ function fgUi(){
     '<button class="af-btn soft" data-sound="pop" onclick="fgUndo()"' + (G.undo.length ? '' : ' disabled') + '>↩️ Undo</button></div>' +
     '<div class="af-row"><button class="af-btn amber" data-sound="none" id="forge-bellows">🔥 Bellows (hold)</button><button class="af-btn ok" data-sound="none" id="forge-done" onclick="fgQuench()">💧 Quench</button></div>');
   $('ctl').querySelectorAll('[data-fgt]').forEach(b => b.onclick = () => { G.tool = b.dataset.fgt; if(G.tool !== 'face') G.side = 'flat'; fgUi(); fgGoal(); });
-  const bb = $('forge-bellows'), on = e => { e.preventDefault(); G.blowing = true; SND.spin(); if(G.first){ G.first = false; pointHand(); } }, off = () => { if(G) G.blowing = false; };
+  const bb = $('forge-bellows'), on = e => { e.preventDefault(); G.blowing = true; if(G.first){ G.first = false; pointHand(); } }, off = () => { if(G) G.blowing = false; };
   bb.addEventListener('pointerdown', on); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => bb.addEventListener(ev, off));
   const m = $('forge-t'); if(m){ m.style.width = Math.min(100, G.T / 1.1 * 100) + '%'; m.style.background = forgeColor(G.T); }
 }
@@ -2343,7 +2350,7 @@ function fgTap(p){
   if(!G || G.done || G.phase !== 'forge') return; const [x, y] = fgToGrid(p); if(Math.abs(x) > 1.05 || Math.abs(y) > 1.05) return;
   const on = fgNear(x, y, 0.05), near = fgNear(x, y, 0.2); if(!near) return;
   G.hammerT = 1; G.hammerAt = p; if(G.first){ G.first = false; pointHand(); }
-  if(G.T < 0.45){ if(on){ G.cracks.push([x, y]); tone(1800, 0.08, 'square', 0.1); banner('💥 Crack! Cold metal cracks — heat it first'); say(pickLine('forge', 'crack'), 'warn'); react('shrug'); } else { tone(1800, 0.05, 'square', 0.06); banner('🥶 Too cold — pump the bellows!'); } return; }
+  if(G.T < 0.45){ if(on){ G.cracks.push([x, y]); SND.smash('metal'); banner('💥 Crack! Cold metal cracks — heat it first'); say(pickLine('forge', 'crack'), 'warn'); react('shrug'); } else { SND.cold(); banner('🥶 Too cold — pump the bellows!'); } return; }
   const k = G.T > 0.8 && G.T <= 1.02 ? 0.32 : 0.2;
   G.undo.push({h: G.h.slice(), tw: G.tw ? G.tw.slice() : null}); if(G.undo.length > 12) G.undo.shift();
   const t0 = AF.fgZoneT(G.h, x, y, 0.24);
@@ -2352,19 +2359,19 @@ function fgTap(p){
   else if(G.tool === 'punch'){ if(!on){ G.undo.pop(); return; } AF.fgPunch(G.h, x, y); }
   else if(G.tool === 'horn') AF.fgBend(G.h, x, y, 0.35 * G.bend);
   else if(G.tool === 'twist'){ if(!on){ G.undo.pop(); return; } G.tw = G.tw ? [Math.min(G.tw[0], y - 0.12), Math.max(G.tw[1], y + 0.12)] : [y - 0.12, y + 0.12]; }
-  G.T -= 0.03; G.hits++; tone(G.tool === 'punch' ? 520 : 260, 0.08, 'square', 0.18, 120);
+  G.T -= 0.03; G.hits++; SND.hammer();
   if(FX) for(let i = 0; i < 10; i++) G.sparks.push({x: p.x, y: p.y, vx: (Math.random() - 0.5) * 340, vy: -Math.random() * 300, life: 0.6});
   fgAcc(); if(G.undo.length === 1) fgUi();
   if(G.P && G.hits % 6 === 0 && !G.warnT){ const e = AF.fgMiss(G.h, G.P) / G.P.job; if(e < 0.25){ G.warnT = 4; say(pickLine('forge', 'near'), 'tip'); } }
 }
 function fgQuench(){
   if(!G || G.done || G.phase !== 'forge') return; if(G.hits < 3){ banner('Hammer it into shape first ⚒️'); return; }
-  G.blowing = false; G.steam = 1; tone(900, 0.6, 'sawtooth', 0.05, 200); say(pickLine('forge', 'quench'), 'tip');
+  G.blowing = false; G.steam = 1; SND.steam(); say(pickLine('forge', 'quench'), 'tip');
   const pl = G.bp ? bpForgePlan(G.bp) : null;
   if(pl && pl.tc >= 0){ G.phase = 'temper'; G.tp = 0; fgGoal(); fgUi(); return; }
   fgFinish();
 }
-function fgStopTemper(){ if(!G || G.phase !== 'temper') return; G.tc = Math.floor(G.tp); SND.pop(); banner('🌈 ' + AF.FG_TEMPER[G.tc][0] + '!', 900); fgFinish(); }
+function fgStopTemper(){ if(!G || G.phase !== 'temper') return; G.tc = Math.floor(G.tp); banner('🌈 ' + AF.FG_TEMPER[G.tc][0] + '!', 900); fgFinish(); }
 function fgFinish(){
   G.phase = 'done'; G.done = true; pointHand(); SND.win(); react('cheer');
   const secs = Math.round((performance.now() - G.t0) / 1000), look = G.look();
@@ -2484,7 +2491,7 @@ function drawGrain(){
     g.beginPath(); g.moveTo(x0 + sh, y); g.lineTo(x1 + sh, y); g.stroke(); g.beginPath(); g.moveTo(x1 + sh + 7 * G.grain, y); g.lineTo(x1 + sh, y - 5); g.lineTo(x1 + sh, y + 5); g.fill(); }
   g.font = '800 11px SPThai,Nunito, sans-serif'; g.textAlign = 'left'; g.fillText('🪵 grain', Gm.L, y + 16); g.restore();
 }
-function bpGrainCheck(a, b){ if(!G.grain || Math.sign(b - a) === G.grain) return; G.tear = (G.tear || 0) + 1; G.scratches++; SND.scratch(); banner('🪵 Against the grain — it tore!'); say(pickLine('planer', 'tear'), 'warn'); react('shrug'); }
+function bpGrainCheck(a, b){ if(!G.grain || Math.sign(b - a) === G.grain) return; G.tear = (G.tear || 0) + 1; G.scratches++; SND.scratch('wood'); banner('🪵 Against the grain — it tore!'); say(pickLine('planer', 'tear'), 'warn'); react('shrug'); }
 Object.assign(TALK, {
   planer: {start: ['Push the planer all the way along.', '🪶 Fine passes near the line, 💪 Deep ones far away.', 'Look at the grain before you plane.'], tear: ['Ouch — against the grain it tears! Go the other way.', 'Follow the grain arrows — like stroking a cat the right way.']},
   weld: {start: ['Mask down — the arc is very bright!', 'Steady speed makes a neat bead.', 'Start at the glowing dot and follow the seam.']},
@@ -2569,7 +2576,7 @@ function sciTestLink(id){ const q = '&player=' + encodeURIComponent(S.player) + 
 const SCI_BROKE = {press: '🏋️ Press', pull: '🪢 Pull', twist: '🔄 Twist', flex: '🌿 Flex', fatigue: '🔁 Fatigue', drop: '🪂 Drop'};   // 🔬 which Sciencetory test broke it (look.bs)
 function testThing(id, test){ const a = S.arts.find(x => x.id === id); if(!a) return;
   UI.call('artTest', [S.player, id, test], {btn: $('test-' + test), kind: 'craft', text: 'Testing'}).then(r => {
-    Object.assign(a, r.item); shareArtSkins(); if(r.broke){ SND.bad(); react('facepalm'); } else { SND.pop(); react('clap'); }
+    Object.assign(a, r.item); shareArtSkins(); if(r.broke){ SND.smash(bpGroup(a)); react('facepalm'); } else { SND.win(); react('clap'); }
     over('<h2>' + (r.broke ? '💥 ' : '✅ ') + BP5_TESTS[test][1] + '</h2><canvas class="big" id="card-cv" width="400" height="400"></canvas><p class="af-note">' + UI.esc(r.text) + '</p><div class="af-lesson"><b>💡 Why?</b>' + UI.esc(r.lesson) + '</div>' +
       '<div class="btns"><button class="af-btn soft" data-sound="pop" onclick="thingCard(S.arts.find(x => x.id === \'' + id + '\'))">◀ Back</button>' + (r.broke ? '<button class="af-btn amber" data-sound="pop" id="btn-repair" onclick="repairOpen(\'' + id + '\')">🔧 Repair it</button>' : '') + '</div>');
     const cv = $('card-cv'); if(cv) artDraw(cv.getContext('2d'), a.look, 200, 380, 330, 0);
@@ -2583,7 +2590,7 @@ function repairOpen(id){
     '<div class="af-meter">🔧 Repair <div class="bar"><i id="rp-m"></i></div></div><p class="af-note">Uses ' + Object.keys(cost).map(m => MATS[m][0] + ' ×' + cost[m]).join(' ') + (can ? '' : ' — <b>not enough!</b>') + '</p><div class="btns"><button class="af-btn soft" data-sound="pop" onclick="RP = null; thingCard(S.arts.find(x => x.id === \'' + id + '\'))">◀ Back</button></div>');
   const cv = $('rp-cv'); if(!cv) return; if(!can){ RP.done = true; }
   cv.onpointerdown = ev => { if(!RP || RP.done) return; const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * 400 / r.width, y = (ev.clientY - r.top) * 400 / r.height;
-    const i = RP.pts.findIndex((p, k) => RP.hit.indexOf(k) < 0 && Math.hypot(p[0] - x, p[1] - y) < 34); if(i < 0) return; RP.hit.push(i); tone(500 + RP.hit.length * 90, 0.08, 'triangle', 0.12); };
+    const i = RP.pts.findIndex((p, k) => RP.hit.indexOf(k) < 0 && Math.hypot(p[0] - x, p[1] - y) < 34); if(i < 0) return; RP.hit.push(i); UISound.sfx('glass.note', {rate: .8 + RP.hit.length * .08, or: 'pop'}); };
   const myId = RP.id, loop = () => { if(!RP || RP.id !== myId || !$('rp-cv')) return; RP.t += 1 / 60; drawRepair(); if(RP.hit.length >= 5 && !RP.done){ RP.set = Math.min(1, RP.set + 1 / 70); if(RP.set >= 1) repairSave(); } const m = $('rp-m'); if(m) m.style.width = Math.round((RP.hit.length / 5 * 0.6 + RP.set * 0.4) * 100) + '%'; requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
 }
@@ -2773,4 +2780,4 @@ const GMOOD = (function(){
 <script src="inc/BestGuide.js"></script><script>if(window.BestGuide) BestGuide.menu('artifactory');</script>   <!-- 🥇 bs-1: the best-score note in the menu (kit BestGuide.html) -->
 </body>
 </html>
-<!-- (bp-5+p1a+p1a-2+p2+sc-1+24u-d2+bs-1) END OF Artifactory.html -->
+<!-- (bp-5+p1a+p1a-2+p2+sc-1+24u-d2+bs-1+snd-7) END OF Artifactory.html -->
