@@ -80,7 +80,7 @@
   .b3-start .sp-btn{min-width:min(420px,92%);min-height:56px;font-size:1.12rem;pointer-events:auto;box-shadow:0 8px 22px rgba(0,0,0,.28);}
   /* ---------- play screen: fixed to the window, never scrolls (📏 rule) ---------- */
   #scr-play{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);overflow:hidden;}
-  .stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:none;}
+  .stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;touch-action:manipulation;} .stage>canvas{touch-action:none;}   /* 👆 st-r23: only the map holds the finger. With none on the whole stage, UiKitTouch noLoupe stopped every list in a panel from scrolling on the iPhone */
   .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
   /* 🕹️ pads (pad rule §11c): 👈 left thumb = movement (◀ ▶), 👉 right thumb = the 🌸 ring (⤴ Jump main + 🙌 Cheer petal) */
   .pads{display:none;} body.touchy .pads{display:block;}
@@ -294,12 +294,14 @@
 <script src="inc/ThreeProps_ar.js"></script>
 <script src="inc/ThreeProps_gc.js"></script>
 <script src="inc/ThreeProps_as.js"></script>
-<script src="inc/ThreeProps_co.js"></script>   <!-- 🗂️ the 3D pool — family sl = every Stellore model, 🧊 3DKit -->
+<script src="inc/ThreeProps_co.js"></script>
+<script src="inc/ThreeProps_tf.js"></script>   <!-- 🗂️ the 3D pool — family sl = every Stellore model, 🧊 3DKit -->
 <script src="inc/MarkKit.js"></script>   <!-- 🎯 vfx-4: the road, reach circle and rings -->
 <script src="inc/VfxKit.js"></script>   <!-- 🎇 vfx-5: the shared effects engine -->
 <script src="inc/StelloreGlow.js"></script>   <!-- 🌌 vfx-5b: glow, lava, frost, beams, crystals (shaders) -->
 <script src="inc/StelloreFX.js"></script>   <!-- 🎇 vfx-5: the light of every tower -->
 <script src="inc/StelloreData.js"></script>   <!-- ☄️ 7 rocks · 36 worlds · 12 stars · 6 nebulae · 6 galaxies · map · 50 rounds · levels -->
+<script src="inc/StelloreTales.js"></script>   <!-- 🗺️ st-r24: the story chapters (map, nights, bosses) -->
 <script src="inc/StelloreEngine.js"></script>   <!-- ☄️ the rules, no DOM — tests/stelloreengine.test.mjs -->
 <script src="inc/StelloreSolid.js"></script>
 <script src="inc/StelloreOrbs.js"></script>   <!-- 🔮 st-r2: how elements + orbs look -->
@@ -312,10 +314,12 @@
 <script src="inc/StelloreTrail.js"></script>   <!-- 💫 st-r20: the way home over every Astroling's head -->
 <script src="inc/StelloreCosmos.js"></script>   <!-- 🌠 st-r20: cosmic forms, open space, the Cosmos, the Big Bang -->
 <script src="inc/StelloreSecret.js"></script>   <!-- 🌑🌅 st-r22: Planet Nine, First Light, the biggest ending -->
+<script src="inc/StelloreStory.js"></script>   <!-- 📖 st-r3: the story, the Star Book, the six friends -->
+<script src="inc/StelloreTaleShow.js"></script>   <!-- 🔥 st-r24: how a chapter looks + its scenes (after the story) -->
 <script src="inc/StelloreScene.js"></script>   <!-- ☄️ the 3D board (draws what the engine says) -->
 <script src="inc/PicPool.js"></script>   <!-- 🖼️ st-r4: Aowu's pictures for the Star Book, loaded when a page of the book opens -->
 <script src="inc/StelloreFacts.js"></script>   <!-- 📒 st-r3: one checked space fact for each rock, world, star … -->
-<script src="inc/StelloreStory.js"></script>   <!-- 📖 st-r3: the story, the Star Book, the six friends -->
+<script src="inc/StelloreMix.js"></script>   <!-- 🔗 st-r23: orb star map + recipe tree -->
 <script src="inc/StellorePlay.js"></script>   <!-- ☄️ the play screen (Prisma's star chart dock) -->
 <script src="inc/StelloreArt.js"></script>   <!-- 🌌 st-r18: the space look of setup, story, Star Book, star chart (after them: its styles win) -->
 </head>
@@ -382,9 +386,13 @@ let G = null, rafId = 0, lockHandle = null;
 const GE = window.StelloreEngine, GD = window.StelloreData;
 const LEVELS = GD.LEVELS.map((L, i) => ({k: L.k, name: L.name, emoji: L.em, core: L.core, guided: i === 0, hardcore: i === 5,
   blurb: L.core + ' Core charge' + (L.core > 1 ? 's' : '') + ' · ' + ['very gentle', 'gentle, no flyers', 'flyers come', 'they need more calm', 'only a good plan wins', 'nobody may touch the Core'][i]}));
-const MODE_GROUPS = [{k: 'classic', icon: '🏛️', en: 'Classic', th: 'คลาสสิก', c: '#3A2D8C'}];
-const MODES = [{k: 'classic', g: 'classic', icon: '🌸', name: 'Classic 50', type: 'Tower defense', sub: '50 nights on the Star Flower, about 1 hour. Every night is saved.'}];
-window.MODE_TYPE = {classic: 'Tower defense'};
+const MODE_GROUPS = [{k: 'classic', icon: '🏛️', en: 'Classic', th: 'คลาสสิก', c: '#3A2D8C'}, {k: 'story', icon: '📖', en: 'Story', th: 'เนื้อเรื่อง', c: '#8A4A3C'}];
+const MODES = [{k: 'classic', g: 'classic', icon: '🌸', name: 'Classic 50', type: 'Tower defense', sub: '50 nights on the Star Flower, about 1 hour. Every night is saved.'},
+  {k: 'tale', g: 'story', icon: '🔥', name: 'Follow Pip', type: 'Story', tale: 1, sub: 'A story on small round maps, 20 to 30 nights each.'}];
+window.MODE_TYPE = {classic: 'Tower defense', tale: 'Story'};
+const taleOf = () => (MODES.find(m => m.k === PICK.mode) || {}).tale ? (StelloreTales.TALES[PICK.tale] ? PICK.tale : 'crater') : '';   // 🗺️ st-r24: the chapter that is picked
+const nightsOf = lvl => taleOf() ? StelloreTales.TALES[taleOf()].nights[lvl || 0] : 50;
+const taleDone = () => { let o = null; try{ o = JSON.parse(ls.get('chapters') || 'null'); }catch(e){} return o && typeof o === 'object' ? o : {}; };   // {crater: {best level: stars}} on this device
 const PART_OF = mode => null;   // 🌱 born split (b6a): a big new mode → a part file (Test Harness/parts/README.md)
 function partReady(mode){ const f = PART_OF(mode); return !f || (typeof GameParts !== 'undefined' && GameParts.has(f)); }
 function partPrefetch(mode){ const f = PART_OF(mode); if(f && typeof GameParts !== 'undefined' && !GameParts.has(f)) GameParts.need(f); }
@@ -432,7 +440,7 @@ function renderPlayers(){
 function choosePlayer(name){
   UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true}));
   const p = S.players.find(x => x.Name === name); S.player = name; S.age = p ? p.Age : '';
-  PICK.mode = 'classic';
+  PICK.tale = ls.get('chap') || 'crater'; PICK.mode = MODES.some(m => m.k === ls.get('mode')) ? ls.get('mode') : 'classic';
   PICK.lvl = Number(ls.get('lvl')) || 0; if(!canPlay(PICK.lvl)) PICK.lvl = 0;
   $('who-name').textContent = name; drawPreviewCanvas($('who-av'), myAvatar(name), {name, t: 1}); StelloreStory.setPlayer(name, avPicture(name)); renderSetup(); showScreen('menu');
   if(MODE_LINK) startSetup(); else openCover();
@@ -450,11 +458,11 @@ function openCover(){
   Cover.show();
 }
 /* 💾 50 nights are long: every step before the bell is saved on this device, "Go on" picks it up */
-const runKey = () => 'sp_' + GAME_ID + '_run:' + (S.player || '');
+const runKey = () => 'sp_' + GAME_ID + '_run:' + (S.player || '') + (taleOf() ? ':' + taleOf() : '');   // every chapter keeps its own saved game
 function runRead(){ try{ const r = JSON.parse(localStorage.getItem(runKey()) || 'null'); return r && r.v === 1 && (r.round > 1 || r.pieces.length) ? r : null; }catch(e){ return null; } }
 function runWrite(r){ try{ if(r) localStorage.setItem(runKey(), JSON.stringify(r)); else localStorage.removeItem(runKey()); }catch(e){} }
 function goOn(){ const r = runRead(); if(!r) return renderSetup(); PICK.lvl = r.level || 0; startGame(PICK.lvl, r); }
-function renderCont(){ const r = runRead(), b = $('btn-cont'); b.classList.toggle('hidden', !r); if(r) b.innerHTML = '<span><b>Go on with your sky</b><br>' + LEVELS[r.level || 0].name + ' · night ' + r.round + ' of ' + GD.ROUNDS + ' · ' + r.core + ' light' + (r.core > 1 ? 's' : '') + ' left</span><i>▶</i>'; }
+function renderCont(){ const r = runRead(), b = $('btn-cont'); b.classList.toggle('hidden', !r); if(r) b.innerHTML = '<span><b>' + (taleOf() ? 'Go on after Pip' : 'Go on with your sky') + '</b><br>' + LEVELS[r.level || 0].name + ' · night ' + r.round + ' of ' + nightsOf(r.level) + ' · ' + r.core + ' light' + (r.core > 1 ? 's' : '') + ' left</span><i>▶</i>'; }
 /* ⭐ st-r11: the stars you won (best 1–3 of each level) light your own skills, kept on this device per player */
 const starsWon = () => StelloreChart.total(progressOf(S.player).best), myPick = () => { let m = null; try{ m = JSON.parse(ls.get('mine') || 'null'); }catch(e){} return StelloreChart.fit(m, starsWon()); };
 function openChart(){ StelloreChart.open({total: starsWon(), pick: myPick(), save: m => ls.set('mine', JSON.stringify(m)), onClose: renderSetup}); }
@@ -466,9 +474,10 @@ function renderSetup(){
   // 🫙 the ways to play (one jar each)
   const mb = $('mode-box'); mb.innerHTML = '';
   MODES.forEach(m => { const b = document.createElement('button'); b.className = 'sl-jar' + (m.k === PICK.mode ? ' on' : ''); b.dataset.mode = m.k; b.setAttribute('data-sound', 'pop'); b.setAttribute('aria-pressed', m.k === PICK.mode);
-    b.innerHTML = StelloreArt.map() + '<span><b>' + m.name + '</b><small>' + m.sub + '</small></span>'; b.onclick = () => { PICK.mode = m.k; ls.set('mode', m.k); renderSetup(); }; mb.appendChild(b); });
+    b.innerHTML = (m.tale ? StelloreTaleShow.map(StelloreTales.TALES[PICK.tale] ? PICK.tale : 'crater') : StelloreArt.map()) + '<span><b>' + m.name + '</b><small>' + m.sub + '</small></span>'; b.onclick = () => { PICK.mode = m.k; ls.set('mode', m.k); renderSetup(); }; mb.appendChild(b); });
   // 🌠 st-r20: the skies you won from a Cosmos: only how space looks round your board
-  { const have = skiesWon(), box = $('sky-box'), now = mySky(); box.innerHTML = have.length ? '<small>Space around it</small>' + [''].concat(have).map(k => '<button data-sky="' + k + '" data-sound="pop" aria-pressed="' + (k === now) + '" style="--a:' + (k ? SKY_OF(k).c[0] : '#3A4BA8') + ';--b:' + (k ? SKY_OF(k).c[1] : '#B8A6FF') + '"><i></i>' + (k ? SKY_OF(k).sky : 'Night sky') + '</button>').join('') : ''; box.querySelectorAll('button').forEach(b => { b.onclick = () => { ls.set('sky', b.dataset.sky); renderSetup(); }; }); }
+  if(taleOf()) StelloreTaleShow.picker($('sky-box'), {id: taleOf(), done: Object.keys(taleDone()), pick: k => { PICK.tale = k; ls.set('chap', k); renderSetup(); }});
+  else { const have = skiesWon(), box = $('sky-box'), now = mySky(); box.innerHTML = have.length ? '<small>Space around it</small>' + [''].concat(have).map(k => '<button data-sky="' + k + '" data-sound="pop" aria-pressed="' + (k === now) + '" style="--a:' + (k ? SKY_OF(k).c[0] : '#3A4BA8') + ';--b:' + (k ? SKY_OF(k).c[1] : '#B8A6FF') + '"><i></i>' + (k ? SKY_OF(k).sky : 'Night sky') + '</button>').join('') : ''; box.querySelectorAll('button').forEach(b => { b.onclick = () => { ls.set('sky', b.dataset.sky); renderSetup(); }; }); }
   // 🪨 levels (only how much calm the Astrolings need): one rock sample each
   const lb = $('level-list'); lb.innerHTML = ''; const pr = progressOf(S.player);
   LEVELS.forEach((L, i) => { const open = canPlay(i), done = (pr.unlocked || 0) > i, b = document.createElement('button');
@@ -477,12 +486,12 @@ function renderSetup(){
     b.onclick = () => { if(!open){ UISound.play('error'); UI.toast(i === 5 ? 'Beat Extreme to open Hardcore' : 'Win ' + LEVELS[i - 1].name + ' to open ' + L.name); return; } PICK.lvl = i; ls.set('lvl', i); renderSetup(); };
     lb.appendChild(b); });
   StelloreStory.strip(StelloreStory.met(), $('friends'), (n, met) => { if(met) StelloreStory.play(StelloreStory.of(n), {always: true, last: 'Done'}); else UI.toast('Someone big comes on night ' + n); });
-  markPicks();
+  $('friends').classList.toggle('hidden', !!taleOf()); markPicks();
 }
 function markPicks(){
   document.querySelectorAll('#level-list .lvl').forEach(b => { const on = Number(b.dataset.i) === PICK.lvl; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  const L = LEVELS[PICK.lvl]; $('lvl-note').innerHTML = '<span><b>' + L.name + ':</b> ' + LEVEL_NOTE[PICK.lvl] + '<br>The Core has ' + L.core + ' light' + (L.core > 1 ? 's' : '') + (GD.LEVELS[PICK.lvl].guard ? ', max ' + GD.LEVELS[PICK.lvl].guard + ' lost a night' : '') + '.' + (L.hardcore && StelloreChart.words(myPick()).length ? ' Star skills rest here.' : '') + '</span>';
-  $('btn-start').innerHTML = '🔨 Start cracking<small>' + MODES.find(m => m.k === PICK.mode).name + ' · ' + L.name + (!L.hardcore && StelloreChart.words(myPick()).length ? ' · ⭐ ' + StelloreChart.words(myPick()).length + ' star skill' + (StelloreChart.words(myPick()).length > 1 ? 's' : '') : '') + '</small>';
+  const L = LEVELS[PICK.lvl]; $('lvl-note').innerHTML = '<span><b>' + L.name + ':</b> ' + LEVEL_NOTE[PICK.lvl] + '<br>The Core has ' + L.core + ' light' + (L.core > 1 ? 's' : '') + (GD.LEVELS[PICK.lvl].guard ? ', max ' + GD.LEVELS[PICK.lvl].guard + ' lost a night' : '') + '.' + (taleOf() ? ' ' + (PICK.lvl < 3 ? '20 nights, and one more that you cannot lose.' : nightsOf(PICK.lvl) + ' nights.') : '') + (L.hardcore && StelloreChart.words(myPick()).length ? ' Star skills rest here.' : '') + '</span>';
+  $('btn-start').innerHTML = '🔨 Start cracking<small>' + (taleOf() ? 'Chapter ' + StelloreTales.TALES[taleOf()].n : MODES.find(m => m.k === PICK.mode).name) + ' · ' + L.name + (!L.hardcore && StelloreChart.words(myPick()).length ? ' · ⭐ ' + StelloreChart.words(myPick()).length + ' star skill' + (StelloreChart.words(myPick()).length > 1 ? 's' : '') : '') + '</small>';
 }
 function startSetup(){ if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; }
   const r = runRead(); if(!r) return startGame(PICK.lvl);
@@ -507,7 +516,7 @@ function startGame(lvl, resume){
   const L = LEVELS[lvl]; G = {lvl, L, pz: {}, paused: false, over: false, sum: null, st: null, t0: performance.now() - (resume ? (resume.secs || 0) * 1000 : 0)}; const g0 = G;
   BAR.level(L.emoji + ' ' + L.name, L.hardcore ? 'hc' : ''); BAR.score(0); showScreen('play'); BAR.fit();
   playReady(P => { if(G !== g0) return;
-    P.start({level: lvl, seed: window.SL_SEED || (Date.now() >>> 0) ^ 0x57e1, resume, mine: myPick(), sky: mySky(), petals: myPetals(), on: {
+    P.start({level: lvl, seed: window.SL_SEED || (Date.now() >>> 0) ^ 0x57e1, resume, mine: myPick(), sky: mySky(), petals: myPetals(), tale: taleOf(), on: {
       petals: L => ls.set('petals', JSON.stringify(L)),   /* 🗺️ st-r22: First Light changed this player's flower for every new game */
       save: r => { if(G === g0 && !G.over) runWrite(Object.assign(r, {secs: Math.round((performance.now() - G.t0) / 1000)})); },
       hud: st => { if(G !== g0) return; G.st = st; hud(); },
@@ -538,15 +547,16 @@ function finishGame(quiet){
   if(!G || G.done) return; G.done = true; runWrite(null); const thisGame = G, L = G.L, st = G.sum || G.st || {stats: {}, core: 0, coreMax: 1, round: 1}, n = nightsDone(), s2 = st.stats || {};
   const cleared = st.result === 'win', secs = Math.max(1, Math.round((performance.now() - G.t0) / 1000)), score = scoreNow(), stars = cleared ? (st.core >= st.coreMax * 0.8 ? 3 : st.core >= st.coreMax * 0.4 ? 2 : 1) : 0, firstClear = cleared && ((S.progress[S.player] || {}).unlocked || 0) <= G.lvl;
   stopMood(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){}
-  if(n > 0) saveWin(G.lvl, {timeSec: secs, stars, score, theme: 'Classic 50' + (st.mine ? ' · ⭐ star skills' : ''), cleared, stats: {home: s2.home || 0, worlds: s2.worlds || 0, starsMade: s2.stars || 0, galaxies: s2.galaxies || 0, nights: n, games: 1}});
-  if(quiet) return; const hasNext = cleared && G.lvl < LEVELS.length - 1;
+  const tale = taleOf(); if(tale && cleared){ const o = taleDone(), t = o[tale] = o[tale] || {}; t[G.lvl] = Math.max(t[G.lvl] || 0, stars); ls.set('chapters', JSON.stringify(o)); }   // 🗺️ a chapter never counts as a Classic win
+  if(n > 0 && !tale) saveWin(G.lvl, {timeSec: secs, stars, score, theme: 'Classic 50' + (st.mine ? ' · ⭐ star skills' : ''), cleared, stats: {home: s2.home || 0, worlds: s2.worlds || 0, starsMade: s2.stars || 0, galaxies: s2.galaxies || 0, nights: n, games: 1}});
+  if(quiet) return; const hasNext = cleared && G.lvl < LEVELS.length - 1 && (!tale || canPlay(G.lvl + 1));
   setTimeout(() => {
     if(G !== thisGame) return;
     GF.result({wrap: $('result'), card: $('result-card'), win: cleared, icon: cleared ? '🌌' : '🌙',
-      title: cleared ? 'Every little star is home!' : 'The light is asleep', sub: cleared ? 'All 50 nights, ' + (s2.home || 0) + ' Astrolings flew home' : 'The little stars camp here tonight, and tomorrow we try again. You reached night ' + st.round + ' of ' + st.rounds + '. A longer road and one more star will help!',
-      stars: cleared ? stars : null, steps: GAME_STEPS, misses: s2.touched || 0, first: firstClear, score,
+      title: cleared ? (tale ? 'You found a trace of Nova!' : 'Every little star is home!') : 'The light is asleep', sub: cleared ? (tale ? 'Chapter ' + StelloreTales.TALES[tale].n + ', ' + StelloreTales.TALES[tale].name + ': ' : 'All 50 nights, ') + (s2.home || 0) + ' Astrolings flew home' : 'The little stars camp here tonight, and tomorrow we try again. You reached night ' + st.round + ' of ' + st.rounds + '. A longer road and one more star will help!',
+      stars: cleared ? stars : null, steps: GAME_STEPS, misses: s2.touched || 0, first: firstClear && !tale, score,
       stats: [['🌠', (s2.home || 0) + ' went home'], ['🪐', (s2.worlds || 0) + ' worlds'], ['⭐', (s2.stars || 0) + ' stars'], ['🌌', (s2.nebulae || 0) + ' nebulae · ' + (s2.galaxies || 0) + ' galaxies']].concat(s2.guards ? [['🌌', s2.guards + ' Guardian' + (s2.guards > 1 ? 's' : '') + ' helped home']] : []).concat(s2.cosmos ? [['🌠', 'A Cosmos went home']] : []),
-      save: 'Saving your score…', buddy: {name: S.player, av: myAvatar()},
+      save: tale ? 'Chapter ' + StelloreTales.TALES[tale].n + ' is saved on this device' : 'Saving your score…', buddy: {name: S.player, av: myAvatar()},
       levels: () => backToMenu(), again: () => startGame(G.lvl),
       next: hasNext ? () => { hideResult(); if(canPlay(G.lvl + 1)){ PICK.lvl = G.lvl + 1; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); } : null,
       nextText: G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next level ▶'});
@@ -597,4 +607,4 @@ boot();
 <!-- 🌱 born split (b6a): when this game's first part is born, its loader's include line (StelloreParts, a raw print scriptlet like MathQuest.html's MathQuestParts line) goes right here, after the main script -->
 </body>
 </html>
-<!-- (st-r0f+st-r1+st-r2+st-r3+gl-r35+st-r8+st-r9+st-r11+st-r17+st-r18+st-r19+st-r20+st-r22) END OF Stellore.html -->
+<!-- (st-r0f+st-r1+st-r2+st-r3+gl-r35+st-r8+st-r9+st-r11+st-r17+st-r18+st-r19+st-r20+st-r22+st-r23+st-r24+st-r25) END OF Stellore.html -->

@@ -183,7 +183,8 @@
 <script src="inc/ThreeProps_ar.js"></script>
 <script src="inc/ThreeProps_gc.js"></script>
 <script src="inc/ThreeProps_as.js"></script>
-<script src="inc/ThreeProps_co.js"></script>   <!-- 🗂️ c3-mz6: the shared 3D pool (rf plants, mz maze pieces) -->
+<script src="inc/ThreeProps_co.js"></script>
+<script src="inc/ThreeProps_tf.js"></script>   <!-- 🗂️ c3-mz6: the shared 3D pool (rf plants, mz maze pieces) -->
 <script src="inc/ThreeSea.js"></script>   <!-- 🌊 c3-mz4: the 🐠 reef's ankle-deep water -->
 <script src="inc/ThreeLooks.js"></script>   <!-- 🎨 c3-mz4: the game's look pick (Soft Cel) -->
 <script src="inc/Maze3DEngine.js"></script>   <!-- 🧭 c3-mz1: maze + towers + stars + score (tests/maze3d.test.mjs) -->
@@ -193,6 +194,7 @@
 <script src="inc/StelloreGlow.js"></script>   <!-- ✨ vfx-11: 🎇 the shader light -->
 <script src="inc/Maze3DFX.js"></script>   <!-- 🌀 vfx-11: weather, water, lava, frost, bolts, pick-ups, traps -->   <!-- 🎇 c3-mz6: effects -->
 <script src="inc/Maze3DThings.js"></script>   <!-- 🗝️ c3-mz6: towers, gates, rocks, tunnels, keys + stars -->
+<script src="inc/Classic3DVoice.js"></script>   <!-- 🗣️ c3-vo1: Keeper Tam says her own words -->
 <script src="inc/Maze3DView.js"></script>   <!-- 🌿 c3-mz1: hedges · towers · low free camera · lookout · ⌚ watch · map corner -->
 <script src="inc/Maze3DSky.js"></script>   <!-- 🌙🪸 c3-mz8: moon dust, the long night, jellyfish, the waterspout -->
 <script src="inc/Maze3DWaves.js"></script>   <!-- 🌊 c3-mz3: Keeper Tam's Weather Wheel · 12 waves + 7 ink waves (c3-mz5, c3-mz8) · 💡 Why cards · 📚 Disasters I survived -->
@@ -273,7 +275,9 @@ function renderPlayers(){
     drawPreviewCanvas(c, myAvatar(p.Name), {name: p.Name, t: 1}); b.onclick = () => choosePlayer(p.Name); box.appendChild(b); });
 }
 function choosePlayer(name){ UI.rememberTheme(name, UI.applyTheme(UI.themeFor(S.settings, name), {kitOnly: true})); S.player = name; const p = S.players.find(x => x.Name === name); S.age = p ? p.Age : '';
-  loadSize(); if(!canPlay(PICK.lvl)) PICK.lvl = [5, 4, 3, 2, 1, 0].find(canPlay) || 0; $('who-name').textContent = name; renderDesk(); showScreen('desk'); }
+  loadSize(); if(!canPlay(PICK.lvl)) PICK.lvl = [5, 4, 3, 2, 1, 0].find(canPlay) || 0; $('who-name').textContent = name; renderDesk(); showScreen('desk'); tamHello(); }
+/* 🗣️ c3-vo1: Keeper Tam's hello is heard once a visit, when her desk opens */
+function tamHello(){ const e = document.querySelector('#scr-desk .tam div'); if(e) HostVoice.tam.talk(e.textContent.replace(/^[^:]*:\s*/, ''), true); }
 function changePlayer(){ renderPlayers(); showScreen('player'); }
 
 /* ================= 🧾 the survey desk ================= */
@@ -306,9 +310,9 @@ function viewReady(go){
   if(!VIEW_P) VIEW_P = Maze3DView.boot({canvas: $('cv'), root: $('stage'), player: S.player}).then(V => { VIEW = V; return V; });
   VIEW_P.then(go, () => { VIEW_P = null; UI.toast('📡 The 3D maze did not load — check the internet, then tap Step inside again', 'err'); showScreen('desk'); });
 }
-function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(VIEW) VIEW.pause(G.paused); }
+function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(G.paused) HostVoice.tam.hush(); if(VIEW) VIEW.pause(G.paused); }
 function stepInside(seed){
-  hideStamp();
+  hideStamp(); HostVoice.tam.hush();
   if(!canPlay(PICK.lvl)){ UISound.play('error'); UI.toast('Pick a level that is open 🔓'); return; }
   const lv = ME.build(PICK.lvl, {seed: seed || ((Date.now() >>> 0) ^ 0x3d3d), size: PICK.size, theme: PICK.theme}), L = lv.L;
   G = {lv, pz: {}, paused: false, over: false, stars: 0};
@@ -335,7 +339,7 @@ function leaveWalk(){
   setPaused(true, 'leave');
   UI.confirm({icon: '🧭', title: 'Back to the survey desk?', body: 'This walk ends here.', okText: 'Back to the desk', cancelText: 'Keep walking'}).then(ok => { if(!G) return; setPaused(false, 'leave'); if(ok) backToDesk(); });
 }
-function backToDesk(){ if(VIEW) VIEW.stop(); G = null; hideStamp(); renderDesk(); showScreen('desk'); }
+function backToDesk(){ HostVoice.tam.hush(); if(VIEW) VIEW.stop(); G = null; hideStamp(); renderDesk(); showScreen('desk'); }
 
 /* ================= 🏁 Keeper Tam stamps your map ================= */
 function stamp(){
@@ -353,6 +357,7 @@ function stamp(){
     + '<div class="btns">' + (next ? '<button class="main" data-sound="pop" onclick="nextLevel()">Next level ▶</button>' : '') + '<button class="' + (next ? '' : 'main') + '" data-sound="pop" onclick="stepInside()">🔁 A new maze</button><button data-sound="tap" onclick="backToDesk()">🧾 Survey desk</button></div>';
   Maze3DView.drawMap($('stamp-cv'), lv, {all: true, lands: s.lands, trail: s.trail, stars: [], keys: [], doors: []});
   $('stamp').classList.remove('hidden'); if(lost) UISound.did('lose', {or: 'error'}); else UISound.sfx('win.string', {or: 'success'});
+  HostVoice.tam.talk(lost ? s.lost + ' The walk is over' : 'You walked it!', true);   /* 🗣️ c3-vo1 */
   if(!lost) saveWalk(PICK.lvl, {stars: r, score, theme: L.size + '×' + L.size + ' · ' + lv.theme, timeSec: L.std ? Math.max(1, s.secs) : undefined});
 }
 function nextLevel(){ if(!canPlay(PICK.lvl + 1)){ UI.toast('Clear this level to open the next one 🔒', 'err'); return; } PICK.lvl++; stepInside(); }
@@ -396,4 +401,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (c3-mz1+c3-mz2+c3-mz3+c3-mz3b+c3-mz5+tu-2d+c3-mz7+mo-64+c3-mz8+snd-7) END OF Maze3D.html -->
+<!-- (c3-mz1+c3-mz2+c3-mz3+c3-mz3b+c3-mz5+tu-2d+c3-mz7+mo-64+c3-mz8+snd-7+c3-vo1) END OF Maze3D.html -->

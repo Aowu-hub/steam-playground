@@ -179,6 +179,7 @@
   #gbar .gb-ic.gpl-has{background:none;box-shadow:none;overflow:visible;} #gbar .gb-ic img.gpl-ic{width:100%;height:100%;display:block;pointer-events:none;}
   @media (prefers-reduced-motion: reduce){ .title.has-logo .gpl-word,#result-card .gpl-badge{animation:none;} }
   @media (orientation: landscape) and (max-height: 440px){ #scr-menu > .title.has-logo{display:flex;flex-direction:row;align-items:center;justify-content:center;flex-wrap:nowrap;gap:16px;} #scr-menu > .title.has-logo .gpl-word,#scr-menu > .title.has-logo .who{margin-top:0;margin-bottom:0;} }   /* ⏱️ gp-r6: a sideways phone — 👤 who sits beside the wordmark, so 7 ways to play stay on the first screen */
+  .gf-cover[data-game=gopalm] .gf-same,.gf-cover[data-game=gopalm] .lkc-tv{display:none !important;}   /* 📱 lk-gp1: two people on ONE phone sit in 👥 Who is on stage · no TV room yet */
 /* 🏷️ GP LOGO CSS END */
   /* 🎩 MAGIC SHOW PAGE (gp-r3): the trick tray (🫣 hide · 🃏 trick cards) under / beside the board + the 🙈 look-away cover */
   #tricks{position:absolute;z-index:3;display:flex;gap:6px;align-items:center;justify-content:center;pointer-events:none;}
@@ -360,12 +361,13 @@ body.gp-story .b3-start{background:linear-gradient(180deg,transparent,rgba(20,14
 </section>
 <div class="result hidden" id="result"><div class="result-card" id="result-card"></div></div>
 
+<script src="inc/LinkKit.js"></script>   <!-- 📡 lk-gp1: 📱 own phones (the room); the game side is the part GOpalm_link -->
 <script>
 /* ================= ① CONFIG — 🧩 the ONE block a new game edits first (new_game.py fills it) ================= */
 const GAME_ID = 'gopalm';            // GameID (Games tab · LEVEL_GAMES · boards · UI.KINDS · GameCovers block · 🎭 block)
 const GAME_NAME = 'GOpalm';
 const GAME_ICON = '⚫⚪';
-const GAME_VERSION = '0.8';           // shown on the cover footer — bump with each round of your game
+const GAME_VERSION = '0.9';           // shown on the cover footer — bump with each round of your game
 const GAME_GOAL = 'Surround stones to win land!';   // one line kids read (cover story + setup)
 const GAME_STEPS = ['plan', 'rules', 'understand', 'adapt'];   // 🌟 b6b: the Steps of Creation this game trains (pitch §1)
 const MOOD_FAMILY = 'board';          // 🎵 calm thinking (pitch §5) until the 🎵 lane gives GOpalm its own music-box recipe
@@ -841,10 +843,11 @@ function pairPick(slot, v){ PAIR_SLOTS.forEach(k => { if(v !== 'bot' && k !== sl
 // the 4 seats as people: [colour] = [{name, icon, av, bot, kind, face}] — seat 0 plays first for its side
 function pairTeams(me, p){ const T = [null, null, null], o = 3 - me, who = (k, v) => v === 'bot' ? Object.assign({bot: true, kind: 'bot'}, PAIR_BOTS[k]) : {name: v, kind: 'p', icon: '👥'};
   T[me] = [{name: S.player, kind: 'me', icon: '🙂'}, who('mate', p.mate)]; T[o] = [who('o1', p.o1), who('o2', p.o2)];
-  [1, 2].forEach(c => T[c].forEach(s => { s.av = s.bot ? defaultAvatar(s.name) : myAvatar(s.name);
-    s.face = s.crow ? {name: s.name, crow: true, bow: !!s.bow} : s.bunny ? {name: s.name, bunny: true} : faceOf(s.name);
-    s.side = {look: s.bot ? PICK.look : s.kind === 'me' ? PICK.look : lookFor(s.name), disc: discFor(s.bot ? S.player : s.name), who: s.face}; }));
+  [1, 2].forEach(c => T[c].forEach(dressSeat));
   return T; }
+function dressSeat(s){ s.av = s.bot ? defaultAvatar(s.name) : myAvatar(s.name);
+  s.face = s.crow ? {name: s.name, crow: true, bow: !!s.bow} : s.bunny ? {name: s.name, bunny: true} : faceOf(s.name);
+  s.side = {look: s.bot ? PICK.look : s.kind === 'me' ? PICK.look : lookFor(s.name), disc: discFor(s.bot ? S.player : s.name), who: s.face}; return s; }
 const teamName = (T, c) => T[c].map(s => s.name).join(' + ');
 // 🎨 gp-r2: the stone look follows the PLAYER (plan §3b): this device (instant) + Settings GoLook_<Name> = {look, at} on the server — the newest wins
 const LOOK_KEY = name => 'sp_gopalm_look:' + (name || '');
@@ -892,7 +895,7 @@ function choosePlayer(name){
   const link = UI.modeLink ? UI.modeLink(MODE_LINK) : MODE_LINK, linked = !!link && MODES.some(m => m.k === link);   // ✨ a deep link is used ONCE
   if(linked) PICK.mode = link;
   $('who-name').textContent = name; SAVED = {}; renderSetup(); showScreen('menu'); readSaves();
-  if(linked) startSetup(); else openCover();
+  if(linked) startSetup(); else openCover(); ownDoor();
   if(UI.alsoTry) UI.alsoTry({game: GAME_ID, player: name, current: () => PICK.mode, at: () => document.querySelector('#scr-menu .title'), skip: id => !MODES.some(m => m.k === id), open: id => msOpen(id)});
   if(UI.guideOnce) UI.guideOnce(GAME_ID, [{icon: GAME_ICON, title: GAME_NAME, text: GAME_GOAL}], {btn: '.gf-cover:not(.gf-hide) .gf-help'});
 }
@@ -902,10 +905,23 @@ function openCover(){
   if(!window.GF){ showScreen('menu'); return; }
   if(Cover && Cover.who !== S.player){ Cover.destroy(); Cover = null; }
   if(!Cover){ Cover = GF.cover(document.body, {game: GAME_ID, title: GAME_NAME, icon: GAME_ICON, version: GAME_VERSION, story: GAME_GOAL, me: S.player, players: S.players, avatarOf: myAvatar,
-      logo: (window.GP_LOGO_CFG || {}).cover, seats: {min: 1, max: 1}, steps: GAME_STEPS, acts: [GAME_ID + '.place', GAME_ID + '.palm', GAME_ID + '.cheer'], backTo: WEBAPP_URL + '?page=gameroom' + sessionQuery(), backKind: 'rooms',
+      logo: (window.GP_LOGO_CFG || {}).cover, seats: {min: 1, max: 4}, own: () => ownNeed(() => Link.cover(Cover, GPL.ROOM())), steps: GAME_STEPS, acts: [GAME_ID + '.place', GAME_ID + '.palm', GAME_ID + '.cheer'], backTo: WEBAPP_URL + '?page=gameroom' + sessionQuery(), backKind: 'rooms',
       onPlay: () => { Cover.hide(); showScreen('menu'); } }); Cover.who = S.player; }
   Cover.show(); coverSaves();
 }
+/* 📱 lk-gp1 OWN PHONES (📡 Multiplayer chat): 2 to 4 people, each on their own phone. The code lives in the part GOpalm_link (window.GPL), loaded the first time a room is used:
+   📱 Own devices on the cover · the 📱 chip under 👥 Who is on stage · a ?link=<room> QR. While such a game runs G.net = its hooks; without G.net nothing on this page changes. */
+function ownNeed(go){
+  const no = t => { UISound.play('error'); if(Cover) Cover.setMode('solo'); UI.toast(t); };
+  if(!(window.Link && Link.cover)) return no('📡 Own phones need the internet');
+  if(GameParts.has('GOpalm_link')){ GPL.wire(); return go(); }
+  UI.loading(GAME_ID, '📡 Getting the room ready…');
+  GameParts.need('GOpalm_link', ok => { UI.loaded(); if(!ok) return no('📡 The room did not load. Check the internet, then tap 📱 Own devices again'); GPL.wire(); go(); });
+}
+function ownRoom(mode){ openCover(); ownNeed(() => { if(mode) GPL.pick('mode', mode); if(Cover.mode !== 'own') Cover.setMode('own'); Link.cover(Cover, GPL.ROOM()); }); }
+const ownChip = pb => chip(pb, 'own', '📱 Everyone on their own phone', false, () => ownRoom(PICK.mode));
+let doorDone = false;
+function ownDoor(){ if(doorDone || !window.Station) return; doorDone = true; Station.params().then(p => { const c = String(p.link || '').replace(/[^0-9]/g, '').slice(0, 4); if(c.length === 4){ openCover(); ownNeed(() => { if(Cover.mode !== 'own') Cover.setMode('own'); Link.cover(Cover, GPL.ROOM()); Link.cover.join(c); }); } }).catch(() => {}); }
 function chip(box, id, text, on, fn){ const b = document.createElement('button'); b.className = 'sp-btn sp-secondary chip'; if(id) b.dataset.k = id; b.setAttribute('data-sound', 'pop'); b.textContent = text; b.onclick = fn; box.appendChild(b); gfPick(b, on); return b; }
 // ✨ MODE SPOTLIGHT (modes-3, built in, gp-r3): which way to play is picked · open one (modes3.js · modegroups.js) — startGame calls UI.modeTried
 function msNow(){ return PICK.mode; }
@@ -939,10 +955,11 @@ function renderSetup(){
     PICK.pair = pairClean(PICK.pair); const lab = t => { const d = document.createElement('div'); d.className = 'pair-lab'; d.textContent = t; pb.appendChild(d); };
     [['mate', '🤝 Your team-mate'], ['o1', '🆚 Other team · player 1'], ['o2', '🆚 Other team · player 2']].forEach(([k, t]) => { lab(t); const B = PAIR_BOTS[k];
       chip(pb, k + '|bot', B.icon + ' ' + B.name + ' (robot)', PICK.pair[k] === 'bot', () => pairPick(k, 'bot'));
-      S.players.filter(p => p.Name !== S.player).forEach(p => chip(pb, k + '|' + p.Name, '👥 ' + p.Name, PICK.pair[k] === p.Name, () => pairPick(k, p.Name))); });
+      S.players.filter(p => p.Name !== S.player).forEach(p => chip(pb, k + '|' + p.Name, '👥 ' + p.Name, PICK.pair[k] === p.Name, () => pairPick(k, p.Name))); }); ownChip(pb);
   } else {
   chip(pb, 'bot', RIVAL.icon + ' ' + RIVAL.name + ' (robot)', PICK.opp === 'bot', () => { PICK.opp = 'bot'; ls.set('opp', 'bot'); markPicks(); });
   S.players.filter(p => p.Name !== S.player).forEach(p => chip(pb, p.Name, '👥 ' + p.Name + ' (this device)', PICK.opp === p.Name, () => { PICK.opp = p.Name; ls.set('opp', p.Name); markPicks(); }));
+  if(PICK.mode !== 'cards') ownChip(pb);   // 🃏 Trick Cards: one device only for now
   }
   const cb = $('color-box'); cb.innerHTML = '';
   chip(cb, '1', pairOn ? '⚫ My team starts (black)' : '⚫ I start (black)', PICK.col === 1, () => { PICK.col = 1; ls.set('col', 1); markPicks(); });
@@ -1011,7 +1028,7 @@ function modeGoal(mode, i){ const L = LEVELS[i]; if(mode === 'tricks') return wi
 function clockChips(pb){ const lab = t => { const d = document.createElement('div'); d.className = 'pair-lab'; d.textContent = t; pb.appendChild(d); };
   if(BLITZ_MIN.indexOf(PICK.clock) < 0) PICK.clock = 3;
   lab('🆚 Who you play'); chip(pb, 'bot', RIVAL.icon + ' ' + RIVAL.name + ' (robot)', PICK.opp === 'bot', () => { PICK.opp = 'bot'; ls.set('opp', 'bot'); markPicks(); });
-  S.players.filter(p => p.Name !== S.player).forEach(p => chip(pb, p.Name, '👥 ' + p.Name + ' (this device)', PICK.opp === p.Name, () => { PICK.opp = p.Name; ls.set('opp', p.Name); markPicks(); }));
+  S.players.filter(p => p.Name !== S.player).forEach(p => chip(pb, p.Name, '👥 ' + p.Name + ' (this device)', PICK.opp === p.Name, () => { PICK.opp = p.Name; ls.set('opp', p.Name); markPicks(); })); ownChip(pb);
   lab('⏱️ Clock — each player · +' + BLITZ_INC[PICK.lvl] + ' s back after every move' + (BLITZ_INC[PICK.lvl] ? '' : ' (💀)'));
   BLITZ_MIN.forEach(m => chip(pb, 'ck|' + m, '⏱️ ' + m + ' min', PICK.clock === m, () => { PICK.clock = m; ls.set('clock', m); markPicks(); })); }
 function markPicks(){
@@ -1064,13 +1081,13 @@ function layout(){
 const PX = i => V.ox + (i % V.n + 0.5) * V.cell, PY = i => V.oy + (((i / V.n) | 0) + 0.5) * V.cell;
 function pointAt(cx, cy){ const r = cv.getBoundingClientRect(), x = (cx - r.left - V.ox) / V.cell - 0.5, y = (cy - r.top - V.oy) / V.cell - 0.5;
   const ix = Math.round(x), iy = Math.round(y); if(ix < 0 || iy < 0 || ix >= V.n || iy >= V.n || Math.hypot(x - ix, y - iy) > 0.62) return -1; return iy * V.n + ix; }
-function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(G.mood && G.mood.pause) G.mood.pause(G.paused); }
-const myTurn = () => G && !G.M.over && !G.M.pending && !G.M.wantPass && !G.paused && !G.peekWait && (G.M.pair ? !ENG.botTurn(G.M) : G.M.vs === 'bot' ? G.M.turn === G.M.me : true);
+function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(G.mood && G.mood.pause) G.mood.pause(G.paused); if(G.net) G.net.paused(); }
+const myTurn = () => G && G.net ? G.net.myTurn() : G && !G.M.over && !G.M.pending && !G.M.wantPass && !G.paused && !G.peekWait && (G.M.pair ? !ENG.botTurn(G.M) : G.M.vs === 'bot' ? G.M.turn === G.M.me : true);
 // 👨‍👩‍👧 gp-r4: the seat up next for a side (Pair Go) · who is thinking
 const upNext = c => G.team ? G.team[c][G.M.seat[c]] : null;
 const thinker = () => { const s = G.team && upNext(G.M.turn); return s ? s.icon + ' ' + s.name : RIVAL.icon + ' ' + RIVAL.name; };
 // 🎩 whose eyes the board is drawn for: vs 🐦‍⬛ = you · 2 players on one device = the side to move (after the 🙈 look-away cover)
-const viewer = () => !G ? 1 : G.M.vs === 'bot' ? G.M.me : G.viewC || G.M.turn;
+const viewer = () => !G ? 1 : G.M.vs === 'bot' || G.net ? G.M.me : G.viewC || G.M.turn;
 const viewBoard = () => G.M.hid ? ENG.viewB(G.M, viewer()) : G.M.B;
 const blindNow = () => !!(G.M.cards && G.M.smoke && G.M.smoke === viewer() && !G.M.over);
 const sideName = c => G.team ? teamName(G.team, c) : c === G.M.me ? S.player : G.M.vs === 'bot' ? RIVAL.name : G.opName;
@@ -1078,7 +1095,7 @@ const sideName = c => G.team ? teamName(G.team, c) : c === G.M.me ? S.player : G
 cv.addEventListener('pointerdown', e => { if(G && G.M.over && G.count && !G.count.fin){ e.preventDefault(); G.count.skip = true; return; }   // 🏝️ a tap skips the count
   if(!G || G.M.over) return; e.preventDefault(); const i = pointAt(e.clientX, e.clientY); if(i < 0) return; tapPoint(i); });
 function tapPoint(i){
-  if(!myTurn()){ if(G.M.pending || ENG.botTurn(G.M)) say(thinker() + ' is thinking…', 'small'); return; }
+  if(!myTurn()){ if(G.net) G.net.wait(); else if(G.M.pending || ENG.botTurn(G.M)) say(thinker() + ' is thinking…', 'small'); return; }
   G.cur = i;
   if(G.magic && magicTap(i)) return;
   const M = G.M, vb = viewBoard(), blind = blindNow();
@@ -1087,11 +1104,11 @@ function tapPoint(i){
   if(M.hid && !ENG.legalNow(M, i, M.turn)){ G.ghost = -1; if(!ENG.probe(M, i)){ UISound.play('error'); say('No breathing holes there!', 'small'); } return; }   // 🫣 a hidden stone was in the way → ta-da
   if(M.cards && !ENG.legalNow(M, i, M.turn)){ UISound.play('error'); G.ghost = -1; say('🛡️ Those stones are shielded — try another point', 'small'); return; }
   const oneTap = G.L.oneTap || !PICK.twoTap;
-  if(oneTap || G.ghost === i) placeAt(i); else { G.ghost = i; UISound.did('pick', 'stone', {size: .1, v: .6, or: 'key'}); }
+  if(oneTap || G.ghost === i) placeAt(i); else { G.ghost = i; if(G.net) G.net.look(i); UISound.did('pick', 'stone', {size: .1, v: .6, or: 'key'}); }
 }
-function placeAt(i){ if(!myTurn() || !ENG.queue(G.M, i)) return; G.ghost = -1; G.hintI = -1; G.hintWait = null; G.keyed = true; G.arm = ''; G.doveFrom = -1; }
+function placeAt(i){ if(!myTurn() || !(G.net ? G.net.place(i) : ENG.queue(G.M, i))) return; G.ghost = -1; G.hintI = -1; G.hintWait = null; G.keyed = true; G.arm = ''; G.doveFrom = -1; }
 function doPass(){ if(G && G.M.trick){ UISound.play('error'); say('🧩 No passing in a trick — find the magic move!', 'small'); return; }
-  if(!myTurn()) return; G.ghost = -1; G.arm = ''; G.doveFrom = -1; ENG.pass(G.M); }
+  if(!myTurn()) return; G.ghost = -1; G.arm = ''; G.doveFrom = -1; if(G.net) G.net.pass(); else ENG.pass(G.M); }
 // 🎩 an armed trick card takes the tap first: 🛡️ pick your group · 🕊️ pick your stone, then the free point next to it
 function magicTap(i){ const M = G.M, c = M.turn;
   if(G.arm === 'shield'){ if(M.B[i] === c && ENG.useCard(M, 'shield', i)) G.arm = ''; else { UISound.play('error'); say('🛡️ Tap one of YOUR stones to shield its group', 'small'); } return true; }
@@ -1101,7 +1118,7 @@ function magicTap(i){ const M = G.M, c = M.turn;
     UISound.play('error'); say(G.doveFrom >= 0 ? '🕊️ Tap a glowing point next to your stone' : '🕊️ Tap one of your stones first', 'small'); return true; }
   return false; }
 function trickTap(t){ if(!G) return; const M = G.M;
-  if(!myTurn()){ UISound.play('error'); say(M.vs === 'bot' && ENG.botTurn(M) ? RIVAL.icon + ' ' + RIVAL.name + ' is thinking…' : 'Wait for your turn', 'small'); return; }
+  if(!myTurn()){ UISound.play('error'); if(G.net) return G.net.wait(); say(M.vs === 'bot' && ENG.botTurn(M) ? RIVAL.icon + ' ' + RIVAL.name + ' is thinking…' : 'Wait for your turn', 'small'); return; }
   if(t === 'hide'){ if(!M.hid || M.hides[M.turn] <= 0){ UISound.play('error'); say('🫣 No hidden stones left', 'small'); return; }
     M.hideArm = !M.hideArm; UISound.play(M.hideArm ? 'pop' : 'key'); if(M.hideArm) say('🫣 Your next stone is hidden — only you can see it', 'small'); trayRender(true); return; }
   if(G.arm === t){ G.arm = ''; G.doveFrom = -1; UISound.did('put', 'paper', {or: 'key'}); trayRender(true); return; }   // tap again = put the card back
@@ -1123,18 +1140,19 @@ function trayRender(force){ const el = $('tricks'); if(!el) return; const on = !
   el.innerHTML = html; }
 $('tricks').addEventListener('pointerdown', e => { const b = e.target.closest('.trick'); if(!b) return; e.preventDefault(); trickTap(b.dataset.t); });
 // 🙈 2 players on one device + hidden stones: the next player looks only after the last one looked away
-function needPeek(){ const M = G.M; return M.vs !== 'bot' && !!M.hid && !M.over && ENG.anyHidden(M); }
+function needPeek(){ const M = G.M; return !G.net && M.vs !== 'bot' && !!M.hid && !M.over && ENG.anyHidden(M); }
 function showPeek(){ if(!G) return; const M = G.M, nx = sideName(M.turn), pv = sideName(3 - M.turn), el = $('peek');
   el.innerHTML = '<div class="pk-ic">🙈</div><b>' + UI.esc(pv) + ', look away!</b><small>👉 ' + UI.esc(nx) + '\'s turn — there are 🫣 hidden stones on the board</small><button data-sound="pop">👀 I\'m ' + UI.esc(nx) + ' — show me</button>';
   el.classList.remove('hidden'); G.peekOn = true; G.peekWait = false; setPaused(true, 'peek');
   el.querySelector('button').onclick = () => { if(!G) return; el.classList.add('hidden'); G.peekOn = false; G.viewC = G.M.turn; setPaused(false, 'peek'); refreshAtari(); trayRender(true); }; }
-function turnSeen(){ if(!G || G.M.vs === 'bot') return; const M = G.M; if(M.over){ G.viewC = M.turn; return; }
+function turnSeen(){ if(!G || G.M.vs === 'bot' || G.net) return; const M = G.M; if(M.over){ G.viewC = M.turn; return; }
   if(needPeek()){ if(G.peekWait || G.peekOn) return; G.peekWait = true; const keep = G; setTimeout(() => { if(G === keep && !G.M.over) showPeek(); }, 750); }
   else G.viewC = M.turn; }
 function doHint(){ if(!myTurn()) return; if(G.hintsLeft <= 0){ UISound.play('error'); say(G.L.noHelp ? '💀 No hints in Hardcore' : 'No hints left 🪄', 'small'); return; }
   const i = ENG.hint(G.M); if(i < 0){ say('🪄 Nothing good left — try ✋ Pass', 'small'); return; } G.hintsLeft--; G.M.hints++; UISound.play('success'); hud();
   if(MAGIC && actName('hint') === MAGIC_ACTS.hint && scStart(G.me, 'hint')){ G.hintWait = i; G.hintI = -1; } else G.hintI = i; }   // 🐰 the glow shows on the hat's POP
-function doUndo(){ if(G && G.M.clock){ UISound.play('error'); say('⏱️ No undo in Blitz — the clock is running!', 'small'); return; }
+function doUndo(){ if(G && G.net){ UISound.play('error'); say('↩️ No undo when everyone has their own phone', 'small'); return; }
+  if(G && G.M.clock){ UISound.play('error'); say('⏱️ No undo in Blitz — the clock is running!', 'small'); return; }
   if(G && G.M.trick){ UISound.play('error'); say('🧩 No undo in a trick — 🔁 try again from the start', 'small'); return; }
   if(!G || !G.L.undo || G.L.noHelp){ UISound.play('error'); say('↩️ Undo is for 🌱 Basic and 🐣 Junior', 'small'); return; }
   if(ENG.undo(G.M)){ G.ghost = -1; G.arm = ''; G.doveFrom = -1; G.me.act = G.op.act = null; snd('stone.hit', 'pop', {v: .4, rate: 1.2}); refreshAtari(); } else UISound.play('error'); }
@@ -1237,7 +1255,7 @@ function drawHoles(t){ const c = V.cell, list = G.holeDots || []; if(!list.lengt
   g.globalAlpha = 1; }
 // 🏝️ Classic end: every stone + land point of black lights up one by one (the number pops), then white's (+ komi) — a counting moment, then the result card
 const landCounts = M => !(M.mode === 'capture' || !M.score || M.trick || M.why === 'time');
-function endSnd(){ if(G.M.cleared || G.M.vs !== 'bot') snd('star.string', 'success'); else UISound.did('lose', {or: 'error'}); }   // 🔊 snd-7: once, when the result shows
+function endSnd(){ if(G.M.cleared || (G.M.vs !== 'bot' && !G.net)) snd('star.string', 'success'); else UISound.did('lose', {or: 'error'}); }   // 🔊 snd-7: once, when the result shows
 function startCount(){ const M = G.M; if(!landCounts(M)) return false;   // ⏱️ the flag fell — no land count
   const own = M.score.own, N = M.n * M.n, of = s => { const L = []; for(let i = 0; i < N; i++) if(own[i] === s) L.push(i); return L; };   // row by row, like reading a book
   const A = of(1), B = of(2), per = L => Math.min(0.07, 1.05 / Math.max(1, L.length)), t0 = M.t + 0.35, tB = t0 + A.length * per(A) + 0.3, tK = tB + B.length * per(B) + 0.15;
@@ -1279,18 +1297,18 @@ function drawCrow(x, feet, k){ if(!window.GpArt || !G.crow) return; const now = 
 /* ================= the game loop ================= */
 function snd(code, old, o){ if(UISound.sfx) return UISound.sfx(code, Object.assign({or: old}, o)); if(old) UISound.play(old); return false; }   // 🔊 tu-2d: the old sound plays while a real one is not there yet
 UISound.need && UISound.need(['stone', 'card', 'win']);
-function startGame(lvl, from){
+function startGame(lvl, from, net){   // 📱 lk-gp1: net = the hooks of an own-phones game {seed, team}
   if(!partReady(PICK.mode)) return partNeed(PICK.mode, () => startGame(lvl, from));
   const TK = TRICK_MODE(PICK.mode) ? trickStart() : null;   // 🧩 gp-r5: the trick (its own board) — the daily trick plays at its own book's level
   if(TRICK_MODE(PICK.mode)){ if(!TK){ UISound.play('error'); UI.toast('🧩 That trick did not open — pick another one', 'err'); return; } lvl = TK.t.lvl; from = null; }
   cancelAnimationFrame(rafId); hideResult(); if(Cover) Cover.hide();
   const L = levelFor(lvl, PICK.size), mode = PICK.mode, pairOn = mode === 'pair', vs = pairOn ? 'pair' : PICK.opp === 'bot' || TK ? 'bot' : 'two';
-  const T = pairOn ? pairTeams(PICK.col, PICK.pair = pairClean(PICK.pair)) : null, kinds = T ? [null, T[1].map(s => s.kind), T[2].map(s => s.kind)] : null;   // 👨‍👩‍👧 gp-r4
+  const T = pairOn && net ? net.team : pairOn ? pairTeams(PICK.col, PICK.pair = pairClean(PICK.pair)) : null, kinds = T ? [null, T[1].map(s => s.kind), T[2].map(s => s.kind)] : null;   // 👨‍👩‍👧 gp-r4
   if(TK) Object.assign(L, {n: TK.H.P.n, size: 'std', std: true, sizeMult: 1, theme: '🧩 ' + TK.t.id});
-  const M = ENG.newMatch(TK ? {L, n: TK.H.P.n, mode, me: 1, vs: 'bot', trick: TK.H, seed: (Date.now() >>> 0) ^ 0x60a1} : {L, mode, me: PICK.col, vs, pair: kinds, clock: mode === 'blitz' ? PICK.clock * 60 : 0, inc: BLITZ_INC[lvl], seed: (Date.now() >>> 0) ^ 0x60a1});
+  const M = ENG.newMatch(TK ? {L, n: TK.H.P.n, mode, me: 1, vs: 'bot', trick: TK.H, seed: (Date.now() >>> 0) ^ 0x60a1} : {L, mode, me: PICK.col, vs, pair: kinds, clock: mode === 'blitz' ? PICK.clock * 60 : 0, inc: BLITZ_INC[lvl], seed: net ? net.seed : (Date.now() >>> 0) ^ 0x60a1});
   if(from && !ENG.unpack(M, from.M)) from = null;   // ⏩ a saved board (refused when it does not fit this board)
   const opName = T ? teamName(T, 3 - PICK.col) : vs === 'bot' ? RIVAL.name : PICK.opp;
-  G = {lvl, M, L, mode, acc: 0, last: performance.now(), pz: {}, paused: false, fx: [], puffs: [], palms: [], fly: null, keyed: false, ended: false,
+  G = {lvl, M, L, mode, net: net || null, acc: 0, last: performance.now(), pz: {}, paused: false, fx: [], puffs: [], palms: [], fly: null, keyed: false, ended: false,
     ghost: -1, cur: -1, hintI: -1, hintsLeft: L.noHelp ? 0 : from && typeof from.hintsLeft === 'number' ? stClamp(from.hintsLeft, 0, L.hints) : L.hints, resumed: !!from, holes: PICK.holes && !L.noHelp, opName, atari: [],
     me: {key: 'me', who: {name: S.player, av: myAvatar()}, act: null}, op: {key: vs === 'bot' ? 'bot' : 'p2', who: {name: opName, av: vs === 'bot' ? defaultAvatar('Cawdini') : myAvatar(opName)}, act: null, rival: vs === 'bot'}};
   G.side = sidesFor(M, vs, opName); G.crow = {mood: 'idle', t0: 0}; G.count = null;
@@ -1301,7 +1319,7 @@ function startGame(lvl, from){
   G.capFx = q => { const to = handOf(q.A); q.list.forEach((p, k) => { G.puffs.push({x: PX(p), y: PY(p), t: 0, d: k * 0.04}); G.palms.push({c: 3 - q.c, x0: PX(p), y0: PY(p), to, t: -0.25 - k * 0.04}); }); };   // the stand-in puffs
   BAR.level(L.emoji + ' ' + L.name + ' · ' + L.n + '×' + L.n, L.hardcore ? 'hc' : ''); BAR.score(0); hud();
   if(TK){ G.trick = TK; G.hintsLeft = L.noHelp ? 0 : Math.max(L.hints, TK.tries >= 2 ? 1 : 0); }   // 🧩 after 2 misses 🐰 Hopdini offers a hint (not in 💀)
-  ['btn-hint', 'btn-undo'].forEach(id => $(id).classList.toggle('pz-off', id === 'btn-hint' ? !G.hintsLeft : !(L.undo && !L.noHelp) || !!TK || !!M.clock)); $('btn-pass').classList.toggle('pz-off', !!TK);
+  ['btn-hint', 'btn-undo'].forEach(id => $(id).classList.toggle('pz-off', id === 'btn-hint' ? !G.hintsLeft : !(L.undo && !L.noHelp) || !!TK || !!M.clock || !!net)); $('btn-pass').classList.toggle('pz-off', !!TK);
   showScreen('play'); BAR.fit(); layout();
   G.mood = startMood(); calloutSetup(); if(from) refreshAtari(); saveWatch();
   if(from) UI.banner && UI.banner('⏩ Welcome back — move ' + (M.moves + 1) + (T ? ' · ' + upNext(M.turn).name + ' is next' : M.turn === M.me || vs !== 'bot' ? ' · your turn' : ' · ' + RIVAL.name + ' is next'), {icon: GAME_ICON});
@@ -1312,13 +1330,13 @@ function startGame(lvl, from){
 }
 function loop(now){
   if(!G) return; const dt = Math.max(0, Math.min(0.05, (now - G.last) / 1000)); G.last = now;   // ⏱️ gp-r2: never negative (a stale frame time after a long block)
-  if(!G.paused && !G.M.over){
-    if(window.ST_AUTO) ENG.autoPlay(G.M);
+  if((!G.paused || (G.net && G.net.runs())) && !G.M.over){
+    if(window.ST_AUTO && !G.net) ENG.autoPlay(G.M);
     if(G.L.guided && myTurn() && G.hintI < 0 && !G.M.trick && (G.M.vs === 'bot' || G.M.pair)) G.hintI = ENG.hint(G.M);   // 🌱 Basic: the glow shows a good point every turn
     G.acc += dt; let n = 0;
     while(G.acc >= ENG.DT && n < 30 && !G.M.over){   // ONE engine tick at a time → the act's contact lands in the SAME tick as the move
-      ENG.tick(G.M, ENG.DT); G.acc -= ENG.DT; n++;
-      ENG.takeEvents(G.M).forEach(onEvent); scTick(G.me); scTick(G.op); palmTick();
+      if(G.net) G.net.tick(ENG.DT); else ENG.tick(G.M, ENG.DT); G.acc -= ENG.DT; n++;
+      (G.net ? G.net.events() : ENG.takeEvents(G.M)).forEach(onEvent); scTick(G.me); scTick(G.op); palmTick();
     }
     hud(); moodTick();
   }
@@ -1338,9 +1356,10 @@ function onEvent(e){
   if(e.type === 'pass'){ UISound.play('key'); say('✋ ' + sideName(e.c) + ' passes' + (G.M.passes === 1 && !G.M.over ? ' — pass too to end the game' : ''), 'small'); }
   if(e.type === 'undo'){ G.fly = null; refreshAtari(); if(G.team) seatActors(G.M.turn); }
   if(G.team && (e.type === 'move' && !e.more || e.type === 'pass') && !G.M.over){ const nx = upNext(G.M.turn); if(nx && !nx.bot) say('👉 ' + nx.name + (nx.kind === 'me' ? ' — your turn!' : '\'s turn'), 'small'); }   // 👨‍👩‍👧 one device: who taps next
-  if(e.type === 'end'){ if(!landCounts(G.M)) endSnd(); dropSave(G.mode); }
+  if(e.type === 'end'){ if(!landCounts(G.M)) endSnd(); if(!G.net) dropSave(G.mode); }
   if(e.type === 'move' || e.type === 'pass' || e.type === 'undo') keepBoard();
   if((e.type === 'move' && !e.more) || e.type === 'pass') turnSeen();
+  if(G.net) G.net.after(e);
 }
 // 🎩 MAGIC SHOW events: 🫣 reveals (ta-da) · 🃏 tricks · 🛡️ shield end — words, sounds, Cawdini, FX
 function magicEvent(e){ const M = G.M, mine = e.who === 'me' || (M.vs !== 'bot' && e.c === viewer()), opN = e.who ? sideName(e.who === 'me' ? M.me : 3 - M.me) : '';
@@ -1372,7 +1391,7 @@ function trickEvent(e){ const M = G.M, T = M.trick;
   if(e.type === 'move' && e.c === M.me && !M.over){ if(T.miss){ say('🐦‍⬛ Hmm… ' + RIVAL.name + ' sees a way out!', 'good'); crowMood('caw'); } else if(T.left > 0) say('✨ Good — ' + T.left + ' more move' + (T.left === 1 ? '' : 's') + '!', 'small'); }
   if(e.type === 'end') say(M.cleared ? '🎩 Ta-da — the trick worked!' : RIVAL.icon + ' ' + RIVAL.name + ' slipped away!', M.cleared ? 'big' : 'good'); }
 function hud(){ const M = G.M, o = 3 - M.me; BAR.score(pointsOf(M));
-  if(M.clock) BAR.count('caps', '⏱️', clockTxt(M.clock[M.vs === 'bot' ? M.me : M.turn]), M.vs === 'bot' ? 'Your clock' : 'The clock of the player to move');
+  if(M.clock) BAR.count('caps', '⏱️', clockTxt(M.clock[M.vs === 'bot' || G.net ? M.me : M.turn]), M.vs === 'bot' || G.net ? 'Your clock' : 'The clock of the player to move');
   else if(M.trick) BAR.count('caps', '🧩', M.trick.left + ' left', 'Your moves left for this trick'); else BAR.count('caps', '🎩', M.caps[M.me] + ' : ' + M.caps[o], 'Palmed — ' + sideName(M.me) + ' : ' + sideName(o));
   const h = $('btn-hint'); if(h) h.classList.toggle('pz-off', !G.hintsLeft); }
 function pointsOf(M){ if(M.trick) return M.over && M.cleared && G.trick ? (M.hints ? 1 : G.trick.tries ? 2 : 3) * 100 * (G.trick.t.lvl + 1) : 0;   // 🧩 a trick = its stars × its book
@@ -1484,13 +1503,13 @@ function calloutSetup(){ try{ if(!(UI.callout && UI.callout.setup)) return; cons
 
 /* ================= ⑦ END + SAVE — the shared 🏁 card, saveLevelResult (+ pending queue) ================= */
 function leavePlay(){
-  if(!G || G.M.over){ backToMenu(); return; }
+  if(!G || G.M.over){ backToMenu(); return; } if(G.net) return G.net.leave();
   setPaused(true, 'leave');
   const kept = G.M.moves > 0 && !!SAVE_SLOT[G.mode];   // 🧩 a trick is never kept (it is short — 🔁 start it again)
   UI.confirm({icon: '◀', title: 'Leave this game?', body: kept ? '⏩ Your board is kept — tap Continue next time (on any device).' : 'Nothing is placed yet — nothing to keep.', okText: 'Leave', cancelText: 'Keep playing'})
     .then(ok => { if(!G) return; setPaused(false, 'leave'); if(ok){ if(kept) keepBoard(true); backToMenu(); } });
 }
-function backToMenu(){ stopMood(); saveStop(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} cancelAnimationFrame(rafId); G = null; hideResult(); renderSetup(); showScreen('menu'); }
+function backToMenu(){ if(G && G.net) return G.net.toRoom(); stopMood(); saveStop(); try{ UI.callout && UI.callout.setup && UI.callout.setup(null); }catch(e){} cancelAnimationFrame(rafId); G = null; hideResult(); renderSetup(); showScreen('menu'); }
 function pauseGame(){ setPaused(true, 'lock'); }
 function finishGame(quiet){
   if(!G || G.done) return; G.done = true; if(G.M.trick) return finishTrick(quiet);   // 🧩 gp-r5
@@ -1509,11 +1528,11 @@ function finishGame(quiet){
   const sub = flag ? '⏱️ ' + ranOut + '\'s clock ran out — in Blitz the clock counts as much as the board' : pair ? 'Stones + land — ' + sideName(me) + ' ' + mine + ' · ' + oppN + ' ' + theirs + (o === 2 ? ' (with komi ' + M.komi + ')' : '') : M.mode === 'capture' ? 'Palmed — you ' + M.caps[me] + ' · ' + oppN + ' ' + M.caps[o] : 'Stones + land — you ' + mine + ' · ' + oppN + ' ' + theirs + (o === 2 ? ' (with komi ' + M.komi + ')' : '');
   setTimeout(() => {
     if(G !== thisGame) return;
-    GF.result({wrap: $('result'), card: $('result-card'), win: cleared || (!bot && !pair), icon: cleared ? '🏆' : GAME_ICON, title, sub, stars: cleared && !magic ? stars : null,
+    GF.result({wrap: $('result'), card: $('result-card'), win: cleared || (!bot && !pair && !G.net), icon: cleared ? '🏆' : GAME_ICON, title, sub, stars: cleared && !magic ? stars : null,
       steps: GAME_STEPS, misses: M.undos, first: firstClear,
       score: pointsOf(M), stats: [['🎩', M.caps[me] + ' palmed'], ['🏝️', sc.land[me] + ' land'], M.hid ? ['🫣', M.reveals[me] + ' found'] : M.cards ? ['🃏', M.tricks[me] + ' tricks'] : ['⚫', sc.stones[me] + ' stones'], M.clock ? ['⏱️', clockTxt(M.clock[me]) + ' left'] : ['🔢', M.moves + ' moves']],
-      save: pair ? '👨‍👩‍👧 Pair Go — a team game · not on the level records' : bot ? (M.clock ? '⏱️ Blitz — just for fun · not on the level records' : magic ? '🎩 Magic Show — just for fun · not on the level records' : 'Saving your score…') : '👥 Friendly game — not saved', buddy: {name: S.player, av: myAvatar()},
-      levels: () => backToMenu(), again: () => startGame(G.lvl),
+      save: pair ? '👨‍👩‍👧 Pair Go — a team game · not on the level records' : bot ? (M.clock ? '⏱️ Blitz — just for fun · not on the level records' : magic ? '🎩 Magic Show — just for fun · not on the level records' : 'Saving your score…') : G.net ? '📱 Friendly game on your own phones. Not on the level records' : '👥 Friendly game — not saved', buddy: {name: S.player, av: myAvatar()},
+      levels: () => backToMenu(), levelsText: G.net ? G.net.roomText() : undefined, again: G.net ? G.net.again() : () => startGame(G.lvl), againText: G.net ? G.net.againText() : undefined,
       next: hasNext ? () => { hideResult(); if(canPlay(G.lvl + 1)){ PICK.lvl = G.lvl + 1; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); } : null,
       nextText: G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next level ▶'});
     if(window.gpResultBadge) gpResultBadge();   // 🏷️ gp-r0b: the GOpalm badge in the card corner
@@ -1524,7 +1543,7 @@ function finishGame(quiet){
 const SAVE_SLOT = {classic: 1, capture: 2, hidden: 3, cards: 3, pair: 3};   // 👨‍👩‍👧 gp-r4: Pair Go shares file 3 (the newest fun game)   // 🎩 gp-r3: ONE Magic Show file (the newest 🫣 / 🃏 board — the server keeps 3 files a game)
 let SV = null, SAVED = {};   // SAVED[mode] = the meta of the kept board (null = none)
 function saves(){ if(!window.GF || !GF.saves || !S.player) return null; if(!SV || SV.who !== S.player){ SV = GF.saves({game: GAME_ID, me: S.player, slots: 3, avatarOf: myAvatar}); SV.who = S.player; } return SV; }
-function boardState(){ if(!G || G.M.over || !G.M.moves) return null; const M = G.M, L = G.L, md = MODES.find(m => m.k === G.mode) || MODES[0];
+function boardState(){ if(!G || G.net || G.M.over || !G.M.moves) return null; const M = G.M, L = G.L, md = MODES.find(m => m.k === G.mode) || MODES[0];
   return {data: {M: ENG.pack(M), lvl: G.lvl, size: L.size, opp: PICK.opp === 'bot' || M.vs === 'bot' ? 'bot' : G.opName, col: M.me, hintsLeft: G.hintsLeft, pair: M.pair ? Object.assign({}, PICK.pair) : undefined},
     meta: {title: md.icon + ' ' + md.name + ' · ' + M.n + '×' + M.n, level: L.emoji + ' ' + L.name, chapter: 'Move ' + (M.moves + 1) + (M.pair ? ' · 👨‍👩‍👧 ' + teamName(G.team, M.me) : M.vs === 'bot' ? '' : ' · 👥 ' + G.opName), playSec: Math.round(M.t), av: myAvatar(), mode: G.mode, moves: M.moves, n: M.n}}; }
 function keepBoard(server){ const sv = saves(), st = boardState(); if(!sv || !st || !SAVE_SLOT[G.mode]) return; SAVED[G.mode] = st.meta;
@@ -1627,7 +1646,8 @@ function boot(){
 boot();
 </script>
 <script src="inc/GOpalmParts.js"></script>
-<script src="inc/GOpalm_tricks.js"></script>   <!-- 🧩 gp-r5: the part loader + 🧩 the Magic Tricks book (GOpalm_tricks) — online it loads when 🧩 is picked; offline + tests inline -->
+<script src="inc/GOpalm_tricks.js"></script>
+<script src="inc/GOpalm_link.js"></script>   <!-- 🧩 gp-r5: the part loader + 🧩 the Magic Tricks book (GOpalm_tricks) — online it loads when 🧩 is picked; offline + tests inline -->
 <script>/* 🏷️ GP LOGO START */
 /* 🏷️ GOpalm logo (gp-r12, ⚫⚪ GOpalm chat) — the wordmark now comes from the shared kit: GameLogos block `gopalm` (moved there word for word by
    🏷️ gl-r26 from this page's old GpLogo, gp-r0b "keep as is"). This page no longer carries its own copy (−20 KB); online the block loads on demand
@@ -1695,4 +1715,4 @@ window.GP_LOGO_CFG = GP_LOGO_CFG;
 <!-- 🌱 born split (b6a): when this game's first part is born (🧩 Magic Tricks book), its loader's include line (GOpalmParts) goes right here, after the main script -->
 </body>
 </html>
-<!-- (gp-r0+gp-r0b+gp-r1+gp-r2+gp-r3+gp-r4+gp-r5+gp-r6+gp-r7+gp-r10+gp-ui1+gp-r12+tu-2d+gp-r14+snd-7) END OF GOpalm.html -->
+<!-- (gp-r0+gp-r0b+gp-r1+gp-r2+gp-r3+gp-r4+gp-r5+gp-r6+gp-r7+gp-r10+gp-ui1+gp-r12+tu-2d+gp-r14+snd-7+lk-gp1) END OF GOpalm.html -->
