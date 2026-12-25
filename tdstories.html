@@ -357,7 +357,7 @@ window.FX = window.FX == null ? 1 : window.FX;   // tests set 0: no long animati
 // 🎛️ the shared top bar (UiKit UI.gameBar): ◀ where you came from · 🎚️ Levels · 🏠 | 🏰 TD-Stories · level | ❤️ · 🔁 wave · ⭐ | ⏸ ❓ ⏩ ⚙️
 const BAR = UI.gameBar(document.getElementById('gbar'), {game: GAME_ID, icon: '🏰', name: 'TD-Stories', levelId: 'hud-level',
   levels: () => leavePlay(), levelsAsk: true, /* 🐞 hk-bug2 */ playing: () => !!(G && G.state !== 'won' && G.state !== 'lost'), onLeave: () => stopLoop(),
-  pause: {pause: () => { if(G && !G.paused){ G.paused = true; G.barPz = 1; } }, resume: () => { if(G && G.barPz){ G.barPz = 0; G.paused = false; last = 0; } }}, pauseButton: true,
+  pause: {pause: () => { if(G && !G.paused){ G.paused = true; G.barPz = 1; TDV.quiet(); } }, resume: () => { if(G && G.barPz){ G.barPz = 0; G.paused = false; last = 0; } }}, pauseButton: true,
   onFit: () => layout(), scoreMin: '6ch',
   extras: [{id: 'speed-btn', icon: '⏩', label: 'Speed ×2', onClick: () => toggleSpeed(), keep: true}]});
 var NAV_INNER = {levels: ['◀ TD-Stories', () => openShelf()], diary: ['◀ Dra-Princess Diary', () => openBook(S.book)]};
@@ -425,7 +425,39 @@ function sessionQuery(){ let q = ''; if(S.player || CURRENT_PLAYER) q += '&playe
 function goBack(){ UI.back(WEBAPP_URL + '?page=gameroom' + sessionQuery(), 'rooms'); }   // 🧭 ◀ = where you came from (Gameroom if we don't know)
 
 /* ================= MENUS ================= */
+/* ================= 🗣️ TD VOICES START (td-vo2) =================
+   The characters say their own words, each in its own voice (SPVoice.as: silent until recorded, English only). Each book file gives its own table:
+     const X = TDV.book('coral', {PAGE, CRY})   PAGE = {'1intro': [[who, words], …]} = only what is quoted on that diary page (the writer is the kid, who stays quiet)
+     TDV.book('farmer', {writer, WRITER, QUOTES, CRY})   the writer is a character and reads the page aloud; QUOTES = {who: ['a quote exactly as on the page', …]}: these are said by their own speaker (nobody = a cry that does not sound well, left out)
+     CRY = {key: [who, words]} or {key: {boss: [who, words]}} = a shout in play, said once a visit and never over another voice: X.cry(key, boss)
+   A page is read once a visit. Leaving the page and ⏸ = quiet. New words → node tests/coralvoice.test.mjs / tdvoice.test.mjs --write, then tell the 🔊 Sound chat. */
+const TDV = (() => {
+  const B = {}, said = new Set(), kit = () => typeof SPVoice !== 'undefined' && !!SPVoice.as, busy = () => kit() && !!(SPVoice.casting && SPVoice.casting()); let line = [], timer = 0, mine = false;
+  const say = L => kit() && !!SPVoice.as(L[0], L[1]) && (mine = true);
+  function once(k, L){ if(said.has(k) || !say(L)) return false; said.add(k); return true; }
+  function quiet(){ clearTimeout(timer); timer = 0; line = []; if(mine && busy()) SPVoice.castStop(); mine = false; }
+  /* page words → words to say: no pictures, brackets and dashes = a comma, CAPS = plain, Mr. = Mister (its dot is no end), a one-word sentence joins its neighbour (alone it is hard to understand) */
+  function plain(t){
+    const s = t.replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF\uFE0F\u200D]/gu, '').replace(/\bMr\./g, 'Mister').replace(/\bMrs\./g, 'Missus').replace(/["“”]/g, '').replace(/\s*\(([^)]*)\)/g, ', $1').replace(/\s*—\s*/g, ', ')
+      .replace(/…\s*(?=[a-z]|I\b)/g, ', ').replace(/\b[A-Z]{2,}\b|\bI'LL\b/g, w => w === "I'LL" ? "I'll" : w.toLowerCase()).replace(/([!?])[!?,]+/g, '$1').replace(/\s+/g, ' ').replace(/ ([,.!?])/g, '$1').replace(/^[\s,.:]+|[\s,]+$/g, '');
+    const low = x => /^(I\b|Chewy|Ember)/.test(x) ? x : x[0].toLowerCase() + x.slice(1), out = []; let hold = '', end = '.'; (s.match(/[^.!?…]+[.!?…]*/g) || []).map(x => x.trim()).filter(x => /[a-z0-9]/i.test(x)).forEach(x => { if(hold) x = hold + low(x); hold = ''; if(x.split(' ').length < 2){ end = /[!?]$/.test(x) ? x.slice(-1) : '.'; hold = x.replace(/[.!?…]+$/, '') + ', '; } else out.push(x.replace(/…$/, '.')); });
+    if(hold){ const w = hold.slice(0, -2); out.length ? out.push(out.pop().replace(/[.!?…]+$/, '') + ', ' + low(w) + end) : out.push(w + end); }
+    return out.map(x => x[0].toUpperCase() + x.slice(1)).join(' '); }
+  function read(text, writer, quotes){ const L = [], put = (w, t) => { const p = plain(t); if(p) L.push([w, p]); };
+    String(text).split('\n').forEach(par => { let at = 0; const re = /"([^"]+)"/g; let m; while((m = re.exec(par))){ const w = Object.keys(quotes || {}).find(k => quotes[k].includes(m[1])); if(!w) continue; put(writer, par.slice(at, m.index)); if(w !== 'nobody') put(w, m[1]); at = re.lastIndex; } put(writer, par.slice(at)); });
+    return L; }
+  function lines(id, ch, when){ const o = B[id], D = o && !o.PAGE && ((DIARY[id] || {})[ch] || {}); return !o ? [] : o.PAGE ? (o.PAGE[ch + when] || []) : D[when] ? read(D[when], (o.WRITER || {})[ch + when] || o.writer, o.QUOTES) : []; }
+  function page(id, ch, when){ quiet(); const k = id + ':' + ch + when; if(said.has(k)) return; line = lines(id, ch, when).slice(); if(line.length) timer = setTimeout(() => next(k), 700); }   // after the sound of the turning page
+  function next(k){ timer = 0; if(!busy()){ while(line.length && !say(line[0])) line.shift(); if(!line.length) return; line.shift(); said.add(k); if(!line.length) return; } timer = setTimeout(() => next(k), 200); }
+  function cry(id, k, who){ const o = B[id], c = o && o.CRY[k], L = c && !Array.isArray(c) ? c[who] : c; return !!L && !line.length && !busy() && once(L.join('|'), L); }
+  function book(id, o){ B[id] = o; return Object.assign({}, o, {cry: (k, who) => cry(id, k, who)}); }
+  return {book, page, lines, quiet, plain};
+})();
+window.TDV = TDV;
+/* ================= 🗣️ TD VOICES END ================= */
+
 function showScreen(name){
+  TDV.quiet();   // 🗣️ another page = the characters stop talking
   ['player', 'menu', 'levels', 'diary', 'play'].forEach(s => $('scr-' + s).classList.toggle('hidden', s !== name));
   $('back-btn').classList.toggle('hidden', name === 'play'); UI.navScreen($('back-btn'), name, NAV_INNER);
   if(name !== 'play') hideHand();
@@ -563,7 +595,7 @@ function openDiary(ch, lvl, when){
   if($('diary-end')) $('diary-end').onclick = () => openDiary(6, lvl, 'ending');
   if($('diary-next')) $('diary-next').onclick = () => { S.chapter = ch + 1; openDiary(ch + 1, lvl, 'intro'); };
   NAV_INNER.diary[0] = '◀ ' + BOOK(S.book).title;   // 🐞 cp-3b: every book said "Dra-Princess Diary" here
-  showScreen('diary'); tdSnd('page'); drawDiaryPicture($('diary-cv'), ch, when);
+  showScreen('diary'); tdSnd('page'); drawDiaryPicture($('diary-cv'), ch, when); TDV.page(S.book, ch, when);
 }
 const JAIL_BONUS = 3;   // 💍 after a won Jailbreak the lost chapter starts with +3 ❤️
 // 🖼️ a little picture on every diary page (tower, princess, dragon, suitors — and the reader's avatar)
@@ -1890,4 +1922,4 @@ function tdResultBadge(){
 <script src="inc/BestGuide.js"></script><script>if(window.BestGuide) BestGuide.menu('tdstories');</script>   <!-- 🥇 bs-1: the best-score note in the menu (kit BestGuide.html) -->
 </body>
 </html>
-<!-- (td-2+td-logo+iso2-b+act-2+td-scenes+fd-1a+fd-1a2+fd-1b+fd-1c+fd-1d+fd-1e+fd-2a+wr-1+fd-2b+td-wear+mo-td+td-turn+s-td+iso-turn+fd-3a+fd-3c+fd-5+cp-1a+cp-2a+bs-1+cp-chk1+td-mk1+cp-3a+cp-3b+td-snd1+snd-4+snd-5b+fit-1+fit-2+snd-7) END OF TDStories.html -->
+<!-- (td-2+td-logo+iso2-b+act-2+td-scenes+fd-1a+fd-1a2+fd-1b+fd-1c+fd-1d+fd-1e+fd-2a+wr-1+fd-2b+td-wear+mo-td+td-turn+s-td+iso-turn+fd-3a+fd-3c+fd-5+cp-1a+cp-2a+bs-1+cp-chk1+td-mk1+cp-3a+cp-3b+td-snd1+snd-4+snd-5b+fit-1+fit-2+snd-7+cp-vo1+td-vo2) END OF TDStories.html -->
