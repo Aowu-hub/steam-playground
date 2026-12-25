@@ -800,14 +800,6 @@ function loop(now){
   const dt = Math.min(33, now - G.lastT); G.lastT = now;
   if(!G.paused){
     const L = G.L;
-    if(L.slide){
-      // Extreme: the base glides gently side to side.
-      G.slideT += dt / 1000;
-      const nx = PW / 2 + Math.sin(G.slideT * 0.55) * PW * 0.07;
-      const vx = nx - G.platform.position.x;
-      if(G.platform.isStatic){ Body.setVelocity(G.platform, {x: vx, y: 0}); Body.setPosition(G.platform, {x: nx, y: G.platform.position.y}); }
-      else G.anchors.forEach(c => { c.pointA.x += vx; });
-    }
     // No new gust once the tower is counting down at the goal (reward for getting there).
     // A warning comes first, so you can stop and let the tower settle.
     if(L.wind && !G.windUntil && !G.steadySince && !G.warned && now >= G.nextWind - 1600){
@@ -824,16 +816,35 @@ function loop(now){
     G.acc = (G.acc || 0) + dt;
     let steps = 0;
     while(G.acc >= STEP && steps < 3){
+      keepLast();
+      if(L.slide){
+        // Extreme: the base glides gently side to side. It moves with the physics steps (🐞 c3-lag1): once a picture, a 110 Hz screen
+        // told the pieces only half the base's speed, so the tower slowly slid off it.
+        G.slideT += STEP / 1000;
+        const nx = PW / 2 + Math.sin(G.slideT * 0.55) * PW * 0.07;
+        const vx = nx - G.platform.position.x;
+        if(G.platform.isStatic){ Body.setVelocity(G.platform, {x: vx, y: 0}); Body.setPosition(G.platform, {x: nx, y: G.platform.position.y}); }
+        else G.anchors.forEach(c => { c.pointA.x += vx; });
+      }
       if(G.windUntil) G.bodies.forEach(b => Body.applyForce(b, b.position, {x: G.wind * WIND_FORCE * b.mass * U, y: 0}));
       Engine.update(G.engine, STEP);
       G.acc -= STEP; steps++;
     }
     if(steps === 3) G.acc = 0;
+    G.mix = Math.min(1, G.acc / STEP);
     checkFalls(now);
     if(!G.over) checkGoal(now);
   }
   if(!G.over) draw(now);
   if(!G.over) G.raf = requestAnimationFrame(loop);
+}
+/* 🎞️ c3-lag1: the physics moves 60 times a second, many screens draw more often → every picture shows a thing G.mix of the way
+   from its last step to this one (else it stands still in every second picture). LAST = body → where it was one step ago. */
+const LAST = new WeakMap();
+function keepLast(){ G.bodies.concat(G.platform).forEach(b => LAST.set(b, [b.position.x, b.position.y, b.angle])); }
+function seenAt(b){
+  const p = LAST.get(b), k = G.mix == null ? 1 : G.mix;
+  return p ? {x: p[0] + (b.position.x - p[0]) * k, y: p[1] + (b.position.y - p[1]) * k, a: p[2] + (b.angle - p[2]) * k} : {x: b.position.x, y: b.position.y, a: b.angle};
 }
 function checkFalls(now){
   for(let i = G.bodies.length - 1; i >= 0; i--){
@@ -994,7 +1005,8 @@ function moodOf(b){
 function drawPiece(b, alpha, mood){
   const p = b.piece;
   ctx.globalAlpha = alpha == null ? 1 : alpha;
-  ctx.save(); ctx.translate(b.position.x, b.position.y); ctx.rotate(b.angle);
+  const at = seenAt(b);
+  ctx.save(); ctx.translate(at.x, at.y); ctx.rotate(at.a);
   ctx.translate(-b.drawOff.x, -b.drawOff.y);
   // (the body's angle already includes any turn from the ↻ button)
   drawShape(ctx, p, p.w * U, p.h * U, mood || moodOf(b), performance.now(), true);
@@ -1055,10 +1067,11 @@ function draw(now){
     }
   }
   // platform + post
-  const pl = G.platform;
-  ctx.fillStyle = '#A9713A'; ctx.fillRect(pl.position.x - 8 * U, pl.position.y, 16 * U, PH - pl.position.y);
-  ctx.fillStyle = '#D9994F'; path(pl.vertices); ctx.fill(); ctx.strokeStyle = '#7A4A20'; ctx.lineWidth = 2.5; ctx.stroke();
-  if(G.L.wobble){ emoDraw(ctx, '🌀', pl.position.x, pl.position.y + G.platH * 1.7, Math.round(16 * U + 8), ctx.globalAlpha); }
+  const pl = G.platform, pa = seenAt(pl);
+  ctx.fillStyle = '#A9713A'; ctx.fillRect(pa.x - 8 * U, pa.y, 16 * U, PH - pa.y);
+  ctx.save(); ctx.translate(pa.x, pa.y); ctx.rotate(pa.a - pl.angle); ctx.translate(-pl.position.x, -pl.position.y);
+  ctx.fillStyle = '#D9994F'; path(pl.vertices); ctx.fill(); ctx.strokeStyle = '#7A4A20'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.restore();
+  if(G.L.wobble){ emoDraw(ctx, '🌀', pa.x, pa.y + G.platH * 1.7, Math.round(16 * U + 8), ctx.globalAlpha); }
   if(G.celebrating){ // pieces hop for joy
     G.bodies.forEach((b, i) => { const hop = Math.abs(Math.sin(now / 160 + i * 0.7)) * 8 * U; ctx.save(); ctx.translate(0, -hop); drawPiece(b); ctx.restore(); });
   } else G.bodies.forEach(b => drawPiece(b));
@@ -1493,4 +1506,4 @@ const GMOOD = (function(){
 </script>
 </body>
 </html>
-<!-- (r9+emoji+back-1+p1c+p2+p6c+cs-4c+b3w1+24u-c+ui-st4+psw-1+c3-st2+gs-st2+snd-4+snd-5b+fit-1) END OF shaped-box-stacking-sim.html -->
+<!-- (r9+emoji+back-1+p1c+p2+p6c+cs-4c+b3w1+24u-c+ui-st4+psw-1+c3-st2+gs-st2+snd-4+snd-5b+fit-1+c3-lag1) END OF shaped-box-stacking-sim.html -->

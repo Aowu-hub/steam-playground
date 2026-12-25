@@ -771,20 +771,38 @@ function tickMission(){ const L = G.L;
 /* 🌅 the day on the chart (pitch §1b ③): 🔥 the light warms toward sunset as the clock runs · 💀 lantern night */
 function drawSky(){ const L = G.L; let c = null;
   if(L.sky === 'sunset'){ const k = L.clock ? stClamp(G.t / L.clock, 0, 1) : 0.5; c = 'rgba(' + Math.round(255 - 25 * k) + ',' + Math.round(150 - 60 * k) + ',' + Math.round(50 - 10 * k) + ',' + (0.05 + 0.22 * k).toFixed(3) + ')'; }   /* warm gold → deep orange */
-  else if(L.sky === 'night') c = 'rgba(16,24,64,.42)';
   if(c){ g.fillStyle = c; g.fillRect(0, 0, V.w, V.h); } }
+/* 🌙 3d-night1: a real night. The chart goes dark blue, and every lamp shows its own piece of the chart again: Pip, HQ, each mover, each look-alike (the same lamp, so a look-alike never gives itself away) and the pins already radioed.
+   One light spot is painted once and cut out of a half-size dark sheet, so it costs about the same however many lamps burn. */
+let NIGHT_CV = null, NIGHT_SPOT = null, NIGHT_WARM = null;
+function lightSpot(cols){ const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'), gr = q.createRadialGradient(64, 64, 0, 64, 64, 64); cols.forEach(([k, col]) => gr.addColorStop(k, col)); q.fillStyle = gr; q.fillRect(0, 0, 128, 128); return c; }
+function lampK(o, hid){ const to = hid ? 0 : 1; o.lampK = o.lampK == null ? to : o.lampK + (to - o.lampK) * 0.1; return o.lampK; }   /* a cloud covers the lamp too: no glow tells where something hides */
+function nightLamps(){ const z = Math.max(26, Math.min(48, V.s * 2.4)), out = [], add = (p, r, a) => { const [x, y] = scr(p.lat, p.lon); if(x > -r && y > -r && x < V.w + r && y < V.h + r) out.push([x, y, r, a]); };
+  if(G.world.hq) add(G.world.hq, z * 3.2, 1); G.pins.forEach(p => add(p, z * 1.7, 0.75));
+  G.movers.forEach(m => { const a = m.gone ? Math.max(0, 1 - (G.t - m.gone)) : Math.min(1, (G.t - m.born) * 2); if(a > 0) add(m.p, z * 2.5, a * lampK(m, m.hid)); }); G.decoys.forEach(d => add(d.p, z * 2.5, lampK(d, G.cl.length && ENG.hidden(G.cl, d.p.lat, d.p.lon))));
+  out.push([cx(), cy(), z * 3, 0.9]); return out; }
+function drawNight(vw){ const w = Math.max(1, Math.ceil(V.w / 2)), h = Math.max(1, Math.ceil(V.h / 2)), L = nightLamps();
+  if(!NIGHT_CV){ NIGHT_CV = document.createElement('canvas'); NIGHT_SPOT = lightSpot([[0, 'rgba(0,0,0,.96)'], [0.45, 'rgba(0,0,0,.82)'], [0.75, 'rgba(0,0,0,.34)'], [1, 'rgba(0,0,0,0)']]); NIGHT_WARM = lightSpot([[0, 'rgba(255,176,74,.26)'], [0.55, 'rgba(255,160,60,.12)'], [1, 'rgba(255,160,60,0)']]); }
+  if(NIGHT_CV.width !== w || NIGHT_CV.height !== h){ NIGHT_CV.width = w; NIGHT_CV.height = h; }
+  const q = NIGHT_CV.getContext('2d'); q.globalCompositeOperation = 'copy'; q.globalAlpha = 1; q.fillStyle = 'rgba(9,15,52,.74)'; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'source-over';
+  const st = Math.max(5, G.grid.step || 5), line = (x0, y0, x1, y1, gold) => { q.strokeStyle = gold ? 'rgba(255,205,96,.8)' : 'rgba(176,196,255,.38)'; q.lineWidth = gold ? 1.6 : 0.8; q.beginPath(); q.moveTo(x0 / 2, y0 / 2); q.lineTo(x1 / 2, y1 / 2); q.stroke(); };   /* the grid stays easy to follow: pale lines in the dark, the ink lines in the light */
+  for(let la = Math.ceil(vw.lat0 / st) * st; la <= vw.lat1; la += st) if(la >= -85 && la <= 85) line(RL, SY(la), V.w, SY(la), la === 0);
+  for(let lo = Math.ceil(vw.lon0 / st) * st; lo <= vw.lon1; lo += st) line(SX(lo), RT, SX(lo), V.h, ENG.wrapLon(lo) === 0);
+  q.globalCompositeOperation = 'destination-out';
+  L.forEach(([x, y, r, a]) => { q.globalAlpha = a; q.drawImage(NIGHT_SPOT, (x - r) / 2, (y - r) / 2, r, r); });
+  g.drawImage(NIGHT_CV, 0, 0, V.w, V.h); L.forEach(([x, y, r, a]) => { g.globalAlpha = a; g.drawImage(NIGHT_WARM, x - r, y - r, r * 2, r * 2); }); g.globalAlpha = 1; }
 /* 🏮 lantern night: every mover (and every look-alike!) carries a warm glow */
 function lantern(x, y, sz, a){ if(fxOn()) return; const gr = g.createRadialGradient(x, y, sz * 0.1, x, y, sz * 1.1); gr.addColorStop(0, 'rgba(255,214,120,' + (0.55 * a).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,214,120,0)');
   g.fillStyle = gr; g.beginPath(); g.arc(x, y, sz * 1.1, 0, 7); g.fill(); }
 /* ☁️ clouds over the chart (movers under them are hidden — fly round, wait for the wind) */
 function drawClouds(){ const s = V.s; G.cl.forEach(c => { const [x, y] = scr(c.lat, c.lon), r = c.r * s;
   g.fillStyle = 'rgba(0,0,0,.10)'; g.beginPath(); g.ellipse(x + r * 0.12, y + r * 0.55, r * 1.05, r * 0.28, 0, 0, 7); g.fill();
-  g.fillStyle = G.L.sky === 'night' ? 'rgba(206,214,240,.93)' : 'rgba(255,255,255,.94)'; g.strokeStyle = MAPS.COL.ink; g.lineWidth = 1.6;
+  g.fillStyle = G.L.sky === 'night' ? 'rgba(116,130,182,.94)' : 'rgba(255,255,255,.94)'; g.strokeStyle = MAPS.COL.ink; g.lineWidth = 1.6;
   const puffs = [[-0.55, 0.12, 0.5], [0, -0.12, 0.66], [0.55, 0.1, 0.52], [0.2, 0.26, 0.5], [-0.25, 0.28, 0.48]];
   g.beginPath(); puffs.forEach(([dx, dy, rr]) => { g.moveTo(x + dx * r + rr * r, y + dy * r); g.arc(x + dx * r, y + dy * r, rr * r, 0, 7); }); g.stroke(); g.fill(); }); }
 function drawView(t){ const s = V.s; g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); const vw = view();
   MAPS.draw(g, vw, {world: G.world, t});
-  drawSky(); drawGrid(vw);
+  drawSky(); drawGrid(vw); if(G.L.sky === 'night') drawNight(vw);
   if(G.world.over) G.world.over(g, vw, {t});   /* 🚀 gd-r4b: a sheet's own top layer (the 🧳 Moon Base sky inset), above the grid */
   // 📍 pins
   if(fxOn()) FXG.under();   /* 🎇 vfx-13 */
@@ -1021,4 +1039,4 @@ boot();
 <script src="inc/GridroneVoyage.js"></script>   <!-- 🌱 born split (gd-r3a): the part loader + 🗺️ GridroneTrail (Treasure Trail + Chain Hunt) + 🧭 GridronePlaces (gd-r3b1 Expedition) — online each loads when its way to play is picked; offline + tests inline -->
 </body>
 </html>
-<!-- (gd-r0+gd-r1+gd-r1b+gd-r2+gd-r3a+gd-r3b1+gd-r3b2+gd-r4a+gd-r4b+gd-r4c+gd-r4d+gk-0c+gd-r9a+gd-r9b+wd2-lc2a+wd2-lc4+tu-2d+gd-fx5+gd-r9d+gd-r9e+3d-load2) END OF Gridrone.html -->
+<!-- (gd-r0+gd-r1+gd-r1b+gd-r2+gd-r3a+gd-r3b1+gd-r3b2+gd-r4a+gd-r4b+gd-r4c+gd-r4d+gk-0c+gd-r9a+gd-r9b+wd2-lc2a+wd2-lc4+tu-2d+gd-fx5+gd-r9d+gd-r9e+3d-load2+3d-night1) END OF Gridrone.html -->

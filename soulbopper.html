@@ -2119,14 +2119,26 @@ function frame(now){
     const mult = (G.watch ? 3 : 1) * SPEED;
     if(G.freeze > 0){ G.freeze -= dt; dt = 0; }   // 💥 hit-stop: a split-second freeze when someone is caught
     G.acc += dt * mult; let n = 0;
-    while(G.acc >= BOP.DT && n < 30){ BOP.step(G.M, BOP.DT); G.bt = (G.bt || 0) + BOP.DT; /* 🎬 b3b7 clock */ G.acc -= BOP.DT; n++; handleEvents(BOP.takeEvents(G.M)); }
+    while(G.acc >= BOP.DT && n < 30){ keepLast(); BOP.step(G.M, BOP.DT); G.bt = (G.bt || 0) + BOP.DT; /* 🎬 b3b7 clock */ G.acc -= BOP.DT; n++; handleEvents(BOP.takeEvents(G.M)); }
     G.t += dt; stepFx(dt * mult);
     if(typeof sbpAhead === 'function') sbpAhead();   /* 🎬 b3b7: wind-ups that can be seen coming */
     if(G.M.done && !G.shown && G.M.state === 'end' && G.M.endT < 0.6) finishMatch();
   }
   if(window.Cheer) Cheer.pause(!!(G && G.paused));   /* 📣 cs-2b (not on hold / game over: the crowd keeps cheering) */
   quality(dt);
-  draw(); hud();
+  G.mix = Math.min(1, G.acc / BOP.DT); between(draw); hud();
+}
+/* 🎞️ c3-lag1: the maze steps 60 times a second, many screens draw more often → while a picture is drawn, everyone stands G.mix of the way
+   from the last step to this one (else they stand still in every second picture). The real spots are put back right after. */
+const LAST = new WeakMap();
+function movers(){ const M = G.M; return M.P.concat(M.bombs, M.boss || [], M.horde || []); }
+function keepLast(){ movers().forEach(o => LAST.set(o, [o.x, o.y, o.walkT, o.fly, o.fly ? o.fly.t : 0])); }
+function between(paint){
+  const k = G.mix, back = [];
+  movers().forEach(o => { const p = LAST.get(o); if(!p || Math.abs(o.x - p[0]) > 0.6 || Math.abs(o.y - p[1]) > 0.6) return;   // a dash or a wrap round the edge is a jump, never drawn half way
+    const f = o.fly && o.fly === p[3] ? o.fly : null; back.push([o, o.x, o.y, o.walkT, f, f && f.t]);
+    o.x = p[0] + (o.x - p[0]) * k; o.y = p[1] + (o.y - p[1]) * k; if(p[2] != null) o.walkT = p[2] + (o.walkT - p[2]) * k; if(f) f.t = p[4] + (f.t - p[4]) * k; });
+  try { paint(); } finally { back.forEach(([o, x, y, w, f, t]) => { o.x = x; o.y = y; if(w != null) o.walkT = w; if(f) f.t = t; }); }
 }
 function quality(dt){
   // auto quality: lower the canvas sharpness on slow devices (never below 1)
@@ -3073,4 +3085,4 @@ const ANN = (function(){
 </script>
 </body>
 </html>
-<!-- (sb-8+r33+back-1+modes-3+mg-1+p1c+sb-9a+sb-9a2+p2+p3a+p3c+ck-2a+cs-2b+sb-9+pz-1+b3w5+24t-d+24u-d1+b3b7+an-1+an-2+24z-c+24y-b+lk-8b+sbp-p+24s-c+24js+ui-st6+psw-1+vfx-4+vfx-4c+tu-2a) END OF SoulBopper.html -->
+<!-- (sb-8+r33+back-1+modes-3+mg-1+p1c+sb-9a+sb-9a2+p2+p3a+p3c+ck-2a+cs-2b+sb-9+pz-1+b3w5+24t-d+24u-d1+b3b7+an-1+an-2+24z-c+24y-b+lk-8b+sbp-p+24s-c+24js+ui-st6+psw-1+vfx-4+vfx-4c+tu-2a+c3-lag1) END OF SoulBopper.html -->
