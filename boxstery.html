@@ -396,6 +396,7 @@ body.bx-story .result-card .bx-diary{box-shadow:inset 0 0 0 3px rgba(255,255,255
 <script src="inc/BoxsteryStory.js"></script>
 <script src="inc/PicPool.js"></script>   <!-- 🖼️ pb-r3a seasonal pictures come from the shared pool -->
 <script src="inc/BoxsteryGlass.js"></script>   <!-- 🔮 pb-gl2 real glass + the light engine -->
+<script src="inc/BoxsteryVoice.js"></script>   <!-- 🗣️ pb-vo1: Pip and Tock say their own words -->
 <script src="inc/BoxsteryThemes.js"></script>   <!-- 🍂❄️🌸☀️ pb-r3a Tock's four seasons: shell · table · window · pictures · diary chapter -->   <!-- 📖 pb-zoo2a: the story layer (🔁 finishers · 🏷️ maker chips · 🐭 Pip · 🏁 stickers · 📖 Tock's diary) -->
 </head>
 <body ontouchstart="" class="bx-story">
@@ -566,7 +567,7 @@ const BAR = UI.gameBar($('gbar'), {game: GAME_ID, icon: GAME_ICON, name: GAME_NA
   levels: () => leavePlay(), playing: () => !!(G && !G.M.over), onLeave: () => stopMood(),
   pause: {pause: () => setPaused(true, 'bar'), resume: () => setPaused(false, 'bar')}, pauseButton: true, onFit: () => layout()});
 const cv = $('cv');
-function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(G.mood && G.mood.pause) G.mood.pause(G.paused); }
+function setPaused(on, why){ if(!G) return; G.pz[why] = on; G.paused = Object.values(G.pz).some(Boolean); if(G.paused && window.BoxVoice) BoxVoice.hush(); if(G.mood && G.mood.pause) G.mood.pause(G.paused); }
 
 /* ---------- 🧊 the 3D world: built ONCE (ThreeKit boot), the box rebuilt per game ---------- */
 let K = null, W = null;
@@ -1182,7 +1183,7 @@ const BX_AV_ACT = {cheer: {p: 'wave', len: 1.3, mood: 'joy', at: 0.5}, hop: {p: 
 function act(name){ if(!W.chibi) return; const fire = () => { window.BX_ACTS.push({name, t: G ? G.M.t : 0}); if(window.BX_ACTS.length > 200) window.BX_ACTS.shift(); };
   if(W.chibi.A){ const m = BX_AV_ACT[name] || BX_AV_ACT.look, A = W.chibi.A; try{ if(m.mood) W.CH.setMood(A, m.mood); W.CH.act(A, m.p, m.len, fire, m.at, () => { try{ W.CH.setMood(A, 'happy'); }catch(e){} }); }catch(e){} return; }
   try{ W.CH.play(W.chibi, name, () => { window.BX_ACTS.push({name, t: G ? G.M.t : 0}); if(window.BX_ACTS.length > 200) window.BX_ACTS.shift(); }); }catch(e){} }
-function say(text, rank, th){ if(window.bxSay) return bxSay(text, rank, th);   /* 🇹🇭 pb-r4b: every line + its Thai line (BoxsteryThai) */
+function say(text, rank, th){ if(window.BoxVoice) BoxVoice.heard(text, rank);   /* 🗣️ pb-vo1 */ if(window.bxSay) return bxSay(text, rank, th);   /* 🇹🇭 pb-r4b: every line + its Thai line (BoxsteryThai) */
   try{ if(UI.callout) UI.callout(text, {who: 'me', rank: rank || 'small'}); }catch(e){} }
 function hud(){ if(!G) return; const box = $('bx-hud'); let h = '';
   G.M.locks.forEach(l => { h += '<span class="dot' + (l.open ? ' open' : G.M.active === l.id ? ' on' : '') + '"></span>'; });
@@ -1204,7 +1205,7 @@ function endTick(dt, t){ if(!G || !G.ending) return; G.ending += dt; const e = G
 /* ---------- ▶ start ---------- */
 function startGame(lvl, res){   // res = a ⏩ saved box (pb-r1c)
   if(window.thPicWait && thPicWait(levelFor(lvl, (res && res.box) || PICK.box).box, () => startGame(lvl, res))) return;   // 🖼️ pb-r3b the season's stickers first (≤ 3 s)
-  hideResult(); if(Cover) Cover.hide();
+  hideResult(); if(Cover) Cover.hide(); if(window.BoxVoice) BoxVoice.meet();
   const L = levelFor(lvl, PICK.box); showScreen('play'); BAR.fit();
   boot3d(() => {
     const only = (new URLSearchParams(location.search).get('bxonly') || '').split(',').filter(Boolean);
@@ -1266,7 +1267,7 @@ function finishGame(quiet){
       levels: () => backToMenu(), again: () => startGame(G.lvl),
       next: hasNext ? () => { hideResult(); if(canPlay(G.lvl + 1)){ PICK.lvl = G.lvl + 1; ls.set('lvl', PICK.lvl); startGame(PICK.lvl); } else backToMenu(); } : null,
       nextText: G.lvl === 4 ? '💀 Try Hardcore ▶' : 'Next level ▶'});
-    if(story.diary){ const row = $('result-card').querySelector('.gf-r-btns'); if(row) row.insertAdjacentHTML('beforebegin', story.diary); }
+    if(story.diary){ const row = $('result-card').querySelector('.gf-r-btns'); if(row) row.insertAdjacentHTML('beforebegin', story.diary); if(row && window.BoxVoice) BoxVoice.diary($('result-card')); }
     if(window.modesResult) modesResult();   /* 📬 postmarks · 🤝 locks each friend opened */
   }, 200);
 }
@@ -1292,7 +1293,7 @@ function saveText(res){
   const fe = res.feats; if(fe){ (fe.newTitles || []).forEach(t => { h += '<br>🏷️ New title: ' + t.icon + ' ' + UI.esc(t.name); }); (fe.newBadges || []).forEach(b => { h += '<br>' + b.medal + ' ' + b.icon + ' ' + UI.esc(b.name) + ' · ' + b.tierName; }); }
   return h;
 }
-function hideResult(){ $('result').classList.add('hidden'); }
+function hideResult(){ if(window.BoxVoice) BoxVoice.hush(); $('result').classList.add('hidden'); }
 function sessionQuery(){ let q = ''; if(S.player || CURRENT_PLAYER) q += '&player=' + encodeURIComponent(S.player || CURRENT_PLAYER); if(SESSION_START) q += '&sessionStart=' + SESSION_START; if(DURATION_MIN) q += '&durationMin=' + DURATION_MIN; return q; }
 function goGameroom(){ UI.back(WEBAPP_URL + '?page=gameroom' + sessionQuery(), 'rooms'); }
 
@@ -1314,4 +1315,4 @@ boot();
 </script>
 </body>
 </html>
-<!-- (pb-r0+pb-r0b+pb-r1a+pb-r1b+pb-r1d+pb-r1e+pb-zoo1+pb-zoo1b+pb-zoo2a+pb-zoo2b-fix+pb-zoo2b+pb-zoo2c+pb-zoo2d+pb-ui1+pb-r1c+pb-r2+pb-r4b+pb-r4c+pb-r4d+pb-gl1+tu-2d+mo-64+pb-gl2+snd-7) END OF Boxstery.html -->
+<!-- (pb-r0+pb-r0b+pb-r1a+pb-r1b+pb-r1d+pb-r1e+pb-zoo1+pb-zoo1b+pb-zoo2a+pb-zoo2b-fix+pb-zoo2b+pb-zoo2c+pb-zoo2d+pb-ui1+pb-r1c+pb-r2+pb-r4b+pb-r4c+pb-r4d+pb-gl1+tu-2d+mo-64+pb-gl2+snd-7+pb-vo1) END OF Boxstery.html -->
