@@ -218,7 +218,10 @@
 <script src="inc/UiKitMusic.js"></script>
 <script src="inc/SfxKit.js"></script>
 <script src="inc/SongKit.js"></script>
+<script src="inc/FamilyHere.js"></script>
+<script src="inc/HouseBadge.js"></script>
 <script src="inc/Themes.js"></script>
+<script src="inc/FamilyChatAdmin.js"></script>   <!-- 💬 ui-chat2 -->
 <script src="inc/IslandSkin.js"></script>   <!-- 🏝️ is-1: the app's own story look (last in the head) -->
 <script src="inc/IslandWorlds.js"></script>   <!-- 🏝️ is-2: the six other looks, each one its own island -->
 </head>
@@ -250,6 +253,7 @@
     <p class="sub">enter the PIN to continue</p>
     <div class="pin-dots" id="pin-dots"></div>
     <div class="pin-pad" id="pin-pad"></div>
+    <button class="btn sp-btn sp-go" id="pin-go" style="margin-top:14px;min-width:216px" onclick="tryUnlock()">Log in</button>   <!-- 🔑 ui-pin1 -->
     <div class="pin-error" id="pin-error"></div>
     <div class="kbd-hint">⌨️ You can also type the PIN on a keyboard or number pad</div>
   </section>
@@ -265,6 +269,11 @@
       <p class="fb-note">Messages from the "💬 Tell us!" button. Mark them 👀 seen or ✅ fixed and write a reply — the player sees it next time they open "Tell us". A copy is kept as <b>Feedback Log.md</b> in the app's Drive folder.</p>
       <div class="fb-filters" id="fb-filters"></div>
       <div id="fb-list"><div class="fb-empty">Loading…</div></div>
+    </div>
+
+    <div class="section t-card" id="chat-panel">   <!-- 💬 ui-chat2: FamilyChatAdmin.html -->
+      <h2 class="t-head">💬 Family Chat</h2>
+      <div id="chat-box"><div class="fb-empty">Loading…</div></div>
     </div>
 
     <div class="section t-card" id="off-panel">   <!-- 📲 off-2: offline app (OfflineSync.gs) -->
@@ -580,10 +589,9 @@ function buildPinPad(){
   pad.appendChild(backBtn);
 }
 function pressDigit(d){
-  if(enteredPin.length>=8) return;
+  if(pinBusy || enteredPin.length>=8) return;
   enteredPin += d;
-  renderDots();
-  if(enteredPin.length>=4) tryUnlock();
+  renderDots(); document.getElementById('pin-error').textContent = '';   // 🔑 ui-pin1 (Aowu 2026-12-26 15:08 "change from auto login to click login")
 }
 function renderDots(){
   const box = document.getElementById('pin-dots');
@@ -595,32 +603,32 @@ function renderDots(){
     box.appendChild(d);
   }
 }
-let pinCheckSeq = 0;
+let pinBusy = false;
 function tryUnlock(){
-  if(unlocked) return;
-  const seq = ++pinCheckSeq;
-  const errBox = document.getElementById('pin-error');
+  if(unlocked || pinBusy) return;
+  const errBox = document.getElementById('pin-error'), tried = enteredPin;
+  if(tried.length < 4){ UISound.play('error'); errBox.textContent = 'A PIN is 4 to 8 numbers.'; return; }
+  pinBusy = true;
   errBox.innerHTML = '<span class="ui-spin">🔑</span> Checking…';
   google.script.run.withSuccessHandler(ok=>{
-    if(seq !== pinCheckSeq && !ok) return; // a newer digit is already being checked
+    pinBusy = false;
     if(ok){
+      enteredPin = tried;
       unlocked = true;
       errBox.textContent = '';
       UISound.play('unlock');
       document.getElementById('screen-pin').classList.add('hidden');
       startLoadingScreen('Loading your admin tools…');
       adminPin = enteredPin;
-      loadAdmin(); loadFeedback(); offLoad();
-    } else if(enteredPin.length>=8){
+      loadAdmin(); loadFeedback(); offLoad(); FamilyChatAdmin.mount(document.getElementById('chat-box'), adminPin);
+    } else {
       UISound.play('error');
       errBox.textContent = 'Wrong PIN, try again.';
       enteredPin=''; renderDots();
-    } else {
-      errBox.textContent = '';
     }
   }).withFailureHandler(()=>{
-    errBox.textContent = 'Could not check the PIN — try again.';
-  }).verifyAdminPin(enteredPin);
+    pinBusy = false; errBox.textContent = 'Could not check the PIN — try again.';
+  }).verifyAdminPin(tried);
 }
 
 // Keyboard / number pad typing on the PIN screen (Num Lock on or off).
@@ -630,7 +638,7 @@ UI.pinKeyboard({
   onDigit: d => pressDigit(d),
   onBack: () => { enteredPin = enteredPin.slice(0,-1); renderDots(); },
   onClear: () => { enteredPin = ''; renderDots(); },
-  onEnter: () => { if(enteredPin.length >= 4) tryUnlock(); }
+  onEnter: tryUnlock
 });
 
 /* ---------- FEEDBACK (from the 💬 Tell us! button) ---------- */
@@ -754,6 +762,11 @@ function renderPlayerList(){
     bdayBtn.title = 'Set the birthday — the Dashboard shows a birthday banner on the day';
     bdayBtn.onclick = ()=>editBirthday(p.Name, row);
     btns.appendChild(bdayBtn);
+    const home = document.createElement('select'); home.className = 'mini-btn'; home.title = 'Move this player to another house'; home.setAttribute('aria-label', p.Name + "'s house");
+    home.innerHTML = [['', '🏠 No house yet'], ['albahorn', '🏠 Albahorn'], ['vulpemist', '🏠 Vulpemist'], ['igniswing', '🏠 Igniswing'], ['undatide', '🏠 Undatide']].map(h => '<option value="' + h[0] + '">' + h[1] + '</option>').join('');
+    home.value = String(ADMIN_SETTINGS['House_' + p.Name] || '');
+    home.onchange = () => UI.call('moveHouse', [p.Name, home.value, enteredPin], {kind: 'save', text: 'Moving house'}).then(r => { ADMIN_SETTINGS['House_' + p.Name] = r.house; UISound.play('success'); UI.toast('🏠 ' + p.Name + (r.house ? ' moved' : ' can choose a house again')); }).catch(() => { home.value = String(ADMIN_SETTINGS['House_' + p.Name] || ''); });
+    btns.appendChild(home);
     const removeBtn = document.createElement('button');
     removeBtn.className = 'mini-btn danger';
     removeBtn.textContent = 'Remove';
@@ -791,8 +804,8 @@ function changePin(btn){
   const msg = document.getElementById('pin-save-msg');
   msg.classList.add('hidden');
   if(!/^\d{4,8}$/.test(val)){ UISound.play('error'); UI.toast('PIN must be 4 to 8 digits', 'err'); return; }
-  UI.call('setAdminPin', [val], {btn: btn, kind: 'pin', text: 'Saving PIN'}).then(()=>{
-    document.getElementById('new-pin').value=''; msg.classList.remove('hidden');
+  UI.call('setAdminPin', [val, adminPin], {btn: btn, kind: 'pin', text: 'Saving PIN'}).then(()=>{
+    adminPin = enteredPin = val; document.getElementById('new-pin').value=''; msg.classList.remove('hidden');
     UISound.play('success');
     UI.toast('New PIN saved');
   }).catch(()=>{});

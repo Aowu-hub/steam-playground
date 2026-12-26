@@ -41,10 +41,10 @@ function ss_() {
 // head with a raw print scriptlet calling include('UiKit').
 // 🚪 AS-1 one door: include('AvatarKit') also brings the files listed here (same order), so no page has to change when the avatar family grows.
 // Keep each list on ONE line — the test harness (gasmock.js) and the 📲 offline builder (build.js) read these two lines from this file.
-const INCLUDE_ALSO_ = {ThreeKit: ['ThreeSurf', 'ThreeSolid', 'ThreeLoad', 'ThreeNight'], Pokadif3D: ['ThreeSurf', 'ThreeKit', 'ThreeProps', 'ThreeProps_gf', 'ThreeProps_db', 'ThreeProps_ds', 'ThreeProps_lv', 'ThreeProps_mz', 'ThreeProps_sb', 'ThreeProps_bx', 'ThreeProps_rf', 'ThreeProps_yd'], GlobearthKid: ['ThreeKit', 'ThreeChibi', 'ThreeChibiHair', 'ThreeChibiIdle', 'ThreeChibiCloth', 'ThreeChibiShoulder', 'ThreeChibiPony', 'ThreeChibiFace', 'ThreeChibiBodies', 'ThreeGear', 'ThreeGear_hold', 'ThreeGear_hold2', 'ThreeGear_extras', 'ThreeGear_back', 'ThreeGear_back2'], Room3D: ['ThreeKit', 'ThreeChibi', 'ThreeChibiHair', 'ThreeChibiIdle', 'ThreeChibiCloth', 'ThreeChibiShoulder', 'ThreeChibiPony', 'ThreeChibiFace', 'ThreeChibiBodies', 'ThreeGear', 'ThreeGear_ride', 'ThreeGear_hold', 'ThreeGear_hold2', 'ThreeGear_extras', 'ThreeGear_back', 'ThreeGear_back2', 'ThreeGear_ride2', 'ThreeGear_ride3', 'ThreeGear_ride4'], ThreeGear: ['ThreeGear_ride', 'ThreeGear_hold', 'ThreeGear_hold2', 'ThreeGear_extras', 'ThreeGear_back', 'ThreeGear_back2', 'ThreeGear_ride2', 'ThreeGear_ride3', 'ThreeGear_ride4'], ImaWordParts: ['LinkRace'], MinuteRaceParts: ['LinkRace'], NumbrewParts: ['NumbrewArt_menu', 'NumbrewArt_tall', 'NumbrewArt_cafe', 'NumbrewArt_scene', 'NumbrewArt_mural', 'NumbrewArt_drinks', 'NumbrewArt_more', 'NumbrewArt_cast', 'NumbrewArt_hall', 'NumbrewArt_door', 'Numbrew_link'], ThreeChibi: ['ThreeChibiHair', 'ThreeChibiIdle', 'ThreeChibiCloth', 'ThreeChibiShoulder', 'ThreeChibiPony', 'ThreeChibiFace'], TyponsterKeys: ['TyponsterText_en', 'TyponsterText_th', 'TyponsterDesk'], WordBoardFull: ['WordEnable'], SortopusItems: ['SortopusItems_sea', 'SortopusItems_laundry', 'SortopusItems_market', 'SortopusItems_daily', 'SortopusItems_toys', 'SortopusItems_home', 'SortopusItems_space'], DashboreeParts: ['DashboreeTiles', 'DashboreeRain', 'DashboreeDodge', 'DashboreeLava', 'DashboreeDash', 'DashboreeCups', 'DashboreeGravity', 'DashboreeTarget', 'DashboreeStairs', 'DashboreeMaze', 'DashboreeRoad', 'DashboreeTrack', 'DashboreeSpot', 'DashboreeBeat', 'DashboreeTower', 'Dashboree_sync', 'Dashboree_link'], BooksParts: ['BooksCorner', 'Book_st1', 'BallSkins', 'AvatarKit', 'AvatarKitExtras', 'AvatarActing'], WelcomeShow: ['WelcomeScene', 'IsoKit', 'IsoProps', 'IsoLook_cherry', 'IsoLook_snow', 'IsoLook_jungle', 'IsoLook_lava', 'IsoLook_desert'], UiKit: ['UiKitTouch', 'UiKitNet', 'UiKitPlay', 'UiKitMusic', 'SfxKit', 'SongKit'], AvateerWorld: ['AvateerIsle1', 'AvateerIsle1_landing', 'AvateerIsle1_mango', 'AvateerIsle1_camps', 'AvateerIsle1_temple', 'AvateerIsle1_shrine', 'AvateerIsle1_lotus', 'AvateerStory_il1', 'AvateerWaterFX', 'AvateerView3D', 'AvateerIsle1_temple3d', 'AvateerKitchen3D', 'AvateerWheel3D', 'AvateerVillage3D_il1', 'AvateerDitch3D', 'AvateerPole3D', 'AvateerGarden3D_il1', 'AvateerCave3D', 'AvateerTunnel3D_il1', 'AvateerIsle2', 'AvateerIsle2_world3d', 'AvateerTerrace3D', 'AvateerIsle2_farm3d', 'AvateerIsle2_craft3d', 'AvateerIsle2_water3d', 'AvateerIsle2_friends3d', 'AvateerIsle2_hanami3d', 'AvateerIsle2_boat3d', 'AvateerIsle3', 'AvateerIsle3_world3d', 'AvateerIsle3_sand3d', 'AvateerIsle3_river3d', 'AvateerIsle3_craft3d', 'AvateerFarm3D', 'AvateerLand3D'], AvatarKit: ['AvatarActing', 'AvatarMotion', 'MotionFX2', 'MotionTurn', 'MotionWalk', 'MotionFace', 'MotionWear', 'MotionCarry', 'MotionGround', 'MotionJoints', 'MotionTop', 'MotionPillar', 'MotionPrime', 'MotionPrime_thai', 'MotionFuse', 'MotionFuse2', 'MotionBossFX', 'MotionFireball', 'MotionActs', 'MotionShed', 'MotionSwap', 'MotionFeel', 'MotionSound', 'MotionMore', 'MotionTrait', 'MotionTrait2', 'MotionMagic', 'AvatarActs', 'AvatarWeapons', 'AvatarKitRealm', 'AvatarKitSpell', 'AvatarKitThings', 'AvatarKitDetective', 'AvatarKitInventor', 'AvatarKitExtras'], MotionTop: ['MotionPillar'], CreatureKit: ['CreatureSea', 'CreatureSky', 'CreatureElephant', 'MotionCreature', 'MotionJoints', 'MotionFireball', 'MotionShed', 'MotionSwap', 'MotionFeel', 'MotionSound', 'MotionMore', 'CreatureCast'], GameFrame: ['EventKit', 'EventUi', 'EventCup', 'EventFrame', 'GameCovers', 'Cover_maze', 'Cover_chess', 'Cover_memory', 'Cover_hopper', 'Cover_robot_adventure', 'Cover_stacking_sim', 'Cover_pinball', 'Cover_turbo', 'Cover_alignext', 'Cover_block_drop', 'Cover_checkers', 'Cover_double_up', 'Cover_pop_blocks', 'Cover_sweet_swap', 'Cover_eyes_brain', 'Cover_geoscout', 'Cover_georead', 'Cover_beat_corner', 'Cover_polyplot', 'Cover_wisdeck', 'Cover_sla_brall', 'Cover_soul_bopper', 'Cover_snakeast', 'Cover_brawl_buddies', 'Cover_minigames', 'Cover_number_board', 'Cover_word_board', 'Cover_number_grid', 'Cover_numbrew', 'Cover_math_quest', 'Cover_sciencetory', 'Cover_avatarealm', 'Cover_starter', 'Cover_blasoff', 'CardArt', 'GameLogos', 'Motto', 'BestGuide', 'Cover_pyraspike', 'Cover_avateer', 'Cover_gopalm', 'Cover_closecret', 'Cover_spellspin', 'Cover_imaword', 'Cover_crackaword', 'Cover_paintpult', 'Cover_boxstery', 'Cover_dashboree', 'Cover_flingdom', 'Cover_nogshot', 'Cover_taglight', 'Cover_sortopus', 'Cover_typonster', 'Cover_gridrone', 'Cover_creatursue', 'Cover_glowkeep', 'Cover_globearth', 'Cover_pultrick', 'Cover_stellore'], IsoProps: ['IsoPropsBloom', 'IsoLook_jungle', 'IsoLook_cherry', 'IsoLook_desert', 'IsoLook_snow', 'IsoLook_farm', 'IsoLook_grow', 'IsoLook_lava', 'IsoLook_coral', 'IsoLook_moon', 'IsoLook_castle', 'IsoLook_realm', 'IsoLook_raptor', 'IsoLook_bolt', 'IsoLook_wild', 'IsoLook_kitchen', 'IsoLook_horde', 'IsoLook_monster', 'IsoLook_myth', 'IsoLook_reef', 'IsoLook_cloud', 'IsoLook_wizard', 'IsoLook_gear', 'IsoLook_detective', 'IsoLook_toybox', 'IsoLook_dust', 'IsoLook_trail', 'IsoLook_touch', 'IsoLook_isle1', 'IsoLook_isle1b', 'IsoLook_isle1c', 'IsoLook_isle1d', 'IsoLook_isle1e', 'IsoLook_isle1f', 'IsoLook_isle2', 'IsoLook_wonder', 'IsoLook_wonder2', 'IsoLook_wonder3'], SciLab: ['SciLab_cosmic', 'SciLab_thermo', 'SciLab_electro', 'SciLab_optics', 'SciLab_acoustics', 'SciLab_geo', 'SciLab_bio', 'SciLab_chem', 'SciLab_quantum', 'SciLab_particle'], MathQuestParts: ['LinkRace', 'MathQuest_words', 'MathQuest_tests', 'MathQuest_puzzles'], PolyplotParts: ['Polyplot_link'], PultrickParts: ['Pultrick_link', 'Pultrick_craft', 'Pultrick_team'], WisDeckParts: ['WisDeck_link', 'WisDeck_tour', 'SignalKit', 'WisDeck_curve', 'WisDeck_curveplay', 'WisDeck_curvemap', 'WisDeck_curvewild', 'WisDeck_curvebins', 'WisDeck_curvecode', 'WisDeck_curvetemp', 'WisDeck_curvecirc', 'WisDeck_curveeq', 'WisDeck_curvegram', 'WisDeck_curvegeom', 'WisDeck_curvekeys', 'WisDeck_curveaim', 'WisDeck_globe'], BrawlBuddiesParts: ['BrawlBuddies_adv', 'BrawlBuddies_sets', 'BrawlBuddies_link', 'LinkPads', 'LinkScreens', 'BrawlBuddies_screens'], PokadifParts: ['Pokadif_cases', 'Pokadif_race', 'Pokadif_fx', 'Pokadif_iso', 'Pokadif_guests', 'Pokadif_book', 'CreatureKit', 'LootKit', 'GameLogos', 'IsoKit', 'IsoProps', 'IsoLook_jungle', 'IsoLook_cherry', 'IsoLook_desert', 'IsoLook_snow', 'IsoLook_farm', 'IsoLook_grow', 'IsoLook_lava', 'IsoLook_coral', 'IsoLook_moon', 'IsoLook_castle', 'IsoLook_realm', 'IsoLook_raptor', 'IsoLook_bolt', 'IsoLook_wild', 'IsoLook_kitchen', 'IsoLook_horde', 'IsoLook_monster', 'IsoLook_myth', 'IsoLook_reef', 'IsoLook_cloud', 'IsoLook_wizard', 'IsoLook_gear', 'IsoLook_detective', 'IsoLook_toybox', 'IsoLook_dust'], SlaBrallParts: ['SlaBrall_cup', 'SlaBrall_play'], SoulBopperParts: ['SoulBopper_link', 'LinkPads', 'LinkScreens', 'SoulBopper_screens'], SnakizeParts: ['Snakize_link', 'LinkPads', 'LinkScreens', 'Snakize_screens'], TurboParts: ['Turbo_link', 'LinkPads', 'LinkScreens', 'Turbo_screens'], PyraDiveParts: ['PyraDive_cups', 'PyraDive_play', 'PyraDiveMotion', 'LinkKit', 'LinkPads', 'PyraDive_link', 'LinkScreens', 'PyraDive_screens'], BlasOffFrame: ['BlasOffMotion'], BlasOffParts: ['BlasOff_cups', 'BlasOff_play', 'BlasOff_tale', 'LinkKit', 'LinkPads', 'BlasOff_link', 'LinkScreens', 'BlasOff_screens'], TDStoriesParts: ['TDBook_dragon', 'TDBook_farmer', 'TDBook_farmer2', 'TDBook_coral', 'TDBook_coral2'], ClosecretParts: ['Closecret_words', 'Closecret_more', 'Closecret_ranks1', 'Closecret_ranks2', 'Closecret_ranks3', 'Closecret_ranks4', 'Closecret_far1', 'Closecret_far2', 'Closecret_far3', 'Closecret_maps', 'WordSwap', 'Closecret_swap', 'Closecret_swapwords', 'Closecret_swap1', 'Closecret_swap2', 'Closecret_swap3', 'Closecret_swap4', 'Closecret_swap5'], CrackawordParts: ['Crackaword_chase', 'Crackaword_more', 'Crackaword_daily', 'Crackaword_w3', 'Crackaword_w4', 'Crackaword_w5', 'Crackaword_w6', 'Crackaword_w7', 'WordSwap', 'Crackaword_link'], SpellspinParts: ['LinkRace', 'IsoKit', 'IsoProps', 'IsoPropsBloom', 'IsoLook_farm', 'IsoLook_jungle', 'IsoLook_cherry', 'IsoLook_desert', 'IsoLook_snow', 'IsoLook_coral'], GOpalmParts: ['GOpalm_tricks', 'GOpalm_link'], NogshotParts: ['Nogshot_link', 'NogshotTV', 'Nogshot_live', 'Nogshot_cup'], TaglightParts: ['Taglight_sync', 'Taglight_link'], PaintpultParts: ['Paintpult_book', 'Paintpult_chase', 'Paintpult_link'], GridroneParts: ['GridroneTrail', 'GridronePlaces', 'GridroneEarth', 'GridroneGarden', 'GridronePost', 'GridroneRescue', 'GridroneStamps', 'GridroneIcons', 'GridroneTricks', 'GridronePages', 'GridroneVoyage'], ThreeProps: ['ThreeProps_fm', 'ThreeProps_db', 'ThreeProps_pp', 'ThreeProps_fl', 'ThreeProps_gf', 'ThreeProps_sp', 'ThreeProps_gk', 'ThreeProps_cr', 'ThreeProps_cf', 'ThreeProps_ck', 'ThreeProps_rf', 'ThreeProps_ds', 'ThreeProps_lv', 'ThreeProps_sl', 'ThreeProps_cs', 'ThreeProps_yd', 'ThreeProps_mz', 'ThreeProps_sb', 'ThreeProps_bx', 'ThreeProps_ar', 'ThreeProps_gc', 'ThreeProps_as', 'ThreeProps_co', 'ThreeProps_tf', 'ThreeProps_pd', 'ThreeProps_bo', 'ThreeProps_oc', 'ThreeProps_ps', 'ThreeProps_dz', 'ThreeProps_wn', 'ThreeProps_vo', 'ThreeProps_tk']};   /* 📦 ip-4a: IsoProps = the engine + one IsoLook_<name> file per look · 🌸 ip-18: + IsoPropsBloom (born split: bloom order · Props.appear · Props.wake, eager right after the engine) (pages still write only include('IsoProps'); online the INCLUDE_LAZY_ ones load on demand with Props.need) */   // 🧱 b1b: one line brings the 🎬 cover frame + cover art + flip-books · 24j-a: + 🏷️ GameLogos (cover logo slot) · 🗡️ av-r0b: + AvatarWeapons (the Weapons family of the Batstick designer)   // 📏 s2a: SciLab = 🔬 Sciencetory's lab loader + one SciLab_<lab> file per lab moved out of Sciencetory.html   // 📏 s4a: <Game>Parts = the GameParts loader + the game's part files (File Split plan §S4)   // 🌟 b6b: + Motto (the 11 Steps of Creation — cover footer tips + 🏁 result stamp + 🪜 ladder sheet)
-const INCLUDE_LAZY_ = {Pokadif3D: {to: 'PK3D', css: true, of: {ThreeKit: 'ThreeKit', ThreeProps: 'ThreeProps', ThreeProps_gf: 'ThreeProps_gf', ThreeProps_db: 'ThreeProps_db', ThreeProps_ds: 'ThreeProps_ds', ThreeProps_lv: 'ThreeProps_lv', ThreeProps_mz: 'ThreeProps_mz', ThreeProps_sb: 'ThreeProps_sb', ThreeProps_bx: 'ThreeProps_bx', ThreeProps_rf: 'ThreeProps_rf', ThreeProps_yd: 'ThreeProps_yd'}}, ThreeSurf: {to: 'ThreeSurf', data: true, of: {SurfPic_c: 'c', SurfPic_ga: 'ga', SurfPic_gb: 'gb'}}, GlobearthKid: {to: 'GlobearthKid', css: true, of: {ThreeKit: 'ThreeKit', ThreeChibi: 'ThreeChibi', ThreeChibiHair: 'ThreeChibiHair', ThreeChibiIdle: 'ThreeChibiIdle', ThreeChibiCloth: 'ThreeChibiCloth', ThreeChibiShoulder: 'ThreeChibiShoulder', ThreeChibiPony: 'ThreeChibiPony', ThreeChibiFace: 'ThreeChibiFace', ThreeChibiBodies: 'ThreeChibiBodies', ThreeGear: 'ThreeGear', ThreeGear_hold: 'ThreeGear_hold', ThreeGear_hold2: 'ThreeGear_hold2', ThreeGear_extras: 'ThreeGear_extras', ThreeGear_back: 'ThreeGear_back', ThreeGear_back2: 'ThreeGear_back2'}}, Room3D: {to: 'Room3D', css: true, of: {ThreeKit: 'ThreeKit', ThreeChibi: 'ThreeChibi', ThreeChibiHair: 'ThreeChibiHair', ThreeChibiIdle: 'ThreeChibiIdle', ThreeChibiCloth: 'ThreeChibiCloth', ThreeChibiShoulder: 'ThreeChibiShoulder', ThreeChibiPony: 'ThreeChibiPony', ThreeChibiFace: 'ThreeChibiFace', ThreeChibiBodies: 'ThreeChibiBodies', ThreeGear: 'ThreeGear', ThreeGear_ride: 'ThreeGear_ride', ThreeGear_hold: 'ThreeGear_hold', ThreeGear_hold2: 'ThreeGear_hold2', ThreeGear_extras: 'ThreeGear_extras', ThreeGear_back: 'ThreeGear_back', ThreeGear_back2: 'ThreeGear_back2', ThreeGear_ride2: 'ThreeGear_ride2', ThreeGear_ride3: 'ThreeGear_ride3', ThreeGear_ride4: 'ThreeGear_ride4'}}, ImaWordParts: {to: 'GameParts', of: {LinkRace: 'LinkRace'}}, MinuteRaceParts: {to: 'GameParts', of: {LinkRace: 'LinkRace'}}, NumbrewParts: {to: 'GameParts', of: {NumbrewArt_menu: 'NumbrewArt_menu', NumbrewArt_tall: 'NumbrewArt_tall', NumbrewArt_cafe: 'NumbrewArt_cafe', NumbrewArt_scene: 'NumbrewArt_scene', NumbrewArt_mural: 'NumbrewArt_mural', NumbrewArt_drinks: 'NumbrewArt_drinks', NumbrewArt_more: 'NumbrewArt_more', NumbrewArt_cast: 'NumbrewArt_cast', NumbrewArt_hall: 'NumbrewArt_hall', NumbrewArt_door: 'NumbrewArt_door', Numbrew_link: 'Numbrew_link'}}, SfxKit: {to: 'SfxKit', data: true, of: {SfxPack_ui: 'ui', SfxPack_wood: 'wood', SfxPack_metal: 'metal', SfxPack_win: 'win', SfxPack_body: 'body', SfxPack_toy: 'toy', SfxPack_sport: 'sport', SfxPack_crowd: 'crowd', SfxPack_party: 'party', SfxPack_toon: 'toon', SfxPack_pin: 'pin', SfxPack_bow: 'bow', SfxPack_road: 'road', SfxPack_desk: 'desk', SfxPack_beast: 'beast', SfxPack_work: 'work', SfxPack_heat: 'heat', SfxPack_sea: 'sea', SfxPack_sky: 'sky', SfxPack_songhome: 'songhome', SfxPack_songplay: 'songplay', SfxPack_songwell: 'songwell', SfxPack_card: 'card', SfxPack_page: 'page', SfxPack_step: 'step', SfxPack_stone: 'stone', SfxPack_space: 'space', SfxPack_wild: 'wild', SfxPack_day: 'day', SfxPack_night: 'night', SfxPack_rain: 'rain', SfxPack_storm: 'storm', SfxPack_river: 'river', SfxPack_town: 'town', SfxPack_box: 'box', SfxPack_isle: 'isle', SfxPack_pond: 'pond', SfxPack_dune: 'dune', SfxPack_safari: 'safari', SfxPack_bough: 'bough', SfxPack_marsh: 'marsh', SfxPack_reef: 'reef', SfxPack_arctic: 'arctic', SfxPack_woods: 'woods', SfxPack_brook: 'brook', SfxPack_tide: 'tide', SfxPack_gale: 'gale', SfxPack_lava: 'lava'}}, WordBoardFull: {to: 'LcFull', of: {WordEnable: 'enable'}}, DashboreeParts: {to: 'GameParts', of: {DashboreeTiles: 'DashboreeTiles', DashboreeRain: 'DashboreeRain', DashboreeDodge: 'DashboreeDodge', DashboreeLava: 'DashboreeLava', DashboreeDash: 'DashboreeDash', DashboreeCups: 'DashboreeCups', DashboreeGravity: 'DashboreeGravity', DashboreeTarget: 'DashboreeTarget', DashboreeStairs: 'DashboreeStairs', DashboreeMaze: 'DashboreeMaze', DashboreeRoad: 'DashboreeRoad', DashboreeTrack: 'DashboreeTrack', DashboreeSpot: 'DashboreeSpot', DashboreeBeat: 'DashboreeBeat', DashboreeTower: 'DashboreeTower', Dashboree_sync: 'Dashboree_sync', Dashboree_link: 'Dashboree_link'}}, BooksParts: {to: 'GameParts', of: {BooksCorner: 'BooksCorner', Book_st1: 'Book_st1', BallSkins: 'BallSkins', AvatarKit: 'AvatarKit', AvatarActing: 'AvatarActing'}}, AvateerWorld: {to: 'AvWorld', of: {AvateerStory_il1: 'story_il1', AvateerIsle1_landing: 'il1.landing', AvateerIsle1_mango: 'il1.mango', AvateerIsle1_camps: 'il1.camps', AvateerIsle1_temple: 'il1.temple', AvateerIsle1_shrine: 'il1.shrine', AvateerIsle1_lotus: 'il1.lotus', AvateerWaterFX: '3d.water', AvateerView3D: '3d.view', AvateerIsle1_temple3d: 'il1.temple3d', AvateerFarm3D: 'il1.farm3d', AvateerLand3D: 'il1.land3d', AvateerKitchen3D: 'il1.kitchen3d', AvateerWheel3D: 'il1.wheel3d', AvateerVillage3D_il1: 'il1.village3d', AvateerDitch3D: 'il1.ditch3d', AvateerPole3D: 'il1.pole3d', AvateerGarden3D_il1: 'il1.garden3d', AvateerCave3D: 'cave3d', AvateerTunnel3D_il1: 'il1.tunnel3d', AvateerIsle2_world3d: 'il2.world3d', AvateerTerrace3D: 'il2.terr3d', AvateerIsle2_farm3d: 'il2.farm3d', AvateerIsle2_craft3d: 'il2.craft3d', AvateerIsle2_water3d: 'il2.water3d', AvateerIsle2_friends3d: 'il2.friends3d', AvateerIsle2_hanami3d: 'il2.hanami3d', AvateerIsle2_boat3d: 'il2.boat3d', AvateerIsle3_world3d: 'il3.world3d', AvateerIsle3_sand3d: 'il3.sand3d', AvateerIsle3_river3d: 'il3.river3d', AvateerIsle3_craft3d: 'il3.craft3d'}}, AvatarKit: {to: 'Motion', of: {MotionTop: 'top', MotionPillar: 'pillar', MotionPrime: 'prime', MotionPrime_thai: 'prime.thai', MotionFuse: 'fuse.a', MotionFuse2: 'fuse', MotionBossFX: 'bossfx', MotionFireball: 'fireball', MotionActs: 'acts', MotionShed: 'shed', MotionSwap: 'swap', MotionFeel: 'feel', MotionSound: 'sound', MotionMore: 'more', MotionTrait: 'trait.a', MotionTrait2: 'trait', MotionMagic: 'magic'}}, WelcomeShow: {to: 'WelcomeShow', of: {WelcomeScene: 'WelcomeScene', IsoKit: 'IsoKit', IsoProps: 'IsoProps', IsoLook_cherry: 'IsoLook_cherry', IsoLook_snow: 'IsoLook_snow', IsoLook_jungle: 'IsoLook_jungle', IsoLook_lava: 'IsoLook_lava', IsoLook_desert: 'IsoLook_desert'}}, IsoProps: {to: 'Props', of: {IsoLook_cherry: 'cherry', IsoLook_desert: 'desert', IsoLook_snow: 'snow', IsoLook_lava: 'lava', IsoLook_coral: 'coral', IsoLook_moon: 'moon', IsoLook_castle: 'castle', IsoLook_realm: 'realm', IsoLook_raptor: 'raptor', IsoLook_bolt: 'bolt', IsoLook_wild: 'wild', IsoLook_kitchen: 'kitchen', IsoLook_horde: 'horde', IsoLook_monster: 'monster', IsoLook_myth: 'myth', IsoLook_reef: 'reef', IsoLook_cloud: 'cloud', IsoLook_wizard: 'wizard', IsoLook_gear: 'gear', IsoLook_detective: 'detective', IsoLook_toybox: 'toybox', IsoLook_dust: 'dust', IsoLook_trail: 'trail', IsoLook_touch: 'touch', IsoLook_isle1: 'isle1', IsoLook_isle1b: 'isle1b', IsoLook_isle1c: 'isle1c', IsoLook_isle1d: 'isle1d', IsoLook_isle1e: 'isle1e', IsoLook_isle1f: 'isle1f', IsoLook_isle2: 'isle2', IsoLook_wonder: 'wonder', IsoLook_wonder2: 'wonder2', IsoLook_wonder3: 'wonder3'}}, SciLab: {to: 'SciLab', of: {SciLab_cosmic: 'cosmic', SciLab_thermo: 'thermo', SciLab_electro: 'electro', SciLab_optics: 'optics', SciLab_acoustics: 'acoustics', SciLab_geo: 'geo', SciLab_bio: 'bio', SciLab_chem: 'chem', SciLab_quantum: 'quantum', SciLab_particle: 'particle'}}, MathQuestParts: {to: 'GameParts', of: {LinkRace: 'LinkRace', MathQuest_words: 'MathQuest_words', MathQuest_tests: 'MathQuest_tests', MathQuest_puzzles: 'MathQuest_puzzles'}}, PolyplotParts: {to: 'GameParts', of: {Polyplot_link: 'Polyplot_link'}}, PultrickParts: {to: 'GameParts', of: {Pultrick_link: 'Pultrick_link', Pultrick_craft: 'Pultrick_craft', Pultrick_team: 'Pultrick_team'}}, WisDeckParts: {to: 'GameParts', of: {WisDeck_link: 'WisDeck_link', WisDeck_tour: 'WisDeck_tour', SignalKit: 'SignalKit', WisDeck_curve: 'WisDeck_curve', WisDeck_curveplay: 'WisDeck_curveplay', WisDeck_curvemap: 'WisDeck_curvemap', WisDeck_curvewild: 'WisDeck_curvewild', WisDeck_curvebins: 'WisDeck_curvebins', WisDeck_curvecode: 'WisDeck_curvecode', WisDeck_curvetemp: 'WisDeck_curvetemp', WisDeck_curvecirc: 'WisDeck_curvecirc', WisDeck_curveeq: 'WisDeck_curveeq', WisDeck_curvegram: 'WisDeck_curvegram', WisDeck_curvegeom: 'WisDeck_curvegeom', WisDeck_curvekeys: 'WisDeck_curvekeys', WisDeck_curveaim: 'WisDeck_curveaim', WisDeck_globe: 'WisDeck_globe'}}, GameFrame: {to: 'GameCovers', of: {Cover_maze: 'maze', Cover_chess: 'chess', Cover_memory: 'memory', Cover_hopper: 'hopper', Cover_robot_adventure: 'robot-adventure', Cover_stacking_sim: 'stacking-sim', Cover_pinball: 'pinball', Cover_turbo: 'turbo', Cover_alignext: 'alignext', Cover_block_drop: 'block-drop', Cover_checkers: 'checkers', Cover_double_up: 'double-up', Cover_pop_blocks: 'pop-blocks', Cover_sweet_swap: 'sweet-swap', Cover_eyes_brain: 'eyes-brain', Cover_geoscout: 'geoscout', Cover_georead: 'georead', Cover_beat_corner: 'beat-corner', Cover_polyplot: 'polyplot', Cover_wisdeck: 'wisdeck', Cover_sla_brall: 'sla-brall', Cover_soul_bopper: 'soul-bopper', Cover_snakeast: 'snakeast', Cover_brawl_buddies: 'brawl-buddies', Cover_minigames: 'minigames', Cover_number_board: 'number-board', Cover_word_board: 'word-board', Cover_number_grid: 'number-grid', Cover_numbrew: 'numbrew', Cover_math_quest: 'math-quest', Cover_sciencetory: 'sciencetory', Cover_avatarealm: 'avatarealm', Cover_starter: 'starter', Cover_blasoff: 'blasoff', Cover_pyraspike: 'pyraspike', Cover_avateer: 'avateer', Cover_gopalm: 'gopalm', Cover_closecret: 'closecret', Cover_spellspin: 'spellspin', Cover_imaword: 'imaword', Cover_crackaword: 'crackaword', Cover_paintpult: 'paintpult', Cover_boxstery: 'boxstery', Cover_dashboree: 'dashboree', Cover_flingdom: 'flingdom', Cover_nogshot: 'nogshot', Cover_taglight: 'taglight', Cover_sortopus: 'sortopus', Cover_typonster: 'typonster', Cover_gridrone: 'gridrone', Cover_creatursue: 'creatursue', Cover_glowkeep: 'glowkeep', Cover_globearth: 'globearth', Cover_pultrick: 'pultrick', Cover_stellore: 'stellore'}}, BrawlBuddiesParts: {to: 'GameParts', of: {BrawlBuddies_adv: 'BrawlBuddies_adv', BrawlBuddies_sets: 'BrawlBuddies_sets', BrawlBuddies_link: 'BrawlBuddies_link', LinkPads: 'LinkPads', LinkScreens: 'LinkScreens', BrawlBuddies_screens: 'BrawlBuddies_screens'}}, PokadifParts: {to: 'GameParts', of: {Pokadif_cases: 'Pokadif_cases', Pokadif_race: 'Pokadif_race', Pokadif_fx: 'Pokadif_fx', Pokadif_iso: 'Pokadif_iso', Pokadif_guests: 'Pokadif_guests', Pokadif_book: 'Pokadif_book', CreatureKit: 'CreatureKit', LootKit: 'LootKit', GameLogos: 'GameLogos', IsoKit: 'IsoKit', IsoProps: 'IsoProps', IsoLook_jungle: 'IsoLook_jungle', IsoLook_cherry: 'IsoLook_cherry', IsoLook_desert: 'IsoLook_desert', IsoLook_snow: 'IsoLook_snow', IsoLook_farm: 'IsoLook_farm', IsoLook_grow: 'IsoLook_grow', IsoLook_lava: 'IsoLook_lava', IsoLook_coral: 'IsoLook_coral', IsoLook_moon: 'IsoLook_moon', IsoLook_castle: 'IsoLook_castle', IsoLook_realm: 'IsoLook_realm', IsoLook_raptor: 'IsoLook_raptor', IsoLook_bolt: 'IsoLook_bolt', IsoLook_wild: 'IsoLook_wild', IsoLook_kitchen: 'IsoLook_kitchen', IsoLook_horde: 'IsoLook_horde', IsoLook_monster: 'IsoLook_monster', IsoLook_myth: 'IsoLook_myth', IsoLook_reef: 'IsoLook_reef', IsoLook_cloud: 'IsoLook_cloud', IsoLook_wizard: 'IsoLook_wizard', IsoLook_gear: 'IsoLook_gear', IsoLook_detective: 'IsoLook_detective', IsoLook_toybox: 'IsoLook_toybox', IsoLook_dust: 'IsoLook_dust'}}, SlaBrallParts: {to: 'GameParts', of: {SlaBrall_cup: 'SlaBrall_cup', SlaBrall_play: 'SlaBrall_play'}}, SoulBopperParts: {to: 'GameParts', of: {SoulBopper_link: 'SoulBopper_link', LinkPads: 'LinkPads', LinkScreens: 'LinkScreens', SoulBopper_screens: 'SoulBopper_screens'}}, SnakizeParts: {to: 'GameParts', of: {Snakize_link: 'Snakize_link', LinkPads: 'LinkPads', LinkScreens: 'LinkScreens', Snakize_screens: 'Snakize_screens'}}, TurboParts: {to: 'GameParts', of: {Turbo_link: 'Turbo_link', LinkPads: 'LinkPads', LinkScreens: 'LinkScreens', Turbo_screens: 'Turbo_screens'}}, PyraDiveParts: {to: 'GameParts', of: {PyraDive_cups: 'PyraDive_cups', PyraDive_play: 'PyraDive_play', LinkPads: 'LinkPads', PyraDive_link: 'PyraDive_link', LinkScreens: 'LinkScreens', PyraDive_screens: 'PyraDive_screens'}}, BlasOffParts: {to: 'GameParts', of: {BlasOff_cups: 'BlasOff_cups', BlasOff_play: 'BlasOff_play', BlasOff_tale: 'BlasOff_tale', LinkPads: 'LinkPads', BlasOff_link: 'BlasOff_link', LinkScreens: 'LinkScreens', BlasOff_screens: 'BlasOff_screens'}}, TDStoriesParts: {to: 'GameParts', of: {TDBook_dragon: 'TDBook_dragon', TDBook_farmer: 'TDBook_farmer', TDBook_farmer2: 'TDBook_farmer2', TDBook_coral: 'TDBook_coral', TDBook_coral2: 'TDBook_coral2'}}, ClosecretParts: {to: 'GameParts', of: {Closecret_words: 'Closecret_words', Closecret_more: 'Closecret_more', Closecret_ranks1: 'Closecret_ranks1', Closecret_ranks2: 'Closecret_ranks2', Closecret_ranks3: 'Closecret_ranks3', Closecret_ranks4: 'Closecret_ranks4', Closecret_far1: 'Closecret_far1', Closecret_far2: 'Closecret_far2', Closecret_far3: 'Closecret_far3', Closecret_maps: 'Closecret_maps', WordSwap: 'WordSwap', Closecret_swap: 'Closecret_swap', Closecret_swapwords: 'Closecret_swapwords', Closecret_swap1: 'Closecret_swap1', Closecret_swap2: 'Closecret_swap2', Closecret_swap3: 'Closecret_swap3', Closecret_swap4: 'Closecret_swap4', Closecret_swap5: 'Closecret_swap5'}}, CrackawordParts: {to: 'GameParts', of: {WordSwap: 'WordSwap', Crackaword_link: 'Crackaword_link', Crackaword_chase: 'Crackaword_chase', Crackaword_more: 'Crackaword_more', Crackaword_daily: 'Crackaword_daily', Crackaword_w3: 'Crackaword_w3', Crackaword_w4: 'Crackaword_w4', Crackaword_w5: 'Crackaword_w5', Crackaword_w6: 'Crackaword_w6', Crackaword_w7: 'Crackaword_w7'}}, SpellspinParts: {to: 'GameParts', of: {LinkRace: 'LinkRace', IsoKit: 'IsoKit', IsoProps: 'IsoProps', IsoPropsBloom: 'IsoPropsBloom', IsoLook_farm: 'IsoLook_farm', IsoLook_jungle: 'IsoLook_jungle', IsoLook_cherry: 'IsoLook_cherry', IsoLook_desert: 'IsoLook_desert', IsoLook_snow: 'IsoLook_snow', IsoLook_coral: 'IsoLook_coral'}}, GOpalmParts: {to: 'GameParts', of: {GOpalm_tricks: 'GOpalm_tricks', GOpalm_link: 'GOpalm_link'}}, NogshotParts: {to: 'GameParts', of: {Nogshot_link: 'Nogshot_link', NogshotTV: 'NogshotTV', Nogshot_live: 'Nogshot_live', Nogshot_cup: 'Nogshot_cup'}}, TaglightParts: {to: 'GameParts', of: {Taglight_sync: 'Taglight_sync', Taglight_link: 'Taglight_link'}}, PaintpultParts: {to: 'GameParts', of: {Paintpult_book: 'Paintpult_book', Paintpult_chase: 'Paintpult_chase', Paintpult_link: 'Paintpult_link'}}, GridroneParts: {to: 'GameParts', of: {GridroneTrail: 'GridroneTrail', GridronePlaces: 'GridronePlaces', GridroneEarth: 'GridroneEarth', GridroneGarden: 'GridroneGarden', GridronePost: 'GridronePost', GridroneRescue: 'GridroneRescue', GridroneStamps: 'GridroneStamps', GridroneIcons: 'GridroneIcons', GridroneTricks: 'GridroneTricks', GridronePages: 'GridronePages', GridroneVoyage: 'GridroneVoyage'}}, ThreeProps: {to: 'ThreeProps', of: {ThreeProps_fm: 'fm', ThreeProps_db: 'db', ThreeProps_pp: 'pp', ThreeProps_fl: 'fl', ThreeProps_gf: 'gf', ThreeProps_sp: 'sp', ThreeProps_gk: 'gk', ThreeProps_cr: 'cr', ThreeProps_cf: 'cf', ThreeProps_ck: 'ck', ThreeProps_rf: 'rf', ThreeProps_ds: 'ds', ThreeProps_lv: 'lv', ThreeProps_sl: 'sl', ThreeProps_cs: 'cs', ThreeProps_yd: 'yd', ThreeProps_mz: 'mz', ThreeProps_sb: 'sb', ThreeProps_bx: 'bx', ThreeProps_ar: 'ar', ThreeProps_gc: 'gc', ThreeProps_as: 'as', ThreeProps_co: 'co', ThreeProps_tf: 'tf', ThreeProps_pd: 'pd', ThreeProps_bo: 'bo', ThreeProps_oc: 'oc', ThreeProps_ps: 'ps', ThreeProps_dz: 'dz', ThreeProps_wn: 'wn', ThreeProps_vo: 'vo', ThreeProps_tk: 'tk'}}};   // 📦 ip-4a: ONLINE these come as Props.sources({name: {src, alt, integrity}}) instead of a tag (Props.need loads them); offline app + tests inline them (INCLUDE_ALSO_). 🔁 jungle · farm · grow stay eager for one round   // 📏 s2a: SciLab_<lab> online = SciLab.sources, loaded when the lab opens (SciLab.need)   // 📏 s4a: a game part online = GameParts.sources, loaded when its mode opens (GameParts.need)   // 📏 b6a: GameFrame = the 🎬 cover frame + GameCovers core + ONE Cover_<id> file per game (online on demand: GameCovers.need)   // 🔤 bg-3: WordEnable (the ENABLE word list, site data) online = LcFull.sources, loaded when 🏆 Lettercraft Full rules opens (WordBoardFull enableReady)
+const INCLUDE_ALSO_ = {ThreeKit: ['ThreeSurf', 'ThreeSolid', 'ThreeLoad', 'ThreeNight'], Pokadif3D: ['ThreeSurf', 'ThreeKit', 'ThreeProps', 'ThreeProps_gf', 'ThreeProps_db', 'ThreeProps_ds', 'ThreeProps_lv', 'ThreeProps_mz', 'ThreeProps_sb', 'ThreeProps_bx', 'ThreeProps_rf', 'ThreeProps_yd'], GlobearthKid: ['ThreeKit', 'ThreeChibi', 'ThreeChibiHair', 'ThreeChibiIdle', 'ThreeChibiCloth', 'ThreeChibiShoulder', 'ThreeChibiPony', 'ThreeChibiFace', 'ThreeChibiBodies', 'ThreeGear', 'ThreeGear_hold', 'ThreeGear_hold2', 'ThreeGear_extras', 'ThreeGear_back', 'ThreeGear_back2'], Room3D: ['ThreeKit', 'ThreeChibi', 'ThreeChibiHair', 'ThreeChibiIdle', 'ThreeChibiCloth', 'ThreeChibiShoulder', 'ThreeChibiPony', 'ThreeChibiFace', 'ThreeChibiBodies', 'ThreeGear', 'ThreeGear_ride', 'ThreeGear_hold', 'ThreeGear_hold2', 'ThreeGear_extras', 'ThreeGear_back', 'ThreeGear_back2', 'ThreeGear_ride2', 'ThreeGear_ride3', 'ThreeGear_ride4'], ThreeGear: ['ThreeGear_ride', 'ThreeGear_hold', 'ThreeGear_hold2', 'ThreeGear_extras', 'ThreeGear_back', 'ThreeGear_back2', 'ThreeGear_ride2', 'ThreeGear_ride3', 'ThreeGear_ride4'], ImaWordParts: ['LinkRace'], MinuteRaceParts: ['LinkRace'], NumbrewParts: ['NumbrewArt_menu', 'NumbrewArt_tall', 'NumbrewArt_cafe', 'NumbrewArt_scene', 'NumbrewArt_mural', 'NumbrewArt_drinks', 'NumbrewArt_more', 'NumbrewArt_cast', 'NumbrewArt_hall', 'NumbrewArt_door', 'Numbrew_link'], ThreeChibi: ['ThreeChibiHair', 'ThreeChibiIdle', 'ThreeChibiCloth', 'ThreeChibiShoulder', 'ThreeChibiPony', 'ThreeChibiFace'], TyponsterKeys: ['TyponsterText_en', 'TyponsterText_th', 'TyponsterDesk'], WordBoardFull: ['WordEnable'], SortopusItems: ['SortopusItems_sea', 'SortopusItems_laundry', 'SortopusItems_market', 'SortopusItems_daily', 'SortopusItems_toys', 'SortopusItems_home', 'SortopusItems_space'], DashboreeParts: ['DashboreeTiles', 'DashboreeRain', 'DashboreeDodge', 'DashboreeLava', 'DashboreeDash', 'DashboreeCups', 'DashboreeGravity', 'DashboreeTarget', 'DashboreeStairs', 'DashboreeMaze', 'DashboreeRoad', 'DashboreeTrack', 'DashboreeSpot', 'DashboreeBeat', 'DashboreeTower', 'Dashboree_sync', 'Dashboree_link'], BooksParts: ['BooksCorner', 'Book_st1', 'BallSkins', 'AvatarKit', 'AvatarKitExtras', 'AvatarActing'], WelcomeShow: ['WelcomeScene', 'IsoKit', 'IsoProps', 'IsoLook_cherry', 'IsoLook_snow', 'IsoLook_jungle', 'IsoLook_lava', 'IsoLook_desert'], UiKit: ['UiKitTouch', 'UiKitNet', 'UiKitPlay', 'UiKitMusic', 'SfxKit', 'SongKit', 'FamilyHere', 'HouseBadge', 'FamilyChat'], AvateerWorld: ['AvateerIsle1', 'AvateerIsle1_landing', 'AvateerIsle1_mango', 'AvateerIsle1_camps', 'AvateerIsle1_temple', 'AvateerIsle1_shrine', 'AvateerIsle1_lotus', 'AvateerStory_il1', 'AvateerWaterFX', 'AvateerView3D', 'AvateerIsle1_temple3d', 'AvateerKitchen3D', 'AvateerWheel3D', 'AvateerVillage3D_il1', 'AvateerDitch3D', 'AvateerPole3D', 'AvateerGarden3D_il1', 'AvateerMarket3D_il1', 'AvateerCave3D', 'AvateerTunnel3D_il1', 'AvateerIsle2', 'AvateerIsle2_world3d', 'AvateerTerrace3D', 'AvateerIsle2_farm3d', 'AvateerIsle2_craft3d', 'AvateerIsle2_water3d', 'AvateerIsle2_friends3d', 'AvateerIsle2_hanami3d', 'AvateerIsle2_boat3d', 'AvateerIsle3', 'AvateerIsle3_world3d', 'AvateerIsle3_sand3d', 'AvateerIsle3_river3d', 'AvateerIsle3_craft3d', 'AvateerIsle3_water3d', 'AvateerFarm3D', 'AvateerLand3D'], AvatarKit: ['AvatarActing', 'AvatarMotion', 'MotionFX2', 'MotionTurn', 'MotionWalk', 'MotionFace', 'MotionWear', 'MotionCarry', 'MotionGround', 'MotionJoints', 'MotionTop', 'MotionPillar', 'MotionPrime', 'MotionPrime_thai', 'MotionFuse', 'MotionFuse2', 'MotionBossFX', 'MotionFireball', 'MotionActs', 'MotionShed', 'MotionSwap', 'MotionFeel', 'MotionSound', 'MotionMore', 'MotionTrait', 'MotionTrait2', 'MotionMagic', 'AvatarActs', 'AvatarWeapons', 'AvatarKitRealm', 'AvatarKitSpell', 'AvatarKitThings', 'AvatarKitDetective', 'AvatarKitInventor', 'AvatarKitExtras'], MotionTop: ['MotionPillar'], CreatureKit: ['CreatureSea', 'CreatureSky', 'CreatureElephant', 'MotionCreature', 'MotionJoints', 'MotionFireball', 'MotionShed', 'MotionSwap', 'MotionFeel', 'MotionSound', 'MotionMore', 'CreatureCast'], GameFrame: ['EventKit', 'EventUi', 'EventCup', 'EventFrame', 'GameCovers', 'Cover_maze', 'Cover_chess', 'Cover_memory', 'Cover_hopper', 'Cover_robot_adventure', 'Cover_stacking_sim', 'Cover_pinball', 'Cover_turbo', 'Cover_alignext', 'Cover_block_drop', 'Cover_checkers', 'Cover_double_up', 'Cover_pop_blocks', 'Cover_sweet_swap', 'Cover_eyes_brain', 'Cover_geoscout', 'Cover_georead', 'Cover_beat_corner', 'Cover_polyplot', 'Cover_wisdeck', 'Cover_sla_brall', 'Cover_soul_bopper', 'Cover_snakeast', 'Cover_brawl_buddies', 'Cover_minigames', 'Cover_number_board', 'Cover_word_board', 'Cover_number_grid', 'Cover_numbrew', 'Cover_math_quest', 'Cover_sciencetory', 'Cover_avatarealm', 'Cover_starter', 'Cover_blasoff', 'CardArt', 'GameLogos', 'Motto', 'BestGuide', 'Cover_pyraspike', 'Cover_avateer', 'Cover_gopalm', 'Cover_closecret', 'Cover_spellspin', 'Cover_imaword', 'Cover_crackaword', 'Cover_paintpult', 'Cover_boxstery', 'Cover_dashboree', 'Cover_flingdom', 'Cover_nogshot', 'Cover_taglight', 'Cover_sortopus', 'Cover_typonster', 'Cover_gridrone', 'Cover_creatursue', 'Cover_glowkeep', 'Cover_globearth', 'Cover_pultrick', 'Cover_stellore'], IsoProps: ['IsoPropsBloom', 'IsoLook_jungle', 'IsoLook_cherry', 'IsoLook_desert', 'IsoLook_snow', 'IsoLook_farm', 'IsoLook_grow', 'IsoLook_lava', 'IsoLook_coral', 'IsoLook_moon', 'IsoLook_castle', 'IsoLook_realm', 'IsoLook_raptor', 'IsoLook_bolt', 'IsoLook_wild', 'IsoLook_kitchen', 'IsoLook_horde', 'IsoLook_monster', 'IsoLook_myth', 'IsoLook_reef', 'IsoLook_cloud', 'IsoLook_wizard', 'IsoLook_gear', 'IsoLook_detective', 'IsoLook_toybox', 'IsoLook_dust', 'IsoLook_trail', 'IsoLook_touch', 'IsoLook_isle1', 'IsoLook_isle1b', 'IsoLook_isle1c', 'IsoLook_isle1d', 'IsoLook_isle1e', 'IsoLook_isle1f', 'IsoLook_isle2', 'IsoLook_wonder', 'IsoLook_wonder2', 'IsoLook_wonder3'], SciLab: ['SciLab_cosmic', 'SciLab_thermo', 'SciLab_electro', 'SciLab_optics', 'SciLab_acoustics', 'SciLab_geo', 'SciLab_bio', 'SciLab_chem', 'SciLab_quantum', 'SciLab_particle'], MathQuestParts: ['LinkRace', 'MathQuest_words', 'MathQuest_tests', 'MathQuest_puzzles'], PolyplotParts: ['Polyplot_link'], PultrickParts: ['Pultrick_link', 'Pultrick_craft', 'Pultrick_team'], WisDeckParts: ['WisDeck_link', 'WisDeck_tour', 'SignalKit', 'WisDeck_curve', 'WisDeck_curveplay', 'WisDeck_curvemap', 'WisDeck_curvewild', 'WisDeck_curvebins', 'WisDeck_curvecode', 'WisDeck_curvetemp', 'WisDeck_curvecirc', 'WisDeck_curveeq', 'WisDeck_curvegram', 'WisDeck_curvegeom', 'WisDeck_curvekeys', 'WisDeck_curveaim', 'WisDeck_globe'], BrawlBuddiesParts: ['BrawlBuddies_adv', 'BrawlBuddies_sets', 'BrawlBuddies_link', 'LinkPads', 'LinkScreens', 'BrawlBuddies_screens'], PokadifParts: ['Pokadif_cases', 'Pokadif_race', 'Pokadif_fx', 'Pokadif_iso', 'Pokadif_guests', 'Pokadif_book', 'CreatureKit', 'LootKit', 'GameLogos', 'IsoKit', 'IsoProps', 'IsoLook_jungle', 'IsoLook_cherry', 'IsoLook_desert', 'IsoLook_snow', 'IsoLook_farm', 'IsoLook_grow', 'IsoLook_lava', 'IsoLook_coral', 'IsoLook_moon', 'IsoLook_castle', 'IsoLook_realm', 'IsoLook_raptor', 'IsoLook_bolt', 'IsoLook_wild', 'IsoLook_kitchen', 'IsoLook_horde', 'IsoLook_monster', 'IsoLook_myth', 'IsoLook_reef', 'IsoLook_cloud', 'IsoLook_wizard', 'IsoLook_gear', 'IsoLook_detective', 'IsoLook_toybox', 'IsoLook_dust'], SlaBrallParts: ['SlaBrall_cup', 'SlaBrall_play'], SoulBopperParts: ['SoulBopper_link', 'LinkPads', 'LinkScreens', 'SoulBopper_screens'], SnakizeParts: ['Snakize_link', 'LinkPads', 'LinkScreens', 'Snakize_screens'], TurboParts: ['Turbo_link', 'LinkPads', 'LinkScreens', 'Turbo_screens'], PyraDiveParts: ['PyraDive_cups', 'PyraDive_play', 'PyraDiveMotion', 'LinkKit', 'LinkPads', 'PyraDive_link', 'LinkScreens', 'PyraDive_screens'], BlasOffFrame: ['BlasOffMotion'], BlasOffParts: ['BlasOff_cups', 'BlasOff_play', 'BlasOff_tale', 'LinkKit', 'LinkPads', 'BlasOff_link', 'LinkScreens', 'BlasOff_screens'], TDStoriesParts: ['TDBook_dragon', 'TDBook_farmer', 'TDBook_farmer2', 'TDBook_coral', 'TDBook_coral2'], ClosecretParts: ['Closecret_words', 'Closecret_more', 'Closecret_ranks1', 'Closecret_ranks2', 'Closecret_ranks3', 'Closecret_ranks4', 'Closecret_far1', 'Closecret_far2', 'Closecret_far3', 'Closecret_maps', 'WordSwap', 'Closecret_swap', 'Closecret_swapwords', 'Closecret_swap1', 'Closecret_swap2', 'Closecret_swap3', 'Closecret_swap4', 'Closecret_swap5'], CrackawordParts: ['Crackaword_chase', 'Crackaword_more', 'Crackaword_daily', 'Crackaword_w3', 'Crackaword_w4', 'Crackaword_w5', 'Crackaword_w6', 'Crackaword_w7', 'WordSwap', 'Crackaword_link'], SpellspinParts: ['LinkRace', 'IsoKit', 'IsoProps', 'IsoPropsBloom', 'IsoLook_farm', 'IsoLook_jungle', 'IsoLook_cherry', 'IsoLook_desert', 'IsoLook_snow', 'IsoLook_coral'], GOpalmParts: ['GOpalm_tricks', 'GOpalm_link'], NogshotParts: ['Nogshot_link', 'NogshotTV', 'Nogshot_live', 'Nogshot_cup'], TaglightParts: ['Taglight_sync', 'Taglight_link'], PaintpultParts: ['Paintpult_book', 'Paintpult_chase', 'Paintpult_link'], GridroneParts: ['GridroneTrail', 'GridronePlaces', 'GridroneEarth', 'GridroneGarden', 'GridronePost', 'GridroneRescue', 'GridroneStamps', 'GridroneIcons', 'GridroneTricks', 'GridronePages', 'GridroneVoyage'], ThreeProps: ['ThreeProps_fm', 'ThreeProps_db', 'ThreeProps_pp', 'ThreeProps_fl', 'ThreeProps_gf', 'ThreeProps_sp', 'ThreeProps_gk', 'ThreeProps_cr', 'ThreeProps_cf', 'ThreeProps_ck', 'ThreeProps_rf', 'ThreeProps_ds', 'ThreeProps_lv', 'ThreeProps_sl', 'ThreeProps_cs', 'ThreeProps_yd', 'ThreeProps_mz', 'ThreeProps_sb', 'ThreeProps_bx', 'ThreeProps_ar', 'ThreeProps_gc', 'ThreeProps_as', 'ThreeProps_co', 'ThreeProps_tf', 'ThreeProps_pd', 'ThreeProps_bo', 'ThreeProps_oc', 'ThreeProps_ps', 'ThreeProps_dz', 'ThreeProps_wn', 'ThreeProps_vo', 'ThreeProps_tk']};   /* 📦 ip-4a: IsoProps = the engine + one IsoLook_<name> file per look · 🌸 ip-18: + IsoPropsBloom (born split: bloom order · Props.appear · Props.wake, eager right after the engine) (pages still write only include('IsoProps'); online the INCLUDE_LAZY_ ones load on demand with Props.need) */   // 🧱 b1b: one line brings the 🎬 cover frame + cover art + flip-books · 24j-a: + 🏷️ GameLogos (cover logo slot) · 🗡️ av-r0b: + AvatarWeapons (the Weapons family of the Batstick designer)   // 📏 s2a: SciLab = 🔬 Sciencetory's lab loader + one SciLab_<lab> file per lab moved out of Sciencetory.html   // 📏 s4a: <Game>Parts = the GameParts loader + the game's part files (File Split plan §S4)   // 🌟 b6b: + Motto (the 11 Steps of Creation — cover footer tips + 🏁 result stamp + 🪜 ladder sheet)
+const INCLUDE_LAZY_ = {Pokadif3D: {to: 'PK3D', css: true, of: {ThreeKit: 'ThreeKit', ThreeProps: 'ThreeProps', ThreeProps_gf: 'ThreeProps_gf', ThreeProps_db: 'ThreeProps_db', ThreeProps_ds: 'ThreeProps_ds', ThreeProps_lv: 'ThreeProps_lv', ThreeProps_mz: 'ThreeProps_mz', ThreeProps_sb: 'ThreeProps_sb', ThreeProps_bx: 'ThreeProps_bx', ThreeProps_rf: 'ThreeProps_rf', ThreeProps_yd: 'ThreeProps_yd'}}, ThreeSurf: {to: 'ThreeSurf', data: true, of: {SurfPic_c: 'c', SurfPic_ga: 'ga', SurfPic_gb: 'gb'}}, GlobearthKid: {to: 'GlobearthKid', css: true, of: {ThreeKit: 'ThreeKit', ThreeChibi: 'ThreeChibi', ThreeChibiHair: 'ThreeChibiHair', ThreeChibiIdle: 'ThreeChibiIdle', ThreeChibiCloth: 'ThreeChibiCloth', ThreeChibiShoulder: 'ThreeChibiShoulder', ThreeChibiPony: 'ThreeChibiPony', ThreeChibiFace: 'ThreeChibiFace', ThreeChibiBodies: 'ThreeChibiBodies', ThreeGear: 'ThreeGear', ThreeGear_hold: 'ThreeGear_hold', ThreeGear_hold2: 'ThreeGear_hold2', ThreeGear_extras: 'ThreeGear_extras', ThreeGear_back: 'ThreeGear_back', ThreeGear_back2: 'ThreeGear_back2'}}, Room3D: {to: 'Room3D', css: true, of: {ThreeKit: 'ThreeKit', ThreeChibi: 'ThreeChibi', ThreeChibiHair: 'ThreeChibiHair', ThreeChibiIdle: 'ThreeChibiIdle', ThreeChibiCloth: 'ThreeChibiCloth', ThreeChibiShoulder: 'ThreeChibiShoulder', ThreeChibiPony: 'ThreeChibiPony', ThreeChibiFace: 'ThreeChibiFace', ThreeChibiBodies: 'ThreeChibiBodies', ThreeGear: 'ThreeGear', ThreeGear_ride: 'ThreeGear_ride', ThreeGear_hold: 'ThreeGear_hold', ThreeGear_hold2: 'ThreeGear_hold2', ThreeGear_extras: 'ThreeGear_extras', ThreeGear_back: 'ThreeGear_back', ThreeGear_back2: 'ThreeGear_back2', ThreeGear_ride2: 'ThreeGear_ride2', ThreeGear_ride3: 'ThreeGear_ride3', ThreeGear_ride4: 'ThreeGear_ride4'}}, ImaWordParts: {to: 'GameParts', of: {LinkRace: 'LinkRace'}}, MinuteRaceParts: {to: 'GameParts', of: {LinkRace: 'LinkRace'}}, NumbrewParts: {to: 'GameParts', of: {NumbrewArt_menu: 'NumbrewArt_menu', NumbrewArt_tall: 'NumbrewArt_tall', NumbrewArt_cafe: 'NumbrewArt_cafe', NumbrewArt_scene: 'NumbrewArt_scene', NumbrewArt_mural: 'NumbrewArt_mural', NumbrewArt_drinks: 'NumbrewArt_drinks', NumbrewArt_more: 'NumbrewArt_more', NumbrewArt_cast: 'NumbrewArt_cast', NumbrewArt_hall: 'NumbrewArt_hall', NumbrewArt_door: 'NumbrewArt_door', Numbrew_link: 'Numbrew_link'}}, SfxKit: {to: 'SfxKit', data: true, of: {SfxPack_ui: 'ui', SfxPack_wood: 'wood', SfxPack_metal: 'metal', SfxPack_win: 'win', SfxPack_body: 'body', SfxPack_toy: 'toy', SfxPack_sport: 'sport', SfxPack_crowd: 'crowd', SfxPack_party: 'party', SfxPack_toon: 'toon', SfxPack_pin: 'pin', SfxPack_bow: 'bow', SfxPack_road: 'road', SfxPack_desk: 'desk', SfxPack_beast: 'beast', SfxPack_work: 'work', SfxPack_heat: 'heat', SfxPack_sea: 'sea', SfxPack_sky: 'sky', SfxPack_songhome: 'songhome', SfxPack_songplay: 'songplay', SfxPack_songwell: 'songwell', SfxPack_card: 'card', SfxPack_page: 'page', SfxPack_step: 'step', SfxPack_stone: 'stone', SfxPack_space: 'space', SfxPack_wild: 'wild', SfxPack_day: 'day', SfxPack_night: 'night', SfxPack_rain: 'rain', SfxPack_storm: 'storm', SfxPack_river: 'river', SfxPack_town: 'town', SfxPack_box: 'box', SfxPack_isle: 'isle', SfxPack_pond: 'pond', SfxPack_dune: 'dune', SfxPack_safari: 'safari', SfxPack_bough: 'bough', SfxPack_marsh: 'marsh', SfxPack_reef: 'reef', SfxPack_arctic: 'arctic', SfxPack_woods: 'woods', SfxPack_brook: 'brook', SfxPack_tide: 'tide', SfxPack_gale: 'gale', SfxPack_lava: 'lava'}}, WordBoardFull: {to: 'LcFull', of: {WordEnable: 'enable'}}, DashboreeParts: {to: 'GameParts', of: {DashboreeTiles: 'DashboreeTiles', DashboreeRain: 'DashboreeRain', DashboreeDodge: 'DashboreeDodge', DashboreeLava: 'DashboreeLava', DashboreeDash: 'DashboreeDash', DashboreeCups: 'DashboreeCups', DashboreeGravity: 'DashboreeGravity', DashboreeTarget: 'DashboreeTarget', DashboreeStairs: 'DashboreeStairs', DashboreeMaze: 'DashboreeMaze', DashboreeRoad: 'DashboreeRoad', DashboreeTrack: 'DashboreeTrack', DashboreeSpot: 'DashboreeSpot', DashboreeBeat: 'DashboreeBeat', DashboreeTower: 'DashboreeTower', Dashboree_sync: 'Dashboree_sync', Dashboree_link: 'Dashboree_link'}}, BooksParts: {to: 'GameParts', of: {BooksCorner: 'BooksCorner', Book_st1: 'Book_st1', BallSkins: 'BallSkins', AvatarKit: 'AvatarKit', AvatarActing: 'AvatarActing'}}, AvateerWorld: {to: 'AvWorld', of: {AvateerStory_il1: 'story_il1', AvateerIsle1_landing: 'il1.landing', AvateerIsle1_mango: 'il1.mango', AvateerIsle1_camps: 'il1.camps', AvateerIsle1_temple: 'il1.temple', AvateerIsle1_shrine: 'il1.shrine', AvateerIsle1_lotus: 'il1.lotus', AvateerWaterFX: '3d.water', AvateerView3D: '3d.view', AvateerIsle1_temple3d: 'il1.temple3d', AvateerFarm3D: 'il1.farm3d', AvateerLand3D: 'il1.land3d', AvateerKitchen3D: 'il1.kitchen3d', AvateerWheel3D: 'il1.wheel3d', AvateerVillage3D_il1: 'il1.village3d', AvateerDitch3D: 'il1.ditch3d', AvateerPole3D: 'il1.pole3d', AvateerGarden3D_il1: 'il1.garden3d', AvateerMarket3D_il1: 'il1.market3d', AvateerCave3D: 'cave3d', AvateerTunnel3D_il1: 'il1.tunnel3d', AvateerIsle2_world3d: 'il2.world3d', AvateerTerrace3D: 'il2.terr3d', AvateerIsle2_farm3d: 'il2.farm3d', AvateerIsle2_craft3d: 'il2.craft3d', AvateerIsle2_water3d: 'il2.water3d', AvateerIsle2_friends3d: 'il2.friends3d', AvateerIsle2_hanami3d: 'il2.hanami3d', AvateerIsle2_boat3d: 'il2.boat3d', AvateerIsle3_world3d: 'il3.world3d', AvateerIsle3_sand3d: 'il3.sand3d', AvateerIsle3_river3d: 'il3.river3d', AvateerIsle3_craft3d: 'il3.craft3d', AvateerIsle3_water3d: 'il3.water3d'}}, AvatarKit: {to: 'Motion', of: {MotionTop: 'top', MotionPillar: 'pillar', MotionPrime: 'prime', MotionPrime_thai: 'prime.thai', MotionFuse: 'fuse.a', MotionFuse2: 'fuse', MotionBossFX: 'bossfx', MotionFireball: 'fireball', MotionActs: 'acts', MotionShed: 'shed', MotionSwap: 'swap', MotionFeel: 'feel', MotionSound: 'sound', MotionMore: 'more', MotionTrait: 'trait.a', MotionTrait2: 'trait', MotionMagic: 'magic'}}, WelcomeShow: {to: 'WelcomeShow', of: {WelcomeScene: 'WelcomeScene', IsoKit: 'IsoKit', IsoProps: 'IsoProps', IsoLook_cherry: 'IsoLook_cherry', IsoLook_snow: 'IsoLook_snow', IsoLook_jungle: 'IsoLook_jungle', IsoLook_lava: 'IsoLook_lava', IsoLook_desert: 'IsoLook_desert'}}, IsoProps: {to: 'Props', of: {IsoLook_cherry: 'cherry', IsoLook_desert: 'desert', IsoLook_snow: 'snow', IsoLook_lava: 'lava', IsoLook_coral: 'coral', IsoLook_moon: 'moon', IsoLook_castle: 'castle', IsoLook_realm: 'realm', IsoLook_raptor: 'raptor', IsoLook_bolt: 'bolt', IsoLook_wild: 'wild', IsoLook_kitchen: 'kitchen', IsoLook_horde: 'horde', IsoLook_monster: 'monster', IsoLook_myth: 'myth', IsoLook_reef: 'reef', IsoLook_cloud: 'cloud', IsoLook_wizard: 'wizard', IsoLook_gear: 'gear', IsoLook_detective: 'detective', IsoLook_toybox: 'toybox', IsoLook_dust: 'dust', IsoLook_trail: 'trail', IsoLook_touch: 'touch', IsoLook_isle1: 'isle1', IsoLook_isle1b: 'isle1b', IsoLook_isle1c: 'isle1c', IsoLook_isle1d: 'isle1d', IsoLook_isle1e: 'isle1e', IsoLook_isle1f: 'isle1f', IsoLook_isle2: 'isle2', IsoLook_wonder: 'wonder', IsoLook_wonder2: 'wonder2', IsoLook_wonder3: 'wonder3'}}, SciLab: {to: 'SciLab', of: {SciLab_cosmic: 'cosmic', SciLab_thermo: 'thermo', SciLab_electro: 'electro', SciLab_optics: 'optics', SciLab_acoustics: 'acoustics', SciLab_geo: 'geo', SciLab_bio: 'bio', SciLab_chem: 'chem', SciLab_quantum: 'quantum', SciLab_particle: 'particle'}}, MathQuestParts: {to: 'GameParts', of: {LinkRace: 'LinkRace', MathQuest_words: 'MathQuest_words', MathQuest_tests: 'MathQuest_tests', MathQuest_puzzles: 'MathQuest_puzzles'}}, PolyplotParts: {to: 'GameParts', of: {Polyplot_link: 'Polyplot_link'}}, PultrickParts: {to: 'GameParts', of: {Pultrick_link: 'Pultrick_link', Pultrick_craft: 'Pultrick_craft', Pultrick_team: 'Pultrick_team'}}, WisDeckParts: {to: 'GameParts', of: {WisDeck_link: 'WisDeck_link', WisDeck_tour: 'WisDeck_tour', SignalKit: 'SignalKit', WisDeck_curve: 'WisDeck_curve', WisDeck_curveplay: 'WisDeck_curveplay', WisDeck_curvemap: 'WisDeck_curvemap', WisDeck_curvewild: 'WisDeck_curvewild', WisDeck_curvebins: 'WisDeck_curvebins', WisDeck_curvecode: 'WisDeck_curvecode', WisDeck_curvetemp: 'WisDeck_curvetemp', WisDeck_curvecirc: 'WisDeck_curvecirc', WisDeck_curveeq: 'WisDeck_curveeq', WisDeck_curvegram: 'WisDeck_curvegram', WisDeck_curvegeom: 'WisDeck_curvegeom', WisDeck_curvekeys: 'WisDeck_curvekeys', WisDeck_curveaim: 'WisDeck_curveaim', WisDeck_globe: 'WisDeck_globe'}}, GameFrame: {to: 'GameCovers', of: {Cover_maze: 'maze', Cover_chess: 'chess', Cover_memory: 'memory', Cover_hopper: 'hopper', Cover_robot_adventure: 'robot-adventure', Cover_stacking_sim: 'stacking-sim', Cover_pinball: 'pinball', Cover_turbo: 'turbo', Cover_alignext: 'alignext', Cover_block_drop: 'block-drop', Cover_checkers: 'checkers', Cover_double_up: 'double-up', Cover_pop_blocks: 'pop-blocks', Cover_sweet_swap: 'sweet-swap', Cover_eyes_brain: 'eyes-brain', Cover_geoscout: 'geoscout', Cover_georead: 'georead', Cover_beat_corner: 'beat-corner', Cover_polyplot: 'polyplot', Cover_wisdeck: 'wisdeck', Cover_sla_brall: 'sla-brall', Cover_soul_bopper: 'soul-bopper', Cover_snakeast: 'snakeast', Cover_brawl_buddies: 'brawl-buddies', Cover_minigames: 'minigames', Cover_number_board: 'number-board', Cover_word_board: 'word-board', Cover_number_grid: 'number-grid', Cover_numbrew: 'numbrew', Cover_math_quest: 'math-quest', Cover_sciencetory: 'sciencetory', Cover_avatarealm: 'avatarealm', Cover_starter: 'starter', Cover_blasoff: 'blasoff', Cover_pyraspike: 'pyraspike', Cover_avateer: 'avateer', Cover_gopalm: 'gopalm', Cover_closecret: 'closecret', Cover_spellspin: 'spellspin', Cover_imaword: 'imaword', Cover_crackaword: 'crackaword', Cover_paintpult: 'paintpult', Cover_boxstery: 'boxstery', Cover_dashboree: 'dashboree', Cover_flingdom: 'flingdom', Cover_nogshot: 'nogshot', Cover_taglight: 'taglight', Cover_sortopus: 'sortopus', Cover_typonster: 'typonster', Cover_gridrone: 'gridrone', Cover_creatursue: 'creatursue', Cover_glowkeep: 'glowkeep', Cover_globearth: 'globearth', Cover_pultrick: 'pultrick', Cover_stellore: 'stellore'}}, BrawlBuddiesParts: {to: 'GameParts', of: {BrawlBuddies_adv: 'BrawlBuddies_adv', BrawlBuddies_sets: 'BrawlBuddies_sets', BrawlBuddies_link: 'BrawlBuddies_link', LinkPads: 'LinkPads', LinkScreens: 'LinkScreens', BrawlBuddies_screens: 'BrawlBuddies_screens'}}, PokadifParts: {to: 'GameParts', of: {Pokadif_cases: 'Pokadif_cases', Pokadif_race: 'Pokadif_race', Pokadif_fx: 'Pokadif_fx', Pokadif_iso: 'Pokadif_iso', Pokadif_guests: 'Pokadif_guests', Pokadif_book: 'Pokadif_book', CreatureKit: 'CreatureKit', LootKit: 'LootKit', GameLogos: 'GameLogos', IsoKit: 'IsoKit', IsoProps: 'IsoProps', IsoLook_jungle: 'IsoLook_jungle', IsoLook_cherry: 'IsoLook_cherry', IsoLook_desert: 'IsoLook_desert', IsoLook_snow: 'IsoLook_snow', IsoLook_farm: 'IsoLook_farm', IsoLook_grow: 'IsoLook_grow', IsoLook_lava: 'IsoLook_lava', IsoLook_coral: 'IsoLook_coral', IsoLook_moon: 'IsoLook_moon', IsoLook_castle: 'IsoLook_castle', IsoLook_realm: 'IsoLook_realm', IsoLook_raptor: 'IsoLook_raptor', IsoLook_bolt: 'IsoLook_bolt', IsoLook_wild: 'IsoLook_wild', IsoLook_kitchen: 'IsoLook_kitchen', IsoLook_horde: 'IsoLook_horde', IsoLook_monster: 'IsoLook_monster', IsoLook_myth: 'IsoLook_myth', IsoLook_reef: 'IsoLook_reef', IsoLook_cloud: 'IsoLook_cloud', IsoLook_wizard: 'IsoLook_wizard', IsoLook_gear: 'IsoLook_gear', IsoLook_detective: 'IsoLook_detective', IsoLook_toybox: 'IsoLook_toybox', IsoLook_dust: 'IsoLook_dust'}}, SlaBrallParts: {to: 'GameParts', of: {SlaBrall_cup: 'SlaBrall_cup', SlaBrall_play: 'SlaBrall_play'}}, SoulBopperParts: {to: 'GameParts', of: {SoulBopper_link: 'SoulBopper_link', LinkPads: 'LinkPads', LinkScreens: 'LinkScreens', SoulBopper_screens: 'SoulBopper_screens'}}, SnakizeParts: {to: 'GameParts', of: {Snakize_link: 'Snakize_link', LinkPads: 'LinkPads', LinkScreens: 'LinkScreens', Snakize_screens: 'Snakize_screens'}}, TurboParts: {to: 'GameParts', of: {Turbo_link: 'Turbo_link', LinkPads: 'LinkPads', LinkScreens: 'LinkScreens', Turbo_screens: 'Turbo_screens'}}, PyraDiveParts: {to: 'GameParts', of: {PyraDive_cups: 'PyraDive_cups', PyraDive_play: 'PyraDive_play', LinkPads: 'LinkPads', PyraDive_link: 'PyraDive_link', LinkScreens: 'LinkScreens', PyraDive_screens: 'PyraDive_screens'}}, BlasOffParts: {to: 'GameParts', of: {BlasOff_cups: 'BlasOff_cups', BlasOff_play: 'BlasOff_play', BlasOff_tale: 'BlasOff_tale', LinkPads: 'LinkPads', BlasOff_link: 'BlasOff_link', LinkScreens: 'LinkScreens', BlasOff_screens: 'BlasOff_screens'}}, TDStoriesParts: {to: 'GameParts', of: {TDBook_dragon: 'TDBook_dragon', TDBook_farmer: 'TDBook_farmer', TDBook_farmer2: 'TDBook_farmer2', TDBook_coral: 'TDBook_coral', TDBook_coral2: 'TDBook_coral2'}}, ClosecretParts: {to: 'GameParts', of: {Closecret_words: 'Closecret_words', Closecret_more: 'Closecret_more', Closecret_ranks1: 'Closecret_ranks1', Closecret_ranks2: 'Closecret_ranks2', Closecret_ranks3: 'Closecret_ranks3', Closecret_ranks4: 'Closecret_ranks4', Closecret_far1: 'Closecret_far1', Closecret_far2: 'Closecret_far2', Closecret_far3: 'Closecret_far3', Closecret_maps: 'Closecret_maps', WordSwap: 'WordSwap', Closecret_swap: 'Closecret_swap', Closecret_swapwords: 'Closecret_swapwords', Closecret_swap1: 'Closecret_swap1', Closecret_swap2: 'Closecret_swap2', Closecret_swap3: 'Closecret_swap3', Closecret_swap4: 'Closecret_swap4', Closecret_swap5: 'Closecret_swap5'}}, CrackawordParts: {to: 'GameParts', of: {WordSwap: 'WordSwap', Crackaword_link: 'Crackaword_link', Crackaword_chase: 'Crackaword_chase', Crackaword_more: 'Crackaword_more', Crackaword_daily: 'Crackaword_daily', Crackaword_w3: 'Crackaword_w3', Crackaword_w4: 'Crackaword_w4', Crackaword_w5: 'Crackaword_w5', Crackaword_w6: 'Crackaword_w6', Crackaword_w7: 'Crackaword_w7'}}, SpellspinParts: {to: 'GameParts', of: {LinkRace: 'LinkRace', IsoKit: 'IsoKit', IsoProps: 'IsoProps', IsoPropsBloom: 'IsoPropsBloom', IsoLook_farm: 'IsoLook_farm', IsoLook_jungle: 'IsoLook_jungle', IsoLook_cherry: 'IsoLook_cherry', IsoLook_desert: 'IsoLook_desert', IsoLook_snow: 'IsoLook_snow', IsoLook_coral: 'IsoLook_coral'}}, GOpalmParts: {to: 'GameParts', of: {GOpalm_tricks: 'GOpalm_tricks', GOpalm_link: 'GOpalm_link'}}, NogshotParts: {to: 'GameParts', of: {Nogshot_link: 'Nogshot_link', NogshotTV: 'NogshotTV', Nogshot_live: 'Nogshot_live', Nogshot_cup: 'Nogshot_cup'}}, TaglightParts: {to: 'GameParts', of: {Taglight_sync: 'Taglight_sync', Taglight_link: 'Taglight_link'}}, PaintpultParts: {to: 'GameParts', of: {Paintpult_book: 'Paintpult_book', Paintpult_chase: 'Paintpult_chase', Paintpult_link: 'Paintpult_link'}}, GridroneParts: {to: 'GameParts', of: {GridroneTrail: 'GridroneTrail', GridronePlaces: 'GridronePlaces', GridroneEarth: 'GridroneEarth', GridroneGarden: 'GridroneGarden', GridronePost: 'GridronePost', GridroneRescue: 'GridroneRescue', GridroneStamps: 'GridroneStamps', GridroneIcons: 'GridroneIcons', GridroneTricks: 'GridroneTricks', GridronePages: 'GridronePages', GridroneVoyage: 'GridroneVoyage'}}, ThreeProps: {to: 'ThreeProps', of: {ThreeProps_fm: 'fm', ThreeProps_db: 'db', ThreeProps_pp: 'pp', ThreeProps_fl: 'fl', ThreeProps_gf: 'gf', ThreeProps_sp: 'sp', ThreeProps_gk: 'gk', ThreeProps_cr: 'cr', ThreeProps_cf: 'cf', ThreeProps_ck: 'ck', ThreeProps_rf: 'rf', ThreeProps_ds: 'ds', ThreeProps_lv: 'lv', ThreeProps_sl: 'sl', ThreeProps_cs: 'cs', ThreeProps_yd: 'yd', ThreeProps_mz: 'mz', ThreeProps_sb: 'sb', ThreeProps_bx: 'bx', ThreeProps_ar: 'ar', ThreeProps_gc: 'gc', ThreeProps_as: 'as', ThreeProps_co: 'co', ThreeProps_tf: 'tf', ThreeProps_pd: 'pd', ThreeProps_bo: 'bo', ThreeProps_oc: 'oc', ThreeProps_ps: 'ps', ThreeProps_dz: 'dz', ThreeProps_wn: 'wn', ThreeProps_vo: 'vo', ThreeProps_tk: 'tk'}}};   // 📦 ip-4a: ONLINE these come as Props.sources({name: {src, alt, integrity}}) instead of a tag (Props.need loads them); offline app + tests inline them (INCLUDE_ALSO_). 🔁 jungle · farm · grow stay eager for one round   // 📏 s2a: SciLab_<lab> online = SciLab.sources, loaded when the lab opens (SciLab.need)   // 📏 s4a: a game part online = GameParts.sources, loaded when its mode opens (GameParts.need)   // 📏 b6a: GameFrame = the 🎬 cover frame + GameCovers core + ONE Cover_<id> file per game (online on demand: GameCovers.need)   // 🔤 bg-3: WordEnable (the ENABLE word list, site data) online = LcFull.sources, loaded when 🏆 Lettercraft Full rules opens (WordBoardFull enableReady)
 const INCLUDE_GROUPS_ = {avatar: ['BallSkins', 'AvatarKit']};
-const INCLUDE_SKIP_ = {UiKitPlay: ['Landing', 'Gameroom', 'Achievements', 'Collection', 'Setup', 'Room']};   // 📏 s3: page FILES that leave out an INCLUDE_ALSO_ file (🏠 shell pages = UiKit core only) — keep on ONE line, the harness + offline build read it
+const INCLUDE_SKIP_ = {UiKitPlay: ['Landing', 'Gameroom', 'Achievements', 'Collection', 'Setup', 'Room'], FamilyChat: ['Setup']};   // 📏 s3: page FILES that leave out an INCLUDE_ALSO_ file (🏠 shell pages = UiKit core only) — keep on ONE line, the harness + offline build read it
 const INCLUDE_ONLY_ = {};   // 📡 od-1: file → the ONLY page files that get it from an INCLUDE_ALSO_ list — keep on ONE line, the harness + offline build read it. ⚠️ lk-8f: it also drops a page's OWN include of that file, so never list a shared kit (LinkKit) here — ⚽ 🔥 get their link files through <Game>Parts
 var INCLUDE_PAGE_ = '';   // 📏 s3: the page file doGet is serving (set before evaluate)
 // 📦 size-1 → sm-0 (2026-11-14): includes that are NOT in this project (Apps Script refuses to save a project over ≈ 10.45 MB)
@@ -488,7 +488,11 @@ function getSettingsSheet_() {
 /* 🛡️ wd-1 (✨ polish chat 2026-11-15): the smallest server call — UiKit's no-hang guard checks the line with it when a tab comes back. */
 function wdPing() { return 1; }
 
-function getSettings() {
+// 🔒 ui-chat2: a page may never get the grown-up PIN or a player's PIN code (whoever has them can read the family's messages).
+// Server code reads getSettings_(); everything that goes to a page is publicSettings_(…): AdminPIN is left out, PlayerPIN_<name> says only 'set'.
+function publicSettings_(st) { const o = {}; Object.keys(st || {}).forEach(k => { if (k === 'AdminPIN') return; o[k] = k.indexOf('PlayerPIN_') === 0 ? (st[k] ? 'set' : '') : st[k]; }); return o; }
+function getSettings() { return publicSettings_(getSettings_()); }
+function getSettings_() {
   const sh = getSettingsSheet_();
   const values = sh.getDataRange().getValues();
   values.shift();
@@ -497,7 +501,7 @@ function getSettings() {
   return settings;
 }
 
-function saveSetting(key, value) {
+function saveSetting_(key, value) {   // 🔒 ui-chat2: not callable from a page (it could overwrite a PIN)
   const sh = getSettingsSheet_();
   const values = sh.getDataRange().getValues();
   // 📲 off-2: column C "Updated" = when the value was set (on a replayed offline result: when it was played — OfflineSync.gs).
@@ -519,7 +523,7 @@ function saveSetting(key, value) {
 }
 
 function saveSettings(obj) {
-  Object.keys(obj || {}).forEach(key => saveSetting(key, obj[key]));
+  Object.keys(obj || {}).filter(key => key !== 'AdminPIN' && key.indexOf('PlayerPIN_') !== 0).forEach(key => saveSetting_(key, obj[key]));   // 🔒 PINs only through setAdminPin / setPlayerPin
   return { ok: true };
 }
 
@@ -531,11 +535,11 @@ function saveMusic(name, on, v, at, fx, acc) {   // 🗣️ an-4: + acc = readin
   if (!name) return { ok: false };
   const vol = Math.max(0, Math.min(1, Number(v)));
   const rec = { on: on !== false && on !== 'false', v: isNaN(vol) ? 0.35 : Math.round(vol * 100) / 100, at: Number(at) || Date.now() };
-  let old = null; try { old = JSON.parse(getSettings()['Music_' + name] || 'null'); } catch (e) {}
+  let old = null; try { old = JSON.parse(getSettings_()['Music_' + name] || 'null'); } catch (e) {}
   if (old && Number(old.at) > rec.at) return { ok: true, kept: 'newer' };
   const f = Number(fx); if (fx != null && fx !== '' && !isNaN(f)) rec.fx = Math.round(Math.max(0, Math.min(1, f)) * 100) / 100; else if (old && old.fx != null) rec.fx = old.fx;   // 🔊 an-2
   if (acc != null) rec.acc = /^en-(US|GB|AU)$/.test(String(acc)) ? String(acc) : ''; else if (old && old.acc != null) rec.acc = old.acc;   // 🗣️ an-4
-  saveSetting('Music_' + name, JSON.stringify(rec));
+  saveSetting_('Music_' + name, JSON.stringify(rec));
   return { ok: true };
 }
 
@@ -544,7 +548,7 @@ function saveMusicPicks(name, json) {   // 🎊 24y-c: per-player music picks �
   if (!name) return { ok: false };
   let inc = null; try { inc = JSON.parse(String(json || '')); } catch (e) {}
   if (!inc || typeof inc !== 'object') return { ok: false };
-  let cur = {}; try { cur = JSON.parse(getSettings()['MusicPicks_' + name] || '{}') || {}; } catch (e) { cur = {}; }
+  let cur = {}; try { cur = JSON.parse(getSettings_()['MusicPicks_' + name] || '{}') || {}; } catch (e) { cur = {}; }
   if (typeof cur !== 'object' || Array.isArray(cur)) cur = {};
   let changed = false;
   Object.keys(inc).slice(0, 20).forEach(k => {
@@ -561,7 +565,7 @@ function saveMusicPicks(name, json) {   // 🎊 24y-c: per-player music picks �
   });
   const out = JSON.stringify(cur);
   if (out.length > 6000) return { ok: false, why: 'too big' };   // 🎵 24y-d: ~40 games' picks + days
-  if (changed) saveSetting('MusicPicks_' + name, out);
+  if (changed) saveSetting_('MusicPicks_' + name, out);
   return changed ? { ok: true } : { ok: true, kept: 'newer' };
 }
 
@@ -569,7 +573,7 @@ function saveMusicPicks(name, json) {   // 🎊 24y-c: per-player music picks �
 // The page sends only the NEW finds with a level result; they are added here (checked, never replaced), so two devices can't wipe each other.
 function pkGuestsSave_(name, inc) {
   if (!inc || typeof inc !== 'object' || Array.isArray(inc)) return;
-  let cur = {}; try { cur = JSON.parse(getSettings()['PkGuests_' + name] || '{}') || {}; } catch (e) { cur = {}; }
+  let cur = {}; try { cur = JSON.parse(getSettings_()['PkGuests_' + name] || '{}') || {}; } catch (e) { cur = {}; }
   if (typeof cur !== 'object' || Array.isArray(cur)) cur = {};
   const now = Math.floor(Date.now() / 60000); let changed = false;
   Object.keys(inc).slice(0, 60).forEach(k => {
@@ -580,7 +584,7 @@ function pkGuestsSave_(name, inc) {
     const tricks = Array.from(new Set((old ? String(old[2] || '') : '') + String(v[2] || '').replace(/[^a-z]/g, '').slice(0, 12))).join('');
     cur[k] = [Math.min(9999, (old ? Number(old[0]) || 0 : 0) + n), first[1], tricks, first[3]]; changed = true;
   });
-  const out = JSON.stringify(cur); if (changed && out.length <= 12000) saveSetting('PkGuests_' + name, out);
+  const out = JSON.stringify(cur); if (changed && out.length <= 12000) saveSetting_('PkGuests_' + name, out);
 }
 
 // 🏰⚔️ AvataRealm (ar-r1c-b): a player's setup picks + 🎖️ formation = Settings `AvaRealm_<Name>` (player-based, follows them to every
@@ -602,9 +606,9 @@ function saveAvaRealm(name, json) {
   try { checkPlayer_(name); } catch (e) { return { ok: false }; }
   let p = null; try { p = typeof json === 'string' ? JSON.parse(String(json).slice(0, 4000)) : json; } catch (e) { return { ok: false }; }
   const rec = cleanAvaRealm_(p), key = 'AvaRealm_' + name;
-  let old = null; try { old = JSON.parse(getSettings()[key] || 'null'); } catch (e) {}
+  let old = null; try { old = JSON.parse(getSettings_()[key] || 'null'); } catch (e) {}
   if (old && Number(old.at) > rec.at) return { ok: true, kept: 'newer', pick: old };
-  saveSetting(key, JSON.stringify(rec));
+  saveSetting_(key, JSON.stringify(rec));
   return { ok: true, pick: rec };
 }
 
@@ -620,16 +624,16 @@ function saveFavorites(name, ids, stamp) {
   try { lock.waitLock(10000); } catch (e) { /* save anyway */ }
   try {
     if (dev && at) {
-      const s = getSettings(); let last = null;
+      const s = getSettings_(); let last = null;
       try { last = JSON.parse(s['FavAt_' + name] || 'null'); } catch (e) { last = null; }
       if (last && last.dev === dev && Number(last.at) > at) return { favorites: favoritesFor_(name, s), kept: 'newer' };
     }
-    saveSetting('Fav_' + name, JSON.stringify(clean));
-    if (dev && at) saveSetting('FavAt_' + name, JSON.stringify({ dev: dev, at: at }));
+    saveSetting_('Fav_' + name, JSON.stringify(clean));
+    if (dev && at) saveSetting_('FavAt_' + name, JSON.stringify({ dev: dev, at: at }));
     return { favorites: clean };
   } finally { try { lock.releaseLock(); } catch (e) {} }
 }
-function favoritesFor_(name, settings) { try { const v = JSON.parse((settings || getSettings())['Fav_' + name] || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function favoritesFor_(name, settings) { try { const v = JSON.parse((settings || getSettings_())['Fav_' + name] || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
 
 // Screen-time allowance in minutes for a player's age bracket, e.g. '6-7'.
 // Falls back to a sane default if the bracket is missing/unrecognized so a
@@ -637,7 +641,7 @@ function favoritesFor_(name, settings) { try { const v = JSON.parse((settings ||
 // working timer instead of an instant lock.
 const SCREEN_TIME_DEFAULT_MIN = 20;
 function getScreenTimeMinutesForAge(age) {
-  const settings = getSettings();
+  const settings = getSettings_();
   const key = 'ScreenTime_' + (age || '');
   const val = settings[key];
   const minutes = Number(val);
@@ -647,16 +651,17 @@ function getScreenTimeMinutesForAge(age) {
 // PIN is stored in plain text in the Settings tab — this is a family-tablet
 // speed bump for curious kids, not real access control, so that's fine here.
 function verifyAdminPin(pin) {
-  const settings = getSettings();
+  const settings = getSettings_();
   return String(settings.AdminPIN || '') === String(pin || '');
 }
 
-function setAdminPin(newPin) {
+function setAdminPin(newPin, oldPin) {   // 🔒 ui-chat2: changing it needs the PIN it has now
+  if (String(getSettings_().AdminPIN || '') && !verifyAdminPin(oldPin)) throw new Error('Wrong Admin PIN.');
   const digits = String(newPin || '');
   if (!/^\d{4,8}$/.test(digits)) {
     throw new Error('PIN must be 4 to 8 digits.');
   }
-  return saveSetting('AdminPIN', digits);
+  return saveSetting_('AdminPIN', digits);
 }
 
 // The Progress tab is read once per request (memo cleared whenever progress is saved).
@@ -759,7 +764,8 @@ function getDashboardData() {
     geDaily: safeGlobeDaily_(activePlayers_(listProfilesFull())),   // 🌋 ge-r14: 🌟 today's Daily place family line (nothing while the game is hidden)
     wisDaily: safeWisDaily_(),   // 🃏 Dashboard: 📅 today's WisDeck daily-deck family board   // 👀🧠 Dashboard: 🎯 today's family number board + 🏅 brain levels
     modes: modesData_(activePlayers_(listProfilesFull())),   // ✨ modes-2: 🎯 Try a mode cards (which modes each player has tried)
-    settings: getSettings(),
+    houses: typeof safeHousePoints_ === 'function' ? safeHousePoints_(activePlayers_(listProfilesFull())) : {},   // 🏠 fh-2: points + stars each player brings to their house
+    settings: publicSettings_(getSettings_()),
   };
   out.events = typeof safeEvents_ === 'function' ? safeEvents_(out.players, out.settings) : null;   // 🎪 b5a: today's special day + STEAM week + family goals (Events.gs) — reuses the payload's settings + Scores memo = 0 extra reads
   out.rev = typeof DEPLOY_REV_ !== 'undefined' ? DEPLOY_REV_ : null;   // 🏷️ gr-23: {rev, at} written by tools/deploy.mjs into Rev.gs (deploy copy only)
@@ -770,15 +776,15 @@ function getDashboardData() {
 // Settings `LastSeen` = {name: ms} — set when a player opens the Gameroom (at most one write per player per 10 minutes).
 // The Dashboard sorts players by the newer of that and their last Scores row.
 function touchSeen_(name) {
-  const st = getSettings(), map = jsonSetting_(st, 'LastSeen', {}), now = Date.now();
+  const st = getSettings_(), map = jsonSetting_(st, 'LastSeen', {}), now = Date.now();
   if (map && typeof map === 'object' && map[name] && now - Number(map[name]) < 10 * 60000) return;
   const m = (map && typeof map === 'object') ? map : {};
   m[name] = now;
-  saveSetting('LastSeen', JSON.stringify(m));
+  saveSetting_('LastSeen', JSON.stringify(m));
 }
 function safeSeen_(players) {
   try {
-    const map = jsonSetting_(getSettings(), 'LastSeen', {}) || {}, out = {};
+    const map = jsonSetting_(getSettings_(), 'LastSeen', {}) || {}, out = {};
     players.forEach(p => { out[p.Name] = Number(map[p.Name]) || 0; });
     scoreRows_().forEach(r => { if (out[r.name] !== undefined) { const t = newsDate_(r.date); if (t > out[r.name]) out[r.name] = t; } });
     return out;
@@ -802,7 +808,7 @@ function modeGameName_(id) { const g = BUILT_IN_GAMES.find(x => x.GameID === id)
 function modePublic_(m) { return { game: m.game, gname: modeGameName_(m.game), id: m.id, key: modeKey_(m), name: m.name, icon: m.icon, pitch: m.pitch, route: m.route, link: modeLink_(m), added: m.added || '', group: modeGroupOf_(m) }; }   // 🗂️ mg-1 group
 // Which modes each player has played: {name: {'game:id': true}} — Scores, Feats and Settings are read once (memos).
 function modesTriedAll_(names, st) {
-  st = st || getSettings();
+  st = st || getSettings_();
   const out = {}, want = {}, boards = {}, feats = {};
   names.forEach(n => { out[n] = {}; want[n] = true; });
   MODES_.forEach(m => {
@@ -837,10 +843,10 @@ function markModeTried(name, game, id) {
   const m = MODES_.find(x => x.game === game && x.id === id);
   if (!name || !m) return { ok: false };
   if (!listProfilesFull().some(p => p.Name === name)) return { ok: false };
-  const st = getSettings(), led = jsonSetting_(st, 'ModesTried_' + name, []), list = Array.isArray(led) ? led.filter(k => typeof k === 'string') : [], k = modeKey_(m);
+  const st = getSettings_(), led = jsonSetting_(st, 'ModesTried_' + name, []), list = Array.isArray(led) ? led.filter(k => typeof k === 'string') : [], k = modeKey_(m);
   if (list.indexOf(k) >= 0) return { ok: true, already: true };
   list.push(k);
-  saveSetting('ModesTried_' + name, JSON.stringify(list.slice(-200)));
+  saveSetting_('ModesTried_' + name, JSON.stringify(list.slice(-200)));
   return { ok: true };
 }
 // Dashboard / Gameroom payload: the list + which modes each player has tried (keys only).
@@ -895,7 +901,7 @@ function newsFor_(players, now) {
   RECORD_GAMES.filter(id => !played[id] && info[id] && info[id].Status === 'Live').slice(0, 2).forEach(id => out.push({ kind: 'try', id: id, name: info[id].GameName, icon: info[id].Icon, route: info[id].PageRoute }));
   milestoneNews_(rows, info, t).forEach(n => out.push(n));
   raceNews_(players, info).forEach(n => out.push(n));
-  const st = getSettings();
+  const st = getSettings_();
   players.forEach(p => {
     const gl = jsonSetting_(st, 'Gifts_' + p.Name, []), mail = Array.isArray(gl) ? gl.filter(g => g && !g.opened).length : 0;
     if (mail) out.push({ kind: 'mail', player: p.Name, count: mail });
@@ -969,13 +975,13 @@ function saveFamilyCup(name, info) {
   if (!names[by] || !names[cap]) return { ok: false };
   const rec = { captain: cap, by: by, team: String(info.team || cap + "'s team").slice(0, 40), size: Math.max(0, Math.min(11, Number(info.size) || 0)),
     level: Math.max(0, Math.min(5, Math.floor(Number(info.level) || 0))), at: new Date().toISOString() };
-  saveSetting('FamilyCup', JSON.stringify(rec));
+  saveSetting_('FamilyCup', JSON.stringify(rec));
   return { ok: true, cup: rec };
 }
 // 🏆 bg-4 (🏆 Board Games chat, 2026-12-11): ➗ Algebros (number-board) + 🔤 Lettercraft (word-board) 📕 full rules —
 // 🧑 My Ladder = Settings BoardLadder_<Name> {nb, wb} · 👨‍👩‍👧 Family Cup = BoardCup_<nb|wb> (the running / last cup) + BoardCups_<nb|wb> (winners)
 // · 💾 the waiting match = BoardMatch_<numberboard|wordboard>:<key>. The rating step = BoardRules.html ladderApply (keep the two in step).
-// A result counts once (its id) → an offline replay or a retry never counts twice; the newest cup / match wins. Pages read them from getSettings().
+// A result counts once (its id) → an offline replay or a retry never counts twice; the newest cup / match wins. Pages read them from getSettings_().
 const BOARD_G_ = { 'number-board': 'nb', 'word-board': 'wb' };
 const BOARD_BOTS_ = [600, 800, 1000, 1200, 1500, 1800];
 function boardJson_(st, key, d) { try { const v = st[key]; return v ? JSON.parse(v) : d; } catch (e) { return d; } }
@@ -1006,10 +1012,10 @@ function saveBoardResult(gameId, json) {
   const clean = { id: String(res.id || '').slice(0, 40), at: Number(res.at) || Date.now(), cup: res.cup ? 1 : 0,
     p: res.p.map(p => ({ name: String((p && p.name) || '').slice(0, 40), bot: !!(p && p.bot), blvl: Math.max(0, Math.min(5, Math.floor(Number(p && p.blvl) || 0))), score: Math.round(Number(p && p.score) || 0) })) };
   if (!clean.id || clean.p.every(p => p.bot) || clean.p.some(p => !p.bot && !known[p.name])) return { ok: false };
-  const st = getSettings(), lads = {};
+  const st = getSettings_(), lads = {};
   clean.p.forEach(p => { if (!p.bot) lads[p.name] = boardJson_(st, 'BoardLadder_' + p.name, {}) || {}; });
   const ch = boardLadderApply_(lads, g, clean);
-  ch.forEach(c => saveSetting('BoardLadder_' + c.name, JSON.stringify(lads[c.name])));
+  ch.forEach(c => saveSetting_('BoardLadder_' + c.name, JSON.stringify(lads[c.name])));
   return { ok: true, changes: ch, ladders: lads };
 }
 function saveBoardCup(gameId, json) {
@@ -1019,15 +1025,15 @@ function saveBoardCup(gameId, json) {
   if (!c || typeof c !== 'object' || !Array.isArray(c.seats) || c.seats.length < 2 || c.seats.length > 8 || !Array.isArray(c.games) || c.games.length > 40) return { ok: false };
   c.id = String(c.id || '').slice(0, 40); c.at = Number(c.at) || Date.now(); c.g = g;
   c.seats = c.seats.map(s => ({ name: String((s && s.name) || '').slice(0, 40), bot: !!(s && s.bot), blvl: s && s.bot ? Math.max(0, Math.min(5, Number(s.blvl) | 0)) : undefined }));
-  const st = getSettings(), key = 'BoardCup_' + g, old = boardJson_(st, key, null);
+  const st = getSettings_(), key = 'BoardCup_' + g, old = boardJson_(st, key, null);
   if (old && Number(old.at) > c.at) return { ok: true, kept: 'newer', cup: old };
-  saveSetting(key, JSON.stringify(c));
+  saveSetting_(key, JSON.stringify(c));
   const W = c.done && !c.stopped && c.seats[Number(c.win)];
   if (W) {
     const hk = 'BoardCups_' + g, list = boardJson_(st, hk, []) || [];
     if (!list.some(x => x && x.id === c.id)) {
       list.unshift({ id: c.id, at: Number(c.end) || c.at, win: W.name, bot: W.bot, fmt: c.fmt === 'ko' ? 'ko' : 'rr', n: c.seats.length, people: c.seats.filter(s => !s.bot).map(s => s.name) });
-      saveSetting(hk, JSON.stringify(list.slice(0, 12)));
+      saveSetting_(hk, JSON.stringify(list.slice(0, 12)));
     }
   }
   return { ok: true };
@@ -1038,9 +1044,9 @@ function saveBoardMatch(gameId, key, json) {
   const raw = String(json || ''); if (raw.length > 20000) return { ok: false, why: 'too big' };
   let m = null; try { m = JSON.parse(raw); } catch (e) {}
   if (!m || typeof m !== 'object') return { ok: false };
-  const sk = 'BoardMatch_' + key, old = boardJson_(getSettings(), sk, null), at = Number(m.savedAt || m.cleared) || 0;
+  const sk = 'BoardMatch_' + key, old = boardJson_(getSettings_(), sk, null), at = Number(m.savedAt || m.cleared) || 0;
   if (old && Number(old.savedAt || old.cleared) > at) return { ok: true, kept: 'newer' };
-  saveSetting(sk, m.cleared ? JSON.stringify({ cleared: at }) : raw);
+  saveSetting_(sk, m.cleared ? JSON.stringify({ cleared: at }) : raw);
   return { ok: true };
 }
 function savePlayerBirthday(name, mmdd, adminPin) {
@@ -1049,7 +1055,7 @@ function savePlayerBirthday(name, mmdd, adminPin) {
   const v = String(mmdd || '');
   const m = v.match(/^(\d{2})-(\d{2})$/);
   if (v && !(m && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][+m[1] - 1])) throw new Error('Pick a month and a day.');
-  saveSetting('Birthday_' + name, v);
+  saveSetting_('Birthday_' + name, v);
   return { ok: true, birthday: v };
 }
 
@@ -1087,7 +1093,7 @@ function getGameroomData(player) {
   const records = {};
   Object.keys(progress).forEach(id => { records[id] = recordsFor_(id, actives); });
   const me = profile ? getLeaderboard().filter(x => x.name === player)[0] : null;
-  const settings = getSettings();   // 📚 gr-15a: read once (settings + books)
+  const settings = getSettings_();   // 📚 gr-15a: read once (settings + books)
   return {
     games: games,
     newOrder: gameNewOrder_(),   // 🆕 gro-1
@@ -1097,7 +1103,7 @@ function getGameroomData(player) {
     progress: progress,
     trophies: me ? me.tokenCount : 0,
     modes: profile ? modesData_([profile]) : modesData_([]),   // ✨ modes-2: mode chips + ✨ Modes you haven't tried
-    settings: settings,
+    settings: publicSettings_(settings),
     books: booksFor_(settings, player),   // 📚 gr-15a: Books Corner locks / ✨ new / language (same Settings read)
   };
 }
@@ -1109,26 +1115,26 @@ function getGameroomData(player) {
 const BOOK_IDS_ = ['st1', 'st2', 'st3', 'st4', 'st5', 'st6', 'is1'];
 function booksList_(v) { try { const x = JSON.parse(String(v || '[]')); return Array.isArray(x) ? x.map(String).filter(id => BOOK_IDS_.indexOf(id) >= 0) : []; } catch (e) { return []; } }
 function booksFor_(settings, player) {
-  const s = settings || getSettings(), all = s.BooksAll === true || String(s.BooksAll || '').toUpperCase() === 'TRUE';
+  const s = settings || getSettings_(), all = s.BooksAll === true || String(s.BooksAll || '').toUpperCase() === 'TRUE';
   return { open: booksList_(s.BooksOpen), all: all, seen: player ? booksList_(s['BooksSeen_' + player]) : [], lang: player && s['BooksLang_' + player] === 'th' ? 'th' : (player && s['BooksLang_' + player] === 'en' ? 'en' : ''),
     me: player ? parseAvatar_(s['Avatar_' + player]) : null };   // 🧑 gr-15c: YOUR avatar is drawn in the book's pictures (same Settings read)
 }
 function bookOpen(id) {   // 🧳 Avateer calls this at a chapter's end (📨 Dev chat) — the book opens for everyone
   id = String(id || ''); if (BOOK_IDS_.indexOf(id) < 0) return { ok: false, error: 'book' };
   const lock = LockService.getScriptLock(); try { lock.waitLock(10000); } catch (e) {}
-  try { const cur = booksList_(getSettings().BooksOpen); if (cur.indexOf(id) < 0) { cur.push(id); saveSetting('BooksOpen', JSON.stringify(cur)); } return { ok: true, open: cur }; }
+  try { const cur = booksList_(getSettings_().BooksOpen); if (cur.indexOf(id) < 0) { cur.push(id); saveSetting_('BooksOpen', JSON.stringify(cur)); } return { ok: true, open: cur }; }
   finally { try { lock.releaseLock(); } catch (e) {} }
 }
 function markBooksSeen(name, ids) {
   name = String(name || '').slice(0, 40); if (!name) return { ok: false };
   const add = (Array.isArray(ids) ? ids : [ids]).map(String).filter(id => BOOK_IDS_.indexOf(id) >= 0); if (!add.length) return { ok: true, seen: [] };
-  const cur = booksList_(getSettings()['BooksSeen_' + name]); add.forEach(id => { if (cur.indexOf(id) < 0) cur.push(id); });
-  saveSetting('BooksSeen_' + name, JSON.stringify(cur)); return { ok: true, seen: cur };
+  const cur = booksList_(getSettings_()['BooksSeen_' + name]); add.forEach(id => { if (cur.indexOf(id) < 0) cur.push(id); });
+  saveSetting_('BooksSeen_' + name, JSON.stringify(cur)); return { ok: true, seen: cur };
 }
-function setBookLang(name, lang) { name = String(name || '').slice(0, 40); if (!name) return { ok: false }; saveSetting('BooksLang_' + name, lang === 'th' ? 'th' : 'en'); return { ok: true }; }
+function setBookLang(name, lang) { name = String(name || '').slice(0, 40); if (!name) return { ok: false }; saveSetting_('BooksLang_' + name, lang === 'th' ? 'th' : 'en'); return { ok: true }; }
 function setBooksAll(pin, on) {   // ⚙️ the grown-up switch inside the 📚 Books Corner
   if (!verifyAdminPin(pin)) return { ok: false, error: 'pin' };
-  saveSetting('BooksAll', on ? 'TRUE' : 'FALSE'); return { ok: true, all: !!on };
+  saveSetting_('BooksAll', on ? 'TRUE' : 'FALSE'); return { ok: true, all: !!on };
 }
 
 function getAchievementsData(player) {
@@ -1151,12 +1157,12 @@ function getAchievementsData(player) {
     boards: allBoards_(players),
     players: players.map(p => p.Name),
     recentScores: rankRecent_(recentScores_(players, 10), allBoards_(players)),
-    settings: getSettings(),
+    settings: publicSettings_(getSettings_()),
   };
 }
 
 function getAdminData() {
-  return { players: listProfilesFull(), settings: getSettings() };
+  return { players: listProfilesFull(), settings: publicSettings_(getSettings_()) };
 }
 
 /* ============ BUILT-IN GAMES (registered automatically) ============ */
@@ -1214,9 +1220,9 @@ function getMazeData(player) {
   const players = activePlayers_(listProfilesFull()).map(p => ({ Name: p.Name, Age: p.Age || '' }));
   const progress = {};
   players.forEach(p => { progress[p.Name] = mazeProgressFor_(p.Name); });
-  const st = getSettings(), avatars = {};
+  const st = getSettings_(), avatars = {};
   players.forEach(p => { avatars[p.Name] = parseAvatar_(st['Avatar_' + p.Name]); });   // 🧑 your avatar walks the maze (11w)
-  return { players: players, progress: progress, records: recordsFor_('maze', players), settings: st, avatars: avatars, player: player || '' };
+  return { players: players, progress: progress, records: recordsFor_('maze', players), settings: publicSettings_(st), avatars: avatars, player: player || '' };
 }
 
 // Called when a level is cleared. Merges on the server (never lowers the
@@ -1261,7 +1267,7 @@ function getLevelGameData(gameId, player) {
   const players = activePlayers_(listProfilesFull()).map(p => ({ Name: p.Name, Age: p.Age || '' }));
   const progress = {};
   players.forEach(p => { progress[p.Name] = levelProgressFor_(p.Name, gameId); });
-  const out = { players: players, progress: progress, settings: getSettings(), player: player || '' };
+  const out = { players: players, progress: progress, settings: publicSettings_(getSettings_()), player: player || '' };
   // Pinball: how many ball skins each player has unlocked (Collection line "ballskin").
   // Dodgy Hopper: every player's avatar (the hopper is your own avatar).
   if (gameId === 'turbo') out.ghosts = ghostSummaries_('turbo', players);
@@ -1304,13 +1310,13 @@ function getLevelGameData(gameId, player) {
   if (gameId === 'flingdom') { out.progressSiege = {}; players.forEach(p => { out.progressSiege[p.Name] = levelProgressFor_(p.Name, 'flingsiege'); }); }   // 🏰 fl-s1b: the Siege Yard board   // 🏹 fl-c3b: the page shows the Flingbow 🎯 Target board too
   if (gameId === 'flingdom') { const all = activePlayers_(listProfilesFull()); out.javSkins = {}; out.bowRack = {}; all.forEach(p => { const w = itemsFor_(p.Name, all).ways; out.javSkins[p.Name] = (w.javskin || []).map(Boolean); out.bowRack[p.Name] = (w.bowrack || []).map(Boolean); }); }   // 🗡️ fl-j2: which themed javelins each player owns (Collection line javskin ways, JavSkins.WAYS order)   // 🏹 fl-c4a: + the Bow Rack (Collection line bowrack ways, BowRack.WAYS order) — one itemsFor_ per player
   if (gameId === 'pyraspike') { const all = activePlayers_(listProfilesFull()); out.ballSkins = {}; out.tableSkins = {}; all.forEach(p => { const o = itemsFor_(p.Name, all).owned; out.ballSkins[p.Name] = o.ballskin || 0; out.tableSkins[p.Name] = o.tableskin || 0; }); out.bombs = bopperData_(players); }   // 🎨 PyraDive pd-4c: 🎱 ball skins · 🏓 table looks · 💣 Soul Bopper bombs for 🌀 Spark Party
-  if (gameId === 'pyraspike') { const st = getSettings(); out.looks = {}; activePlayers_(listProfilesFull()).forEach(p => { try { const v = st['PyraLooks_' + p.Name]; if (v) out.looks[p.Name] = JSON.parse(v); } catch (e) {} }); }   // 🎨 pd-4e: each player's picked looks (server row PyraLooks_<Name>)
+  if (gameId === 'pyraspike') { const st = getSettings_(); out.looks = {}; activePlayers_(listProfilesFull()).forEach(p => { try { const v = st['PyraLooks_' + p.Name]; if (v) out.looks[p.Name] = JSON.parse(v); } catch (e) {} }); }   // 🎨 pd-4e: each player's picked looks (server row PyraLooks_<Name>)
   return out;
 }
 // 👀🧠 Eyes Brain Riot (11k round 4): 🎯 daily family number — the same 12 (8 digits + 4 letters, 24ink-x3; was 8 digits) for everyone today (made on the page from the date),
 // ONE try per player per day, kept in Settings EyesDaily = {date, scores: {name: {score, right, secs}}}; 🏅 Brain level = feat longest (longest number remembered perfectly)
 function eyesDaily_() {
-  const d = jsonSetting_(getSettings(), 'EyesDaily', {}) || {}, today = today_(), sc = d.date === today && d.scores ? d.scores : {};
+  const d = jsonSetting_(getSettings_(), 'EyesDaily', {}) || {}, today = today_(), sc = d.date === today && d.scores ? d.scores : {};
   return { date: today, board: Object.keys(sc).map(k => ({ name: k, score: Number(sc[k].score) || 0, right: Number(sc[k].right) || 0, len: Number(sc[k].len) || 8, secs: Number(sc[k].secs) || 0 })).sort((a, b) => b.score - a.score || a.secs - b.secs) };
 }
 function brainLevels_(players) { const names = {}, out = {}; players.forEach(p => { names[p.Name] = true; }); featRows_().forEach(r => { if (r.game === 'eyes-brain' && r.stat === 'longest' && names[r.name]) out[r.name] = Math.max(out[r.name] || 0, Number(r.value) || 0); }); return out; }
@@ -1322,9 +1328,9 @@ function saveEyesDaily(name, rec) {
   if (r.date && r.date !== today) return { already: false, late: true, daily: eyesDaily_() };   // a page left open past midnight
   const lock = LockService.getScriptLock(); lock.waitLock(10000); let first = false, right = 0, len = 8;
   try {
-    let d = jsonSetting_(getSettings(), 'EyesDaily', {}) || {}; if (d.date !== today || !d.scores) d = { date: today, scores: {} };
+    let d = jsonSetting_(getSettings_(), 'EyesDaily', {}) || {}; if (d.date !== today || !d.scores) d = { date: today, scores: {} };
     // 24ink-x3: the page sends len (12); a page still open from before the push sends none = the old 8-digit number. Score cap 5000 ≫ the best 12 (12 × 10 × 2 × 1.3 × 1.5 × 1.2 ≈ 562).
-    if (!d.scores[name]) { len = Number(r.len) === 12 ? 12 : 8; right = Math.max(0, Math.min(len, Math.floor(Number(r.right) || 0))); d.scores[name] = { score: Math.max(0, Math.min(5000, Math.round(Number(r.score) || 0))), right: right, len: len, secs: Math.max(0, Math.min(3600, Math.round(Number(r.secs) || 0))) }; saveSetting('EyesDaily', JSON.stringify(d)); first = true; }
+    if (!d.scores[name]) { len = Number(r.len) === 12 ? 12 : 8; right = Math.max(0, Math.min(len, Math.floor(Number(r.right) || 0))); d.scores[name] = { score: Math.max(0, Math.min(5000, Math.round(Number(r.score) || 0))), right: right, len: len, secs: Math.max(0, Math.min(3600, Math.round(Number(r.secs) || 0))) }; saveSetting_('EyesDaily', JSON.stringify(d)); first = true; }
   } finally { lock.releaseLock(); }
   const out = { already: !first, daily: eyesDaily_() };
   if (first) out.feats = safeRecordFeats_(name, 'eyes-brain', { daily: 1, digits: right, perfects: right === len ? 1 : 0, longest: right === len ? len : 0 });
@@ -1332,11 +1338,11 @@ function saveEyesDaily(name, rec) {
 }
 // 🎁 daily treasure counters (today): best run of perfect rounds + longest Challenge
 function ebrDaily_(name, stats) {
-  try { const d = dailyRoom_(getSettings(), name, today_()); d.ebrRow = Math.max(d.ebrRow || 0, Number(stats.bestCombo) || 0); d.ebrLen = Math.max(d.ebrLen || 0, Number(stats.challenge) || 0); saveSetting('Daily_' + name, JSON.stringify(d)); } catch (e) { console.error('eyes daily: ' + e.message); }
+  try { const d = dailyRoom_(getSettings_(), name, today_()); d.ebrRow = Math.max(d.ebrRow || 0, Number(stats.bestCombo) || 0); d.ebrLen = Math.max(d.ebrLen || 0, Number(stats.challenge) || 0); saveSetting_('Daily_' + name, JSON.stringify(d)); } catch (e) { console.error('eyes daily: ' + e.message); }
 }
 // ⬛ Polyplot: per player {journal (Settings Polyplot_<Name>), trails owned (item line polytrail)}
 function polyplotData_(players) {
-  const st = getSettings(), all = activePlayers_(listProfilesFull()), out = {};
+  const st = getSettings_(), all = activePlayers_(listProfilesFull()), out = {};
   players.forEach(p => { let j = {}; try { j = JSON.parse(st['Polyplot_' + p.Name] || '{}') || {}; } catch (e) { j = {}; }
     let trails = 0; try { trails = itemsFor_(p.Name, all).owned.polytrail || 0; } catch (e) {}
     out[p.Name] = { journal: { kinds: j.kinds || {}, coins: j.coins || {} }, trails: trails }; });
@@ -1346,18 +1352,18 @@ function polyplotData_(players) {
 const PP_FIELD_ = ['calm', 'energetic', 'lazy', 'enraged'], PP_HIDDEN_ = ['egg', 'mole', 'mimic', 'ghost', 'legend'];
 function polyplotSave_(name, stats) {
   try {
-    const st = getSettings(), jr = stats.jr;
+    const st = getSettings_(), jr = stats.jr;
     if (jr && PP_THEMES_.indexOf(jr.theme) >= 0) {
       let j = {}; try { j = JSON.parse(st['Polyplot_' + name] || '{}') || {}; } catch (e) { j = {}; }
       j.kinds = j.kinds || {}; j.coins = j.coins || {}; const K = j.kinds[jr.theme] = j.kinds[jr.theme] || {};
       Object.keys(jr.kinds || {}).forEach(k => { const v = Math.floor(Number(jr.kinds[k])); if (/^[a-z]{2,12}$/.test(k) && v > 0) K[k] = (K[k] || 0) + Math.min(v, 99); });
       j.coins[jr.theme] = (j.coins[jr.theme] || 0) + Math.max(0, Math.min(500, Math.floor(Number(jr.coins) || 0)));
-      saveSetting('Polyplot_' + name, JSON.stringify(j));
+      saveSetting_('Polyplot_' + name, JSON.stringify(j));
       const field = PP_FIELD_.filter(k => K[k] > 0).length + (PP_HIDDEN_.some(k => K[k] > 0) ? 1 : 0);
       if (field > 0) stats['jc_' + jr.theme] = field;
       const tot = Object.keys(K).reduce((a, k) => a + K[k], 0); if (tot > 0) stats['jt_' + jr.theme] = tot;
     }
-    const d = dailyRoom_(st, name, today_()); d.ppCatch = (d.ppCatch || 0) + (Number(stats.catches) || 0); d.ppChain = Math.max(d.ppChain || 0, Number(stats.bestChain) || 0); saveSetting('Daily_' + name, JSON.stringify(d));
+    const d = dailyRoom_(st, name, today_()); d.ppCatch = (d.ppCatch || 0) + (Number(stats.catches) || 0); d.ppChain = Math.max(d.ppChain || 0, Number(stats.bestChain) || 0); saveSetting_('Daily_' + name, JSON.stringify(d));
   } catch (e) { console.error('polyplot save: ' + e.message); }
   delete stats.jr;
 }
@@ -1378,7 +1384,7 @@ function bopperInfo_(f) {
 }
 // 🎁 daily treasure counters (today): blocks broken + pops that caught 2 or more
 function bopperDaily_(name, stats) {
-  try { const d = dailyRoom_(getSettings(), name, today_()); d.sbBlocks = (d.sbBlocks || 0) + (Number(stats.blocks) || 0); if ((Number(stats.multi) || 0) >= 2) d.sbMulti = (d.sbMulti || 0) + 1; d.sbHits = (d.sbHits || 0) + (Number(stats.hits) || 0); saveSetting('Daily_' + name, JSON.stringify(d)); } catch (e) { console.error('bopper daily: ' + e.message); }
+  try { const d = dailyRoom_(getSettings_(), name, today_()); d.sbBlocks = (d.sbBlocks || 0) + (Number(stats.blocks) || 0); if ((Number(stats.multi) || 0) >= 2) d.sbMulti = (d.sbMulti || 0) + 1; d.sbHits = (d.sbHits || 0) + (Number(stats.hits) || 0); saveSetting_('Daily_' + name, JSON.stringify(d)); } catch (e) { console.error('bopper daily: ' + e.message); }
 }
 // BeatCorner: one record per song in Settings Beat_<Name> = {level: {song: {score, acc, stars, passed, combo}}}; passing 5 songs in a level clears it (badge + next level).
 const BEAT_SONGS_ = 10, BEAT_TO_CLEAR_ = 5;
@@ -1389,10 +1395,10 @@ function saveBeatSong(name, levelIndex, songIndex, rec, extra) {
   const r = rec || {}, lock = LockService.getScriptLock(); lock.waitLock(10000);
   let all, passedCount;
   try {
-    all = jsonSetting_(getSettings(), 'Beat_' + name, {});
+    all = jsonSetting_(getSettings_(), 'Beat_' + name, {});
     const L = all[lvl] || (all[lvl] = {}), o = L[song] || {};
     L[song] = { score: Math.max(Number(o.score) || 0, Math.round(Number(r.score) || 0)), acc: Math.max(Number(o.acc) || 0, Math.min(1, Number(r.acc) || 0)), stars: Math.max(Number(o.stars) || 0, Math.min(3, Number(r.stars) || 0)), passed: !!(o.passed || r.passed), combo: Math.max(Number(o.combo) || 0, Number(r.combo) || 0) };
-    saveSetting('Beat_' + name, JSON.stringify(all));
+    saveSetting_('Beat_' + name, JSON.stringify(all));
     passedCount = Object.keys(L).filter(k => L[k] && L[k].passed).length;
   } finally { lock.releaseLock(); }
   const res = saveLevelResult('beat-corner', name, lvl, Object.assign({}, extra || {}, { score: Math.round(Number(r.score) || 0), stars: Number(r.stars) || 0, cleared: passedCount >= BEAT_TO_CLEAR_ }));
@@ -1529,10 +1535,10 @@ function saveBeatPart(part, name, levelIndex, songIndex, rec, extra) {
   const r = rec || {}, lock = LockService.getScriptLock(); lock.waitLock(10000);
   let all, passedCount;
   try {
-    all = jsonSetting_(getSettings(), P.key + name, {});
+    all = jsonSetting_(getSettings_(), P.key + name, {});
     const L = all[lvl] || (all[lvl] = {}), o = L[song] || {};
     L[song] = { score: Math.max(Number(o.score) || 0, Math.round(Number(r.score) || 0)), acc: Math.max(Number(o.acc) || 0, Math.min(1, Number(r.acc) || 0)), stars: Math.max(Number(o.stars) || 0, Math.min(3, Number(r.stars) || 0)), passed: !!(o.passed || r.passed), combo: Math.max(Number(o.combo) || 0, Number(r.combo) || 0) };
-    saveSetting(P.key + name, JSON.stringify(all));
+    saveSetting_(P.key + name, JSON.stringify(all));
     passedCount = Object.keys(L).filter(k => L[k] && L[k].passed).length;
   } finally { lock.releaseLock(); }
   const res = saveLevelResult(P.gid, name, lvl, Object.assign({}, extra || {}, { score: Math.round(Number(r.score) || 0), stars: Number(r.stars) || 0, cleared: passedCount >= BEAT_PART_CLEAR_ }));
@@ -1717,8 +1723,8 @@ function getGameLeaders(gameId, who) {   // 🎪 b5c: + who (the cover's player)
   }
   const out = Object.keys(P).map(n => { const m = P[n]; m.pts.stars = m.stars * 20; m.pts.plays = Math.min(250, m.plays * 5); m.total = m.pts.levels + m.pts.score + m.pts.time + m.pts.stars + m.pts.plays; return m; })
     .sort((a, b) => b.total - a.total || b.levels - a.levels || a.name.localeCompare(b.name));
-  const st = getSettings();
-  out.forEach(m => { m.avatar = parseAvatar_(st['Avatar_' + m.name]); });
+  const st = getSettings_();
+  out.forEach(m => { m.avatar = parseAvatar_(st['Avatar_' + m.name]); m.house = st['House_' + m.name] || ''; });
   const byScore = rows.some(r => r.score > 0);
   const events = typeof eventsForCover_ === 'function' ? eventsForCover_(players, st, String(who || '')) : null;   // 🎪 b5c: same players + Scores + Settings memo = 0 extra reads
   const boards = coverBoards_(rows, out, byScore); boards.cup = typeof eventCupBoard_ === 'function' ? eventCupBoard_(events, gameId) : [];   // 🏆 b5d: Weekend Cup champions on the cover
@@ -1866,7 +1872,7 @@ function savePlayerTheme(name, theme, pin) {
   if (THEME_KEYS.indexOf(theme) === -1) throw new Error('Unknown look.');
   if (!listProfilesFull().some(p => p.Name === name)) throw new Error('Unknown player.');
   checkPlayerPin_(name, pin);   // only the player (their PIN) can change their look
-  saveSetting('Theme_' + name, theme);
+  saveSetting_('Theme_' + name, theme);
   try { safeRecordFeats_(name, 'app', { looks: 1 }); } catch (e) {}
   return { name: name, theme: theme };
 }
@@ -1896,7 +1902,7 @@ function miniProgressAll_(names) {
 }
 function getMiniData(player) {
   const players = activePlayers_(listProfilesFull()).map(p => ({ Name: p.Name, Age: p.Age || '' }));
-  return { players: players, progress: miniProgressAll_(players.map(p => p.Name)), settings: getSettings(), player: player || '' };
+  return { players: players, progress: miniProgressAll_(players.map(p => p.Name)), settings: publicSettings_(getSettings_()), player: player || '' };
 }
 // A stage was cleared (or a speed round finished). Merges under a lock:
 // never lowers the stage, never duplicates a badge, logs a Scores row.
@@ -2084,7 +2090,7 @@ function wisCardRows_() {
 }
 // 📅 Daily deck: 5 questions a day, the same for the whole family (made on the page from the date); ONE try per player per day → Settings WisDaily
 function wisDaily_() {
-  const d = jsonSetting_(getSettings(), 'WisDaily', {}) || {}, today = today_(), sc = d.date === today && d.scores ? d.scores : {};
+  const d = jsonSetting_(getSettings_(), 'WisDaily', {}) || {}, today = today_(), sc = d.date === today && d.scores ? d.scores : {};
   return { date: today, board: Object.keys(sc).map(k => ({ name: k, score: Number(sc[k].score) || 0, right: Number(sc[k].right) || 0 })).sort((a, b) => b.score - a.score || b.right - a.right) };
 }
 function safeGridDaily_(players) { try { return gridroneDaily_(players); } catch (e) { return null; } }   // 🎴 gr-30
@@ -2119,9 +2125,9 @@ function saveWisDaily(name, rec) {
   const r = rec || {}, today = today_(); if (r.date && r.date !== today) return { already: false, late: true, daily: wisDaily_() };
   const lock = LockService.getScriptLock(); lock.waitLock(10000); let first = false;
   try {
-    let d = jsonSetting_(getSettings(), 'WisDaily', {}) || {}; if (d.date !== today || !d.scores) d = { date: today, scores: {} };
-    if (!d.scores[name]) { d.scores[name] = { score: Math.max(0, Math.min(5000, Math.round(Number(r.score) || 0))), right: Math.max(0, Math.min(5, Math.floor(Number(r.right) || 0))) }; saveSetting('WisDaily', JSON.stringify(d)); first = true;
-      try { const dd = dailyRoom_(getSettings(), name, today); dd.wdDaily = 1; saveSetting('Daily_' + name, JSON.stringify(dd)); } catch (e) {} }
+    let d = jsonSetting_(getSettings_(), 'WisDaily', {}) || {}; if (d.date !== today || !d.scores) d = { date: today, scores: {} };
+    if (!d.scores[name]) { d.scores[name] = { score: Math.max(0, Math.min(5000, Math.round(Number(r.score) || 0))), right: Math.max(0, Math.min(5, Math.floor(Number(r.right) || 0))) }; saveSetting_('WisDaily', JSON.stringify(d)); first = true;
+      try { const dd = dailyRoom_(getSettings_(), name, today); dd.wdDaily = 1; saveSetting_('Daily_' + name, JSON.stringify(dd)); } catch (e) {} }
   } finally { lock.releaseLock(); }
   const out = { already: !first, daily: wisDaily_() };
   if (first) { out.feats = safeRecordFeats_(name, 'wisdeck', { daily: 1, right: Math.max(0, Math.min(5, Math.floor(Number(r.right) || 0))) }); if (Array.isArray(r.won) && r.won.length) out.deck = saveWisDeck(name, { won: r.won, lv: 1 }).deck; }
@@ -2134,7 +2140,7 @@ function nogDayOf_(day) { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(day ||
   return { seed: seed, par: wd === 0 || wd === 6 ? 5 : ((seed * 2654435761) >>> 0) % 7 < 3 ? 3 : 4 }; }
 function nogStreakNow_(st, name, today) { const s = jsonSetting_(st, 'NogStreak_' + name, null); if (!s || !s.last) return 0; return s.last === today || s.last === cwDayBefore_(today) ? Math.max(0, Number(s.run) || 0) : 0; }
 function nogDaily_(players) {
-  const st = getSettings(), today = today_(), day = nogDayOf_(today), d = jsonSetting_(st, 'NogDaily', {}) || {}, rows = d.date === today && d.rows ? d.rows : {}, board = {}, streaks = {};
+  const st = getSettings_(), today = today_(), day = nogDayOf_(today), d = jsonSetting_(st, 'NogDaily', {}) || {}, rows = d.date === today && d.rows ? d.rows : {}, board = {}, streaks = {};
   (players || activePlayers_(listProfilesFull())).forEach(p => { const n = nogStreakNow_(st, p.Name, today); if (n) streaks[p.Name] = n; });
   Object.keys(rows).forEach(k => { const r = rows[k] || {}; board[k] = { strokes: Number(r.strokes) || 0, par: day.par, lvl: Number(r.lvl) || 0, streak: streaks[k] || 1 }; });
   return { date: today, seed: day.seed, par: day.par, board: board, streaks: streaks };
@@ -2146,10 +2152,10 @@ function saveNogDaily(name, rec) {
   if (!(Number(r.strokes) >= 1)) return { first: false, bad: true, daily: nogDaily_() };
   const lock = LockService.getScriptLock(); lock.waitLock(10000); let first = false, run = 0;
   try {
-    const st = getSettings(); let d = jsonSetting_(st, 'NogDaily', {}) || {}; if (d.date !== today || !d.rows) d = { date: today, rows: {} };
-    if (!d.rows[name]) { d.rows[name] = { strokes: strokes, par: nogDayOf_(today).par, lvl: lvl }; saveSetting('NogDaily', JSON.stringify(d)); first = true;
+    const st = getSettings_(); let d = jsonSetting_(st, 'NogDaily', {}) || {}; if (d.date !== today || !d.rows) d = { date: today, rows: {} };
+    if (!d.rows[name]) { d.rows[name] = { strokes: strokes, par: nogDayOf_(today).par, lvl: lvl }; saveSetting_('NogDaily', JSON.stringify(d)); first = true;
       const s = jsonSetting_(st, 'NogStreak_' + name, null) || {}; run = s.last === today ? Number(s.run) || 1 : s.last === cwDayBefore_(today) ? (Number(s.run) || 0) + 1 : 1;
-      saveSetting('NogStreak_' + name, JSON.stringify({ last: today, run: run })); }
+      saveSetting_('NogStreak_' + name, JSON.stringify({ last: today, run: run })); }
   } finally { lock.releaseLock(); }
   const out = { first: first, daily: nogDaily_() };
   if (first) out.feats = safeRecordFeats_(name, 'nogshot', { daily: 1, dailyStreak: run });
@@ -2164,7 +2170,7 @@ function flingDayOf_(day) { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(day 
   return { n: n, seed: n + 400, ev: wd === 6 ? 'mounted' : wd === 0 ? 'siegelab' : FLING_THROWS_[(((Math.floor(n / 7) * 5 + wd - 1) % 4) + 4) % 4] }; }
 function flingStreakNow_(st, name, today) { const s = jsonSetting_(st, 'FlingStreak_' + name, null); if (!s || !s.last) return 0; return s.last === today || s.last === cwDayBefore_(today) ? Math.max(0, Number(s.run) || 0) : 0; }
 function flingDaily_(players) {
-  const st = getSettings(), today = today_(), d = jsonSetting_(st, 'FlingDaily', {}) || {}, live = d.date === today, streaks = {}, end = {};
+  const st = getSettings_(), today = today_(), d = jsonSetting_(st, 'FlingDaily', {}) || {}, live = d.date === today, streaks = {}, end = {};
   (players || activePlayers_(listProfilesFull())).forEach(p => { const n = flingStreakNow_(st, p.Name, today); if (n) streaks[p.Name] = n; });
   const E = (live && d.end) || {}; Object.keys(E).forEach(k => { const r = E[k]; end[k] = { v: r.v, lvl: r.lvl, st: r.st, a: (r.a || []).map(a => ({ s: a[0], y: a[1], z: a[2] })) }; });
   return { date: today, throw: { rows: (live && d.throw) || {} }, end: { rows: end }, streaks: streaks };
@@ -2180,11 +2186,11 @@ function saveFlingDaily(name, rec) {
   else row.v = Math.round(num(r.v, 0, FLING_MAX_[flingDayOf_(today).ev]) * 10) / 10;   // one decimal, so the sum on the notice is the sum of the numbers a child sees
   const lock = LockService.getScriptLock(); lock.waitLock(10000); let first = false, run = 0;
   try {
-    const st = getSettings(); let d = jsonSetting_(st, 'FlingDaily', {}) || {}; if (d.date !== today) d = { date: today }; d.throw = d.throw || {}; d.end = d.end || {};
-    if (!d[kind][name]) { d[kind][name] = row; saveSetting('FlingDaily', JSON.stringify(d)); first = true;
+    const st = getSettings_(); let d = jsonSetting_(st, 'FlingDaily', {}) || {}; if (d.date !== today) d = { date: today }; d.throw = d.throw || {}; d.end = d.end || {};
+    if (!d[kind][name]) { d[kind][name] = row; saveSetting_('FlingDaily', JSON.stringify(d)); first = true;
       const s = jsonSetting_(st, 'FlingStreak_' + name, null) || {}; run = s.last === today ? Number(s.run) || 1 : s.last === cwDayBefore_(today) ? (Number(s.run) || 0) + 1 : 1;
-      if (s.last !== today) saveSetting('FlingStreak_' + name, JSON.stringify({ last: today, run: run }));
-      try { const dd = dailyRoom_(getSettings(), name, today); dd[kind === 'end' ? 'flEnd' : 'flThrow'] = 1; saveSetting('Daily_' + name, JSON.stringify(dd)); } catch (e) { console.error('fling goal: ' + e.message); } }
+      if (s.last !== today) saveSetting_('FlingStreak_' + name, JSON.stringify({ last: today, run: run }));
+      try { const dd = dailyRoom_(getSettings_(), name, today); dd[kind === 'end' ? 'flEnd' : 'flThrow'] = 1; saveSetting_('Daily_' + name, JSON.stringify(dd)); } catch (e) { console.error('fling goal: ' + e.message); } }
   } finally { lock.releaseLock(); }
   const out = { first: first, daily: flingDaily_() };
   if (first) out.feats = safeRecordFeats_(name, 'flingdom', { daily: 1, dthrow: kind === 'throw' ? 1 : 0, dend: kind === 'end' ? 1 : 0, dailyStreak: run });
@@ -2199,7 +2205,7 @@ function boxDayOf_(day) { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(day ||
   return { seed: (h % 2000000000) + 1, box: BOX_DAILY_SEASONS_[((n % 4) + 4) % 4] }; }
 function boxStreakNow_(st, name, today) { const s = jsonSetting_(st, 'BoxStreak_' + name, null); if (!s || !s.last) return 0; return s.last === today || s.last === cwDayBefore_(today) ? Math.max(0, Number(s.run) || 0) : 0; }
 function boxDaily_(players) {
-  const st = getSettings(), today = today_(), day = boxDayOf_(today), d = jsonSetting_(st, 'BoxDaily', {}) || {}, rows = d.date === today && d.rows ? d.rows : {}, board = {}, streaks = {};
+  const st = getSettings_(), today = today_(), day = boxDayOf_(today), d = jsonSetting_(st, 'BoxDaily', {}) || {}, rows = d.date === today && d.rows ? d.rows : {}, board = {}, streaks = {};
   (players || activePlayers_(listProfilesFull())).forEach(p => { const n = boxStreakNow_(st, p.Name, today); if (n) streaks[p.Name] = n; });
   Object.keys(rows).forEach(k => { const r = rows[k] || {}; board[k] = { secs: Number(r.secs) || 0, wrong: Number(r.wrong) || 0, hints: Number(r.hints) || 0, lvl: Number(r.lvl) || 0, streak: streaks[k] || 1 }; });
   return { date: today, seed: day.seed, box: day.box, board: board, streaks: streaks };
@@ -2211,10 +2217,10 @@ function saveBoxDaily(name, rec) {
   if (!(Number(r.secs) >= 1) || !r.cleared) return { first: false, bad: true, daily: boxDaily_() };
   const lock = LockService.getScriptLock(); lock.waitLock(10000); let first = false, run = 0;
   try {
-    const st = getSettings(); let d = jsonSetting_(st, 'BoxDaily', {}) || {}; if (d.date !== today || !d.rows) d = { date: today, rows: {} };
-    if (!d.rows[name]) { d.rows[name] = { secs: secs, wrong: num(r.wrong, 999), hints: num(r.hints, 99), lvl: num(r.lvl, 5) }; saveSetting('BoxDaily', JSON.stringify(d)); first = true;
+    const st = getSettings_(); let d = jsonSetting_(st, 'BoxDaily', {}) || {}; if (d.date !== today || !d.rows) d = { date: today, rows: {} };
+    if (!d.rows[name]) { d.rows[name] = { secs: secs, wrong: num(r.wrong, 999), hints: num(r.hints, 99), lvl: num(r.lvl, 5) }; saveSetting_('BoxDaily', JSON.stringify(d)); first = true;
       const s = jsonSetting_(st, 'BoxStreak_' + name, null) || {}; run = s.last === today ? Number(s.run) || 1 : s.last === cwDayBefore_(today) ? (Number(s.run) || 0) + 1 : 1;
-      saveSetting('BoxStreak_' + name, JSON.stringify({ last: today, run: run })); }
+      saveSetting_('BoxStreak_' + name, JSON.stringify({ last: today, run: run })); }
   } finally { lock.releaseLock(); }
   const out = { first: first, daily: boxDaily_() };
   if (first) out.feats = safeRecordFeats_(name, 'boxstery', { daily: 1, dailyStreak: run });
@@ -2223,7 +2229,7 @@ function saveBoxDaily(name, rec) {
 // ⛳ nog-r4a 🎯 Nogshot Range (pitch "Nogshot — nog-r4p range pitch.md"): Nog's hay field · best points per basket (10 · 20 · 30 balls) in Settings NogRange_<Name> {10, 20, 30}
 // feats nogshot.rangeBest (max, points per 10 balls) · rangeHearts (sum ⭐ hearts) · knotCalls (sum 🔔 calls hit). Range keeps out of Scores (levels unlock from holes only).
 const NOG_RANGE_SIZES_ = [10, 20, 30], NOG_RANGE_MAX_ = 280;   // 140 (the 145 m heart) × 2 (Nog's call) = the most one ball can score
-function nogRange_(players) { const st = getSettings(), out = {};
+function nogRange_(players) { const st = getSettings_(), out = {};
   (players || activePlayers_(listProfilesFull())).forEach(p => { const b = jsonSetting_(st, 'NogRange_' + p.Name, null); if (b && typeof b === 'object') { const o = {}; NOG_RANGE_SIZES_.forEach(n => { if (Number(b[n]) > 0) o[n] = Number(b[n]); }); out[p.Name] = o; } });
   return out; }
 function saveNogRange(name, rec) {
@@ -2231,7 +2237,7 @@ function saveNogRange(name, rec) {
   const r = rec || {}, size = Number(r.size); if (NOG_RANGE_SIZES_.indexOf(size) < 0) return { bad: true };
   const pts = Math.max(0, Math.min(size * NOG_RANGE_MAX_, Math.floor(Number(r.pts) || 0))), hearts = Math.max(0, Math.min(size, Math.floor(Number(r.hearts) || 0))), calls = Math.max(0, Math.min(Math.floor(size / 5), Math.floor(Number(r.calls) || 0)));
   const lock = LockService.getScriptLock(); lock.waitLock(10000); let best, isBest = false;
-  try { const st = getSettings(); best = jsonSetting_(st, 'NogRange_' + name, {}) || {}; if (pts > (Number(best[size]) || 0)) { best[size] = pts; isBest = true; saveSetting('NogRange_' + name, JSON.stringify(best)); } }
+  try { const st = getSettings_(); best = jsonSetting_(st, 'NogRange_' + name, {}) || {}; if (pts > (Number(best[size]) || 0)) { best[size] = pts; isBest = true; saveSetting_('NogRange_' + name, JSON.stringify(best)); } }
   finally { lock.releaseLock(); }
   const feats = safeRecordFeats_(name, 'nogshot', { rangeBest: Math.round(pts * 10 / size), rangeHearts: hearts, knotCalls: calls });
   return { best: best, isBest: isBest, feats: feats };
@@ -2241,7 +2247,7 @@ function saveNogRange(name, rec) {
 const NOG_SWIPE_WORLDS_ = ['meadow'];
 function nogSwipeOf_(st, name) { const d = jsonSetting_(st, 'NogSwipe_' + name, null) || {}, b = (Array.isArray(d.beaten) ? d.beaten : []).filter(w => NOG_SWIPE_WORLDS_.indexOf(w) >= 0);
   return { beaten: b, best: Math.max(0, Number(d.best) || 0), wins: Math.max(0, Number(d.wins) || 0), plays: Math.max(0, Number(d.plays) || 0) }; }
-function nogSwipe_(players) { const st = getSettings(), out = {};
+function nogSwipe_(players) { const st = getSettings_(), out = {};
   (players || activePlayers_(listProfilesFull())).forEach(p => { const d = nogSwipeOf_(st, p.Name); if (d.plays || d.wins) out[p.Name] = { beaten: d.beaten.length, best: d.best, wins: d.wins }; });
   return out; }
 function saveNogSwipe(name, rec) {
@@ -2249,8 +2255,8 @@ function saveNogSwipe(name, rec) {
   const r = rec || {}, strokes = Math.floor(Number(r.strokes) || 0), won = r.won === true, world = NOG_SWIPE_WORLDS_.indexOf(r.world) >= 0 ? r.world : 'meadow';
   if (strokes < 1) return { bad: true };
   const n = Math.min(40, strokes), lock = LockService.getScriptLock(); lock.waitLock(10000); let d, first = false;
-  try { d = nogSwipeOf_(getSettings(), name); d.plays++; if (won) { d.wins++; if (d.beaten.indexOf(world) < 0) { d.beaten.push(world); first = true; } } d.best = d.best ? Math.min(d.best, n) : n;
-    saveSetting('NogSwipe_' + name, JSON.stringify(d)); }
+  try { d = nogSwipeOf_(getSettings_(), name); d.plays++; if (won) { d.wins++; if (d.beaten.indexOf(world) < 0) { d.beaten.push(world); first = true; } } d.best = d.best ? Math.min(d.best, n) : n;
+    saveSetting_('NogSwipe_' + name, JSON.stringify(d)); }
   finally { lock.releaseLock(); }
   const feats = won ? safeRecordFeats_(name, 'nogshot', { swipeBeaten: d.beaten.length }) : null;
   return { swipe: { beaten: d.beaten.length, best: d.best, wins: d.wins }, first: first, feats: feats };
@@ -2261,7 +2267,7 @@ const NOG_CUP_LEVELS_ = ['basic', 'beginner', 'intermediate', 'hard', 'extreme',
 function nogCupOf_(st, name) { const d = jsonSetting_(st, 'NogCup_' + name, null) || {}, best = {}, low = {};
   NOG_CUP_LEVELS_.forEach(k => { const b = Math.floor(Number((d.best || {})[k]) || 0); if (b >= 1 && b <= 15) best[k] = b; const n = (d.low || {})[k]; if (n != null && isFinite(Number(n))) low[k] = Math.round(Number(n)); });
   return { plays: Math.max(0, Number(d.plays) || 0), wins: Math.max(0, Number(d.wins) || 0), best: best, low: low }; }
-function nogCup_(players) { const st = getSettings(), out = {};
+function nogCup_(players) { const st = getSettings_(), out = {};
   (players || activePlayers_(listProfilesFull())).forEach(p => { const d = nogCupOf_(st, p.Name); if (d.plays) out[p.Name] = d; });
   return out; }
 function saveNogCup(name, rec) {
@@ -2269,8 +2275,8 @@ function saveNogCup(name, rec) {
   const r = rec || {}, place = Math.floor(Number(r.place) || 0), lvl = String(r.lvl || ''), to = Math.round(Number(r.to));
   if (place < 1 || place > 15 || NOG_CUP_LEVELS_.indexOf(lvl) < 0 || !isFinite(to) || to < -27 || to > 120) return { bad: true };
   const lock = LockService.getScriptLock(); lock.waitLock(10000); let d;
-  try { d = nogCupOf_(getSettings(), name); d.plays++; if (place === 1) d.wins++; d.best[lvl] = d.best[lvl] ? Math.min(d.best[lvl], place) : place; if (r.help !== true) d.low[lvl] = d.low[lvl] == null ? to : Math.min(d.low[lvl], to);
-    saveSetting('NogCup_' + name, JSON.stringify(d)); }
+  try { d = nogCupOf_(getSettings_(), name); d.plays++; if (place === 1) d.wins++; d.best[lvl] = d.best[lvl] ? Math.min(d.best[lvl], place) : place; if (r.help !== true) d.low[lvl] = d.low[lvl] == null ? to : Math.min(d.low[lvl], to);
+    saveSetting_('NogCup_' + name, JSON.stringify(d)); }
   finally { lock.releaseLock(); }
   const feats = place <= 3 ? safeRecordFeats_(name, 'nogshot', { cupWins: place === 1 ? 1 : 0, cupPodiums: 1 }) : null;
   return { cup: d, feats: feats };
@@ -2280,7 +2286,7 @@ function saveNogCup(name, rec) {
 const NOG_WAYS_ = ['disc', 'kick'], NOG_WAY_SIZES_ = [1, 3, 9];
 function nogWayOf_(d) { const o = d && typeof d === 'object' ? d : {}, best = {}, under = {}; NOG_WAY_SIZES_.forEach(n => { if (o.best && Number(o.best[n]) > 0) best[n] = Number(o.best[n]); if (o.under && o.under[n] != null && isFinite(Number(o.under[n]))) under[n] = Number(o.under[n]); });
   return { best: best, under: under, plays: Math.max(0, Number(o.plays) || 0), aces: Math.max(0, Number(o.aces) || 0), curls: Math.max(0, Number(o.curls) || 0) }; }
-function nogWays_(players) { const st = getSettings(), out = {};
+function nogWays_(players) { const st = getSettings_(), out = {};
   (players || activePlayers_(listProfilesFull())).forEach(p => { const d = jsonSetting_(st, 'NogWays_' + p.Name, null); if (d && typeof d === 'object') { const o = {}; NOG_WAYS_.forEach(w => { if (d[w]) o[w] = nogWayOf_(d[w]); }); out[p.Name] = o; } });
   return out; }
 function saveNogWay(name, rec) {
@@ -2291,10 +2297,10 @@ function saveNogWay(name, rec) {
   if (strokes < holes || strokes > holes * 12 || par < holes * 3 || par > holes * 5) return { bad: true };   // a hole = 1 … 12 throws (cap + 1), par 3 … 5
   const aces = Math.max(0, Math.min(holes, Math.floor(Number(r.aces) || 0))), curls = Math.max(0, Math.min(holes, Math.floor(Number(r.curls) || 0)));
   const lock = LockService.getScriptLock(); lock.waitLock(10000); let all, w, isBest = false;
-  try { all = jsonSetting_(getSettings(), 'NogWays_' + name, {}) || {}; w = nogWayOf_(all[way]); w.plays++; w.aces += aces; w.curls += curls;
+  try { all = jsonSetting_(getSettings_(), 'NogWays_' + name, {}) || {}; w = nogWayOf_(all[way]); w.plays++; w.aces += aces; w.curls += curls;
     if (!w.best[holes] || strokes < w.best[holes]) { w.best[holes] = strokes; isBest = true; }
     const u = strokes - par; if (w.under[holes] == null || u < w.under[holes]) w.under[holes] = u;
-    all[way] = w; saveSetting('NogWays_' + name, JSON.stringify(all)); }
+    all[way] = w; saveSetting_('NogWays_' + name, JSON.stringify(all)); }
   finally { lock.releaseLock(); }
   const won = way === 'kick' && holes >= 3 && strokes <= par, f = {}; if (way === 'disc' && aces) f.discAces = aces; if (way === 'kick' && curls) f.curlGoals = curls; if (won) f.kickWins = 1;   // ⚽ nog-r6b: 🎀 a rosette = par or better over 3 or 9 holes
   const feats = Object.keys(f).length ? safeRecordFeats_(name, 'nogshot', f) : null;
@@ -2305,15 +2311,15 @@ function saveWisDeck(name, d) {
   d = d || {}; const lv = Math.max(0, Math.min(5, Math.floor(Number(d.lv)) || 0)), won = (Array.isArray(d.won) ? d.won : []).slice(0, 60).map(String).filter(id => WD_ID_.test(id));
   const lock = LockService.getScriptLock(); lock.waitLock(10000); let deck;
   try {
-    deck = wisDeck_(getSettings(), name);
+    deck = wisDeck_(getSettings_(), name);
     won.forEach(id => { const c = deck.cards[id] || (deck.cards[id] = { n: 0, lv: 0 }); c.n = Math.min(999, (Number(c.n) || 0) + 1); c.lv = Math.max(Number(c.lv) || 0, lv); });
     if (Array.isArray(d.full)) deck.full = d.full.map(String).filter(k => /^wis[a-z]{2,12}$/.test(k)).slice(0, 60);
     if (d.tot && typeof d.tot === 'object') { deck.tot = deck.tot || {}; Object.keys(d.tot).forEach(k => { if (/^wis[a-z]{2,12}$/.test(k)) deck.tot[k] = Math.max(0, Math.min(500, Math.floor(Number(d.tot[k])) || 0)); }); }
     if (Array.isArray(d.rack)) deck.rack = d.rack.map(String).filter(id => WD_ID_.test(id) && deck.cards[id]).slice(0, 10);
     if (Array.isArray(d.side)) deck.side = d.side.filter(x => x && WD_ID_.test(String(x.id)) && deck.cards[x.id]).slice(0, 3).map(x => ({ id: String(x.id), sign: x.sign < 0 ? -1 : 1 }));
-    saveSetting('Deck_' + name, JSON.stringify(deck));
+    saveSetting_('Deck_' + name, JSON.stringify(deck));
   } finally { lock.releaseLock(); }
-  if (won.length) { try { const d2 = dailyRoom_(getSettings(), name, today_()); d2.wdCards = (d2.wdCards || 0) + won.length; saveSetting('Daily_' + name, JSON.stringify(d2)); } catch (e) { console.error('wisdeck daily: ' + e.message); } }   // 🎁 daily treasure counter
+  if (won.length) { try { const d2 = dailyRoom_(getSettings_(), name, today_()); d2.wdCards = (d2.wdCards || 0) + won.length; saveSetting_('Daily_' + name, JSON.stringify(d2)); } catch (e) { console.error('wisdeck daily: ' + e.message); } }   // 🎁 daily treasure counter
   const cosmic = Object.keys(deck.cards).filter(id => (Number(deck.cards[id].n) || 0) - 1 >= 15).length;
   const st = {}; if (won.length) st.cards = won.length; st.fullCats = (deck.full || []).length; if (cosmic) st.cosmic = cosmic;
   return { deck: deck, feats: safeRecordFeats_(name, 'wisdeck', st) };
@@ -2335,7 +2341,7 @@ function snakeSkinsFor_(f) {
 // 🐍 daily counters (Daily_<Name>): food, pops, best land % today
 function snakeDaily_(name, gameId, stats) {
   if (SNAKE_GAMES_.indexOf(gameId) < 0 || !stats) return;
-  try { const d = dailyRoom_(getSettings(), name, today_()); d.snakeFood = (d.snakeFood || 0) + (Number(stats.eaten) || 0); d.snakePop = (d.snakePop || 0) + (Number(stats.popped) || 0); d.snakeLand = Math.max(d.snakeLand || 0, Number(stats.land) || 0); saveSetting('Daily_' + name, JSON.stringify(d)); } catch (e) {}
+  try { const d = dailyRoom_(getSettings_(), name, today_()); d.snakeFood = (d.snakeFood || 0) + (Number(stats.eaten) || 0); d.snakePop = (d.snakePop || 0) + (Number(stats.popped) || 0); d.snakeLand = Math.max(d.snakeLand || 0, Number(stats.land) || 0); saveSetting_('Daily_' + name, JSON.stringify(d)); } catch (e) {}
 }
 // The Title a player shows under their name ('' = none).
 function savePlayerTitle(name, titleId, pin) {
@@ -2346,9 +2352,27 @@ function savePlayerTitle(name, titleId, pin) {
   saveSettings({ ['Title_' + name]: titleId || '' });
   return { title: titleId || '' };
 }
+// 🏠 fh-1: the player's house (FourHouses.html). A player chooses once with their PIN; a grown-up can move them in Admin.
+const HOUSES_ = ['albahorn', 'vulpemist', 'igniswing', 'undatide'];
+function saveHouse(name, house, pin) {
+  if (!name || !activePlayers_(listProfilesFull()).some(p => p.Name === name)) throw new Error('Pick a player first.');
+  if (HOUSES_.indexOf(house) < 0) throw new Error('Pick one of the four houses.');
+  checkPlayerPin_(name, pin);
+  const now = getSettings_()['House_' + name];
+  if (HOUSES_.indexOf(now) >= 0) return { house: now };   // already moved in (maybe on another device): that house stays
+  saveSetting_('House_' + name, house);
+  return { house: house };
+}
+function moveHouse(name, house, adminPin) {   // '' = back on the road, the four questions come again
+  if (!verifyAdminPin(adminPin)) throw new Error('The grown-up PIN is not right.');
+  if (!name || !listProfilesFull().some(p => p.Name === name)) throw new Error('Pick a player first.');
+  if (house && HOUSES_.indexOf(house) < 0) throw new Error('Pick one of the four houses.');
+  saveSetting_('House_' + name, house || '');
+  return { house: house || '' };
+}
 // For the Dashboard / Achievements: every active player's chosen + unlocked titles and badges.
 function titlesData_(players) {
-  const settings = getSettings(), out = {};
+  const settings = getSettings_(), out = {};
   players.forEach(p => {
     const f = featsFor_(p.Name), unlocked = titlesFor_(p.Name, players, f);
     let chosen = settings['Title_' + p.Name] || '';
@@ -2434,7 +2458,7 @@ const nogSeenOf_ = v => (typeof v === 'number' && isFinite(v) && v > 0) ? Math.r
 const nogWornOf_ = w => { const o = {}; Object.keys(w || {}).filter(k => /^[a-z]{2,12}$/.test(k)).slice(0, 60).forEach(k => { o[k] = true; }); return o; };
 function saveNogWorn(name, k) {
   name = String(name || '').trim(); k = String(k || ''); if (!/^[a-z]{2,12}$/.test(k) || !activePlayers_(listProfilesFull()).some(p => p.Name === name)) return { ok: false, err: 'no player' };
-  const d = jsonSetting_(getSettings(), 'NogBag_' + name, {}) || {}, w = nogWornOf_(d.worn); if (!w[k]) { w[k] = true; saveSetting('NogBag_' + name, JSON.stringify({ bag: d.bag || {}, seen: d.seen || {}, worn: nogWornOf_(w) })); }
+  const d = jsonSetting_(getSettings_(), 'NogBag_' + name, {}) || {}, w = nogWornOf_(d.worn); if (!w[k]) { w[k] = true; saveSetting_('NogBag_' + name, JSON.stringify({ bag: d.bag || {}, seen: d.seen || {}, worn: nogWornOf_(w) })); }
   return { ok: true, worn: w };
 }
 function nogClubsFor_(name, st) {
@@ -2444,18 +2468,18 @@ function nogClubsFor_(name, st) {
   let top = -1; scoreRows_().forEach(r => { if (r.name === name && r.game === 'nogshot' && r.stars >= 2 && /Meadow Loop/.test(r.theme)) top = Math.max(top, r.level); });
   if ((f.loops || 0) >= 1) NOG_SETS_.forEach(s => { if (top >= s.lvl) owned[s.id] = true; });
   progress.loopTop = top;
-  let way = {}; try { way = nogWayOf_((jsonSetting_(st || getSettings(), 'NogWays_' + name, {}) || {}).disc); } catch (e) { way = {}; }
+  let way = {}; try { way = nogWayOf_((jsonSetting_(st || getSettings_(), 'NogWays_' + name, {}) || {}).disc); } catch (e) { way = {}; }
   f.discNine = way.best && way.best[9] ? 1 : 0; f.discPlays = Number(way.plays) || 0;
   NOG_GEAR_.forEach(c => { progress[c.feat] = f[c.feat] || 0; if ((f[c.feat] || 0) >= c.need) owned[c.id] = true; });
-  ['holes', 'pars', 'birdies', 'aces', 'bestSwings', 'swipeBeaten', 'cupWins', 'cupPodiums'].forEach(k => { progress[k] = f[k] || 0; }); try { const cb = Object.values(nogCupOf_(st || getSettings(), name).best); progress.cupBest = cb.length ? Math.min.apply(null, cb) : 0; } catch (e) { progress.cupBest = 0; }   // 🏆 nog-cup1   // 🦝 nog-r5b swipeBeaten = Swipe's flags on the shelf   // ⛳ nog-r3b 🏆 the Club House shelf reads these + the badges
+  ['holes', 'pars', 'birdies', 'aces', 'bestSwings', 'swipeBeaten', 'cupWins', 'cupPodiums'].forEach(k => { progress[k] = f[k] || 0; }); try { const cb = Object.values(nogCupOf_(st || getSettings_(), name).best); progress.cupBest = cb.length ? Math.min.apply(null, cb) : 0; } catch (e) { progress.cupBest = 0; }   // 🏆 nog-cup1   // 🦝 nog-r5b swipeBeaten = Swipe's flags on the shelf   // ⛳ nog-r3b 🏆 the Club House shelf reads these + the badges
   let badges = []; try { badges = featBadges_({ nogshot: f }).filter(x => x.game === 'nogshot' && x.tier).map(x => ({ stat: x.stat, icon: x.icon, name: x.name, tier: x.tier, medal: x.medal })); } catch (e) { badges = []; }
-  const d = jsonSetting_(st || getSettings(), 'NogBag_' + name, {}) || {}, b = d.bag || {}, bag = {}, seen = {};
+  const d = jsonSetting_(st || getSettings_(), 'NogBag_' + name, {}) || {}, b = d.bag || {}, bag = {}, seen = {};
   NOG_KINDS_.forEach(k => { const id = String(b[k] || ''), c = NOG_CLUBS_.find(x => x.id === id), set = NOG_SETS_.some(x => x.id === id); bag[k] = owned[id] && ((c && c.kind === k) || set) ? id : ''; });
   NOG_GEAR_KINDS_.forEach(k => { const id = String(b[k] || ''), c = NOG_GEAR_.find(x => x.id === id); bag[k] = owned[id] && c && c.kind === k ? id : ''; });
   Object.keys(d.seen || {}).forEach(id => { if (owned[id]) seen[id] = nogSeenOf_(d.seen[id]); });
   return { owned: owned, progress: progress, bag: bag, seen: seen, badges: badges, worn: nogWornOf_(d.worn) };
 }
-function nogClubsOwned_(players) { const st = getSettings(), out = {}; players.forEach(p => { try { out[p.Name] = nogClubsFor_(p.Name, st); } catch (e) { out[p.Name] = { owned: {}, progress: {}, bag: {}, seen: {}, badges: [] }; } }); return out; }
+function nogClubsOwned_(players) { const st = getSettings_(), out = {}; players.forEach(p => { try { out[p.Name] = nogClubsFor_(p.Name, st); } catch (e) { out[p.Name] = { owned: {}, progress: {}, bag: {}, seen: {}, badges: [] }; } }); return out; }
 // 🎒 the page saves the bag from the 🏠 Club House (only clubs the player owns stay in it)
 function saveNogBag(name, bag, seen) {
   name = String(name || '').trim(); if (!name || !activePlayers_(listProfilesFull()).some(p => p.Name === name)) return { ok: false, err: 'no player' };
@@ -2463,14 +2487,14 @@ function saveNogBag(name, bag, seen) {
   NOG_KINDS_.forEach(k => { const id = String((bag || {})[k] || ''), c = NOG_CLUBS_.find(x => x.id === id), set = NOG_SETS_.some(x => x.id === id); b[k] = cur.owned[id] && ((c && c.kind === k) || set) ? id : ''; });
   NOG_GEAR_KINDS_.forEach(k => { const id = String((bag || {})[k] || ''), c = NOG_GEAR_.find(x => x.id === id); b[k] = cur.owned[id] && c && c.kind === k ? id : ''; });   // 🎒 nog-cb3 disc + ball bags
   Object.keys(cur.seen).concat(Object.keys(seen || {})).forEach(id => { if (cur.owned[id]) sn[id] = nogSeenOf_((seen || {})[id] != null ? seen[id] : cur.seen[id]); });
-  saveSetting('NogBag_' + name, JSON.stringify({ bag: b, seen: sn, worn: cur.worn }));
+  saveSetting_('NogBag_' + name, JSON.stringify({ bag: b, seen: sn, worn: cur.worn }));
   return { ok: true, bag: b, seen: sn };
 }
 // 🎁 GeoScout daily treasure counters (today): puzzles solved + Journey chapters / Tower battle wins
 function gsDaily_(name, stats) {
-  try { const d = dailyRoom_(getSettings(), name, today_()), x = k => Math.max(0, Number(stats[k]) || 0);
+  try { const d = dailyRoom_(getSettings_(), name, today_()), x = k => Math.max(0, Number(stats[k]) || 0);
     d.gsSolved = (d.gsSolved || 0) + ['balances', 'compares', 'counts', 'tens', 'wobble', 'fractions', 'shapes', 'patterns'].reduce((a, k) => a + x(k), 0);
-    d.gsStory = (d.gsStory || 0) + (x('journeys') ? 1 : 0) + x('battleWins'); saveSetting('Daily_' + name, JSON.stringify(d)); } catch (e) { console.error('geoscout daily: ' + e.message); }
+    d.gsStory = (d.gsStory || 0) + (x('journeys') ? 1 : 0) + x('battleWins'); saveSetting_('Daily_' + name, JSON.stringify(d)); } catch (e) { console.error('geoscout daily: ' + e.message); }
 }
 // 🔢 GeoScout 📖 Journey (gs-3): chapters are played in order; finishing one saves feat journeys (max) and gives Adventure miles the FIRST time only
 function geoJourneyData_(players) { const f = featRows_(), out = {}; players.forEach(p => { out[p.Name] = f.filter(r => r.name === p.Name && r.game === 'geoscout' && r.stat === 'journeys').reduce((m, r) => Math.max(m, Number(r.value) || 0), 0); }); return out; }
@@ -2539,22 +2563,22 @@ function getMyItems(name) {
   const players = activePlayers_(listProfilesFull());
   if (!name || !players.some(p => p.Name === name)) return null;
   const it = itemsFor_(name, players);
-  return { lines: itemMeta_(), owned: it.owned, ways: it.ways, seen: seenFor_(getSettings(), name) };
+  return { lines: itemMeta_(), owned: it.owned, ways: it.ways, seen: seenFor_(getSettings_(), name) };
 }
 function seenFor_(st, name) { try { return JSON.parse(st['Seen_' + name] || '{}') || {}; } catch (e) { return {}; } }
 // The Collection page: every line, what each player owns, and what I have already seen.
 function getItemsData(player) {
-  const players = activePlayers_(listProfilesFull()), st = getSettings(), owned = {};
+  const players = activePlayers_(listProfilesFull()), st = getSettings_(), owned = {};
   let ways = {};
   players.forEach(p => { const it = itemsFor_(p.Name, players); owned[p.Name] = it.owned; if (p.Name === player) ways = it.ways; });
   const made = {}; players.forEach(p => { made[p.Name] = creationsFor_(p.Name).map(c => ({ id: c.id, type: c.type, name: c.name, look: c.look, maker: c.maker, stars: c.stars, show: c.show })); });
-  return { arts: (typeof artShelf_ === 'function' ? artShelf_(players) : {}), made: made, lines: itemMeta_(), owned: owned, ways: ways, seen: player ? seenFor_(st, player) : {}, players: players.map(p => ({ Name: p.Name, avatar: parseAvatar_(st['Avatar_' + p.Name]) })), player: player || '', settings: st };
+  return { arts: (typeof artShelf_ === 'function' ? artShelf_(players) : {}), made: made, lines: itemMeta_(), owned: owned, ways: ways, seen: player ? seenFor_(st, player) : {}, players: players.map(p => ({ Name: p.Name, avatar: parseAvatar_(st['Avatar_' + p.Name]) })), player: player || '', settings: publicSettings_(st) };
 }
 function markItemsSeen(name, counts) {
   if (!name) return {};
   const clean = {};
   Object.keys(counts || {}).forEach(id => { const l = itemLine_(id), n = Math.floor(Number(counts[id])); if (l && n > 0) clean[id] = Math.min(n, l.steps.length); });
-  saveSetting('Seen_' + name, JSON.stringify(clean));
+  saveSetting_('Seen_' + name, JSON.stringify(clean));
   return clean;
 }
 // Small activity counters from the room / app (jumps, crawling, moves, archive visits, look changes).
@@ -2563,9 +2587,9 @@ function saveRoomStats(name, stats) {
   const clean = {};
   ['jumps', 'crawl', 'gestures'].forEach(k => { const n = Math.floor(Number((stats || {})[k])); if (n > 0) clean[k] = Math.min(n, 500); });
   if (!Object.keys(clean).length) return { newBadges: [], newTitles: [] };
-  const date = today_(), d = dailyRoom_(getSettings(), name, date);
+  const date = today_(), d = dailyRoom_(getSettings_(), name, date);
   Object.keys(clean).forEach(k => { d[k] = (d[k] || 0) + clean[k]; });
-  saveSetting('Daily_' + name, JSON.stringify(d));
+  saveSetting_('Daily_' + name, JSON.stringify(d));
   return saveFeats(name, 'room', clean);
 }
 
@@ -2841,9 +2865,9 @@ function creationsFor_(name) { return creationRows_().filter(c => c.owners.index
 function checkPlayer_(name) { if (!name || !activePlayers_(listProfilesFull()).some(p => p.Name === name)) throw new Error('Pick a player first.'); }
 // Boot for the Workshop page.
 function getWorkshopData(player) {
-  const players = activePlayers_(listProfilesFull()), st = getSettings();
+  const players = activePlayers_(listProfilesFull()), st = getSettings_();
   return { players: players.map(p => ({ Name: p.Name, Age: p.Age || '' })), avatars: players.reduce((m, p) => { m[p.Name] = parseAvatar_(st['Avatar_' + p.Name]); return m; }, {}),
-    settings: st, player: player || '', creations: creationRows_().filter(c => players.some(p => p.Name === c.maker)).map(c => publicCreation_(c, player)),
+    settings: publicSettings_(st), player: player || '', creations: creationRows_().filter(c => players.some(p => p.Name === c.maker)).map(c => publicCreation_(c, player)),
     giftsLeft: player ? giftsLeft_(st, player) : 0 };
 }
 // Build something new, or change one you made.
@@ -2860,7 +2884,7 @@ function saveCreation(name, creation) {
       if (creationRows_().filter(x => x.maker === name).length >= CREATIONS_PER_PLAYER) throw new Error('Your workshop is full (' + CREATIONS_PER_PLAYER + ' things) — remove one first.');
       row = { id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), maker: name, owners: [name], votes: {}, stars: 0, show: false, made: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm') };
       safeRecordFeats_(name, 'workshop', { made: 1 });
-      const dd = dailyRoom_(getSettings(), name, today_()); dd.built = (dd.built || 0) + 1; saveSetting('Daily_' + name, JSON.stringify(dd));
+      const dd = dailyRoom_(getSettings_(), name, today_()); dd.built = (dd.built || 0) + 1; saveSetting_('Daily_' + name, JSON.stringify(dd));
     }
     row.type = type; row.name = title; row.look = cleanLook_(type, c.look);
     if (typeof c.show === 'boolean') row.show = c.show;
@@ -2910,7 +2934,7 @@ function giveCreation(from, to, id) {
   if (from === to) throw new Error('Give it to someone else 🙂');
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    const st = getSettings(), row = creationRows_().find(x => x.id === String(id));
+    const st = getSettings_(), row = creationRows_().find(x => x.id === String(id));
     if (!row || row.owners.indexOf(from) === -1) throw new Error('You don\'t have that one.');
     if (row.owners.indexOf(to) !== -1) throw new Error(to + ' already has it!');
     if (giftsLeft_(st, from) <= 0) throw new Error('That\'s ' + GIFTS_PER_DAY + ' gifts today — more tomorrow! 💝');
@@ -2944,7 +2968,7 @@ function hash_(s) { let h = 2166136261; String(s).split('').forEach(ch => { h ^=
 function dailyRoom_(st, name, date) { try { const d = JSON.parse(st['Daily_' + name] || '{}'); return d.date === date ? d : { date: date }; } catch (e) { return { date: date }; } }
 function dailyFor_(name, players, date) {
   date = date || today_();
-  const st = getSettings(), rows = scoreRows_().filter(r => r.name === name && String(r.date).slice(0, 10) === date);
+  const st = getSettings_(), rows = scoreRows_().filter(r => r.name === name && String(r.date).slice(0, 10) === date);
   const d = { rows: rows, room: dailyRoom_(st, name, date) };
   const owned = name ? itemsFor_(name, players).owned : {};
   const claimed = {};
@@ -2960,7 +2984,7 @@ function dailyFor_(name, players, date) {
 function getDailyData(player) {
   const players = activePlayers_(listProfilesFull());
   const p = players.find(x => x.Name === player);
-  return { date: today_(), picks: dailyFor_(p ? p.Name : '', players), player: p ? p.Name : '', avatar: p ? parseAvatar_(getSettings()['Avatar_' + p.Name]) : null };
+  return { date: today_(), picks: dailyFor_(p ? p.Name : '', players), player: p ? p.Name : '', avatar: p ? parseAvatar_(getSettings_()['Avatar_' + p.Name]) : null };
 }
 // 🕹️ sk-1 a 🎁 joystick-skin pickup in a game (e.g. a Brawl floor capsule): +1 step on the first joystick line that isn't full, at most 1 per game per day (3 a day in all).
 function grantJoySkin(name, game) {
@@ -3008,7 +3032,7 @@ function pinHash_(name, pin) {
   const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'steam-playground|' + name + '|' + pin, Utilities.Charset.UTF_8);
   return Utilities.base64Encode(bytes);
 }
-function hasPlayerPin_(name) { return !!getSettings()['PlayerPIN_' + name]; }
+function hasPlayerPin_(name) { return !!getSettings_()['PlayerPIN_' + name]; }
 /* ===== 💥 ck-1b 📚 Comic Book: one row per comic (a page recipe, names only, ~2 KB) · 👍 votes · 🏅 Comic of the day ===== */
 // Pages come from 🎨 Make my comic (Collection, needs the player's PIN) and later from games (Comic.save, no PIN, max 20 a day per player).
 const COMICS_TAB = 'Comics';
@@ -3125,12 +3149,12 @@ function comicNews_() {
     const o = comicOut_(c, issues); return [{ kind: 'comic', id: o.id, player: o.player, title: o.title, game: o.game, votes: o.today, issue: o.issue, page: o.page, at: o.made, route: 'collection' }]; } catch (e) { return []; }
 }
 function checkPlayerPin_(name, pin) {
-  const saved = getSettings()['PlayerPIN_' + name];
+  const saved = getSettings_()['PlayerPIN_' + name];
   if (!saved) throw new Error('NOPIN: Choose a PIN first.');
   if (!/^\d{4,8}$/.test(String(pin || '')) || pinHash_(name, String(pin)) !== saved) throw new Error('PIN: That PIN is not right.');
 }
 function verifyPlayerPin(name, pin) {
-  const saved = getSettings()['PlayerPIN_' + name];
+  const saved = getSettings_()['PlayerPIN_' + name];
   return !!saved && /^\d{4,8}$/.test(String(pin || '')) && pinHash_(name, String(pin)) === saved;
 }
 // First PIN: no old PIN needed. Changing it: the old PIN is needed.
@@ -3138,12 +3162,12 @@ function setPlayerPin(name, newPin, oldPin) {
   if (!name || !activePlayers_(listProfilesFull()).some(p => p.Name === name)) throw new Error('Pick a player first.');
   if (!/^\d{4,8}$/.test(String(newPin || ''))) throw new Error('A PIN is 4 to 8 numbers.');
   if (hasPlayerPin_(name)) checkPlayerPin_(name, oldPin);
-  saveSetting('PlayerPIN_' + name, pinHash_(name, String(newPin)));
+  saveSetting_('PlayerPIN_' + name, pinHash_(name, String(newPin)));
   return { ok: true };
 }
 function resetPlayerPin(name, adminPin) {
   if (!verifyAdminPin(adminPin)) throw new Error('The grown-up PIN is not right.');
-  saveSetting('PlayerPIN_' + name, '');
+  saveSetting_('PlayerPIN_' + name, '');
   return { ok: true };
 }
 
@@ -3187,11 +3211,11 @@ function cleanAvatar_(a, owned) {
   return out;
 }
 function getRoomData(player) {
-  const players = activePlayers_(listProfilesFull()), st = getSettings();
+  const players = activePlayers_(listProfilesFull()), st = getSettings_();
   const mine = player && players.some(p => p.Name === player) ? itemsFor_(player, players) : { owned: {}, ways: {} };
   return {
     players: players.map(p => ({ Name: p.Name, Age: p.Age || '', avatar: parseAvatar_(st['Avatar_' + p.Name]), hasPin: !!st['PlayerPIN_' + p.Name] })),
-    titles: titlesData_(players), settings: st, player: player || '',
+    titles: titlesData_(players), settings: publicSettings_(st), player: player || '',
     room: ROOM_KEYS.indexOf(st['Room_' + player]) !== -1 ? st['Room_' + player] : '',
     items: { lines: itemMeta_(), owned: mine.owned, ways: mine.ways, seen: player ? seenFor_(st, player) : {} },
     myVisited: !!(player && st['LastVisit_' + player]),   // false = never opened My Room yet (the room page shows a hint)
@@ -3212,15 +3236,15 @@ function saveAvatar(name, avatar, pin) {
   const clean = cleanAvatar_(avatar, itemsFor_(name, players).owned);
   if (clean && typeof artWear_ === 'function') { const cw = artWear_(name, avatar && avatar.cw); if (cw) clean.cw = cw; else delete clean.cw; }   // 🏭 only crafted things you own (af-1)
   if (!clean) throw new Error('Bad avatar.');
-  if (avatar.eye === undefined && avatar.eyeC === undefined && avatar.eyeP === undefined && avatar.mou === undefined) { const old = parseAvatar_(getSettings()['Avatar_' + name]) || {}; ['eye', 'eyeC', 'eyeP', 'mou'].forEach(k => { if (old[k]) clean[k] = old[k]; }); }   // 😀 3d-face2: an editor that doesn't know the face pick keeps it
-  if (!clean.b3) { const old = parseAvatar_(getSettings()['Avatar_' + name]); if (old && old.b3) clean.b3 = old.b3; }   // 🧍 3d-base1: an avatar editor that doesn't know b3 keeps the body pick
+  if (avatar.eye === undefined && avatar.eyeC === undefined && avatar.eyeP === undefined && avatar.mou === undefined) { const old = parseAvatar_(getSettings_()['Avatar_' + name]) || {}; ['eye', 'eyeC', 'eyeP', 'mou'].forEach(k => { if (old[k]) clean[k] = old[k]; }); }   // 😀 3d-face2: an editor that doesn't know the face pick keeps it
+  if (!clean.b3) { const old = parseAvatar_(getSettings_()['Avatar_' + name]); if (old && old.b3) clean.b3 = old.b3; }   // 🧍 3d-base1: an avatar editor that doesn't know b3 keeps the body pick
   saveSettings({ ['Avatar_' + name]: JSON.stringify(clean) });
   return clean;
 }
 // 🧍 av-own1 (🧳 Avateer): one player's Avatar Room avatar as it is NOW (a game that has no other data to load asks this on every open). null = nobody / no avatar yet.
 function getMyAvatar(name) {
   if (!name || !activePlayers_(listProfilesFull()).some(p => p.Name === name)) return null;
-  return parseAvatar_(getSettings()['Avatar_' + name]);
+  return parseAvatar_(getSettings_()['Avatar_' + name]);
 }
 // 🧍 3d-base1 (🧊 3DKit): the kid's ONE 3D body pick (ThreeChibi CH.basePick / CH.baseSet) → kept in their avatar record so every device + every 3D game wears it.
 // No PIN (same as Avateer's mirror: a look pick, not an avatar edit) · only the b3 field changes · no avatar record yet → nothing saved (the pick stays on that device).
@@ -3228,7 +3252,7 @@ function saveBody3d(name, build) {
   if (build !== 'fem' && build !== 'masc') throw new Error('Bad body.');
   const players = activePlayers_(listProfilesFull());
   if (!name || !players.some(p => p.Name === name)) throw new Error('Pick a player first.');
-  const st = getSettings(), txt = st['Avatar_' + name]; let a = null;
+  const st = getSettings_(), txt = st['Avatar_' + name]; let a = null;
   try { a = JSON.parse(txt || ''); } catch (e) { a = null; }
   if (!a || typeof a !== 'object') return { saved: false, b3: build };
   if (a.b3 === build) return { saved: true, b3: build };
@@ -3306,7 +3330,7 @@ function messOf_(st, owner, now) {
 function getMyRoom(owner, viewer) {
   const players = activePlayers_(listProfilesFull());
   if (!players.some(p => p.Name === owner)) throw new Error('No room for that player.');
-  const st = getSettings(), now = Date.now(), mine = viewer === owner;
+  const st = getSettings_(), now = Date.now(), mine = viewer === owner;
   const saved = jsonSetting_(st, 'MyRoom_' + owner, null);
   const made = creationsFor_(owner);
   const layout = saved ? cleanMyRoom_(saved, itemsFor_(owner, players).owned, made) : STARTER_ROOM;
@@ -3324,10 +3348,10 @@ function getMyRoom(owner, viewer) {
     firstVisit: mine && !lastVisit,
     tidiedBy: mine && tidy && Number(tidy.at) > lastVisit && tidy.by !== owner ? tidy.by : '', giftsLeft: viewer ? giftsLeft_(st, viewer) : 0,
     made: made.map(c => ({ id: c.id, type: c.type, name: c.name, look: c.look, maker: c.maker })) };
-  if (mine) saveSetting('LastVisit_' + owner, String(now));
+  if (mine) saveSetting_('LastVisit_' + owner, String(now));
   else if (viewer && players.some(p => p.Name === viewer)) {
     const d = dailyRoom_(st, viewer, today_()); d.visited = d.visited || [];
-    if (d.visited.indexOf(owner) === -1) { d.visited.push(owner); saveSetting('Daily_' + viewer, JSON.stringify(d)); safeRecordFeats_(viewer, 'room', { visits: 1 }); }
+    if (d.visited.indexOf(owner) === -1) { d.visited.push(owner); saveSetting_('Daily_' + viewer, JSON.stringify(d)); safeRecordFeats_(viewer, 'room', { visits: 1 }); }
   }
   return out;
 }
@@ -3349,7 +3373,7 @@ function sendGift(from, to, kind) {
   if (!GIFT_KINDS[kind]) throw new Error('Unknown gift.');
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    const st = getSettings();
+    const st = getSettings_();
     if (giftsLeft_(st, from) <= 0) throw new Error('That\'s ' + GIFTS_PER_DAY + ' gifts today — more tomorrow! 💝');
     const list = jsonSetting_(st, 'Gifts_' + to, []);
     list.push({ id: String(Date.now()) + Math.floor(Math.random() * 1000), from: from, kind: kind, at: Date.now(), opened: false });
@@ -3361,18 +3385,18 @@ function sendGift(from, to, kind) {
   } finally { lock.releaseLock(); }
 }
 function openGift(owner, id) {
-  const st = getSettings(), list = jsonSetting_(st, 'Gifts_' + owner, []), g = list.find(x => x.id === String(id));
+  const st = getSettings_(), list = jsonSetting_(st, 'Gifts_' + owner, []), g = list.find(x => x.id === String(id));
   if (!g) throw new Error('That gift is gone.');
-  g.opened = true; saveSetting('Gifts_' + owner, JSON.stringify(list));
+  g.opened = true; saveSetting_('Gifts_' + owner, JSON.stringify(list));
   return { from: g.from, kind: g.label || g.kind, icon: GIFT_KINDS[g.kind] || (g.kind === 'creation' ? '🔨' : '🎁') };
 }
 // A visitor (or the owner) tidied every mess away.
 function tidyRoom(viewer, owner) {
   const players = activePlayers_(listProfilesFull());
   if (!players.some(p => p.Name === viewer) || !players.some(p => p.Name === owner)) throw new Error('Pick a player first.');
-  const st = getSettings();
+  const st = getSettings_();
   if (!messOf_(st, owner, Date.now())) return { ok: true, already: true };
-  saveSetting('Tidy_' + owner, JSON.stringify({ by: viewer, at: Date.now() }));
+  saveSetting_('Tidy_' + owner, JSON.stringify({ by: viewer, at: Date.now() }));
   if (viewer !== owner) safeRecordFeats_(viewer, 'room', { cleans: 1 });
   return { ok: true };
 }
@@ -3657,7 +3681,7 @@ function cleanShowroom_(data, made) {
 function getShowroom(owner, viewer) {
   const players = activePlayers_(listProfilesFull());
   if (!players.some(p => p.Name === owner)) throw new Error('No showroom for that player.');
-  const st = getSettings(), made = creationsFor_(owner).filter(c => c.maker === owner);
+  const st = getSettings_(), made = creationsFor_(owner).filter(c => c.maker === owner);
   let room = cleanShowroom_(jsonSetting_(st, 'Showroom_' + owner, null), made);
   if (!room.ids.length) room.ids = made.slice().sort((a, b) => (b.stars || 0) - (a.stars || 0)).slice(0, SHOWROOM_PICKS).map(c => c.id);   // nothing picked yet: best-voted first
   const pub = c => ({ id: c.id, type: c.type, name: c.name, look: c.look, maker: c.maker, stars: c.stars || 0 });
@@ -3851,20 +3875,20 @@ function seenWeek_(days, today) {
 }
 function seenMerge_(name, words, st) {   // no lock here: saveWordsSeen holds it; saveWordJournal never had one
   const add = [...new Set((Array.isArray(words) ? words : []).slice(0, 300).map(o => String((o && o.w != null ? o.w : o) || '').toUpperCase().replace(/[^A-Z]/g, '')).filter(w => w && w.length <= 20))];
-  st = st || getSettings(); const days = seenDays_(st, name), today = today_(), had = {};
+  st = st || getSettings_(); const days = seenDays_(st, name), today = today_(), had = {};
   days.forEach(r => r[1].forEach(w => { had[w] = 1; }));
   const fresh = add.filter(w => !had[w]), stored = st['Seen_' + name] != null;
   if (!fresh.length && stored) return { added: 0, count: Object.keys(had).length, week: seenWeek_(days, today) };
   if (fresh.length) { const g = days.find(r => r[0] === today); if (g) g[1] = fresh.concat(g[1]); else { days.push([today, fresh]); days.sort((a, b) => a[0] < b[0] ? 1 : -1); } }
   let n = 0, chars = 0; const keep = [];
   for (const r of days) { const ws = []; for (const w of r[1]) { if (n >= SEEN_MAX_ || chars + w.length + 1 > SEEN_CHARS_) break; ws.push(w); n++; chars += w.length + 1; } if (ws.length) keep.push([r[0], ws.join(' ')]); if (n >= SEEN_MAX_ || chars >= SEEN_CHARS_) break; }
-  saveSetting('Seen_' + name, JSON.stringify({ v: 1, d: keep }));
+  saveSetting_('Seen_' + name, JSON.stringify({ v: 1, d: keep }));
   return { added: fresh.length, count: n, week: seenWeek_(keep.map(r => [r[0], r[1].split(' ')]), today) };
 }
 function getWordsSeen(name) {
   name = String(name || '').slice(0, 40);
   try { checkPlayer_(name); } catch (e) { return { ok: false, d: [], count: 0, week: 0 }; }
-  const days = seenDays_(getSettings(), name), today = today_();
+  const days = seenDays_(getSettings_(), name), today = today_();
   return { ok: true, d: days.map(r => [r[0], r[1].join(' ')]), count: days.reduce((a, r) => a + r[1].length, 0), week: seenWeek_(days, today), today: today };
 }
 function saveWordsSeen(name, words) {
@@ -3884,12 +3908,12 @@ function saveSnaketale(name, key, stars, diff) {
   stars = Math.max(0, Math.min(3, Math.floor(Number(stars)) || 0));
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    const k = 'Snaketale_' + name; let d = {}; try { d = JSON.parse(getSettings()[k] || '{}') || {}; } catch (e) { d = {}; }
+    const k = 'Snaketale_' + name; let d = {}; try { d = JSON.parse(getSettings_()[k] || '{}') || {}; } catch (e) { d = {}; }
     if (!d.st || typeof d.st !== 'object') d.st = {};
     if (['easy', 'normal', 'hard'].indexOf(diff) >= 0) d.diff = diff;
     const was = Number(d.st[key]) || 0, first = !was && stars > 0;
     if (stars > was) d.st[key] = stars;
-    saveSetting(k, JSON.stringify(d));
+    saveSetting_(k, JSON.stringify(d));
     const keys = Object.keys(d.st).filter(x => d.st[x] > 0), chapters = [0, 1, 2, 3, 4, 5].filter(c => d.st[c + '-6'] > 0).length;
     const total = keys.reduce((a, x) => a + (Number(d.st[x]) || 0), 0);
     if (first) addMiles_(name, /-6$/.test(key) ? 3 : 1, 'Snaketale ' + key);
@@ -3901,13 +3925,13 @@ function saveSnaketale(name, key, stars, diff) {
 // The first time a chapter is finished: adventure miles (chapter 6 = 5, others 2). Feats: chapters (max) + what was read on the way.
 // 🎨 extra letter looks owned = max(item line 'letterskin' steps, Alphabet Road chapters done) — both games unlock them
 function letterSkinsOwned_(players) {
-  const all = activePlayers_(listProfilesFull()), st = getSettings(), out = {};
+  const all = activePlayers_(listProfilesFull()), st = getSettings_(), out = {};
   players.forEach(p => { let n = 0; try { n = itemsFor_(p.Name, all).owned.letterskin || 0; } catch (e) { n = 0; } let j = 0; try { j = Number((JSON.parse(st['GeoJourney_' + p.Name] || '{}') || {}).done) || 0; } catch (e) { j = 0; } out[p.Name] = Math.max(n, j); });
   return out;
 }
 // 🎁 GeoRead daily treasure counters (today): words read / built + stories / journey chapters
 function grDaily_(name, stats) {
-  try { const d = dailyRoom_(getSettings(), name, today_()); d.grWords = (d.grWords || 0) + (Number(stats.blends) || 0) + (Number(stats.built) || 0); d.grStory = (d.grStory || 0) + (Number(stats.stories) || 0) + (Number(stats.chapters) ? 1 : 0); saveSetting('Daily_' + name, JSON.stringify(d)); } catch (e) { console.error('georead daily: ' + e.message); }
+  try { const d = dailyRoom_(getSettings_(), name, today_()); d.grWords = (d.grWords || 0) + (Number(stats.blends) || 0) + (Number(stats.built) || 0); d.grStory = (d.grStory || 0) + (Number(stats.stories) || 0) + (Number(stats.chapters) ? 1 : 0); saveSetting_('Daily_' + name, JSON.stringify(d)); } catch (e) { console.error('georead daily: ' + e.message); }
 }
 function saveGeoJourney(name, ch, stars, stats) {
   checkPlayer_(name);
@@ -3915,12 +3939,12 @@ function saveGeoJourney(name, ch, stars, stats) {
   stars = Math.max(1, Math.min(3, Math.floor(Number(stars)) || 1));
   const lock = LockService.getScriptLock(); lock.waitLock(10000); let d = {}, first = false;
   try {
-    const k = 'GeoJourney_' + name; try { d = JSON.parse(getSettings()[k] || '{}') || {}; } catch (e) { d = {}; }
+    const k = 'GeoJourney_' + name; try { d = JSON.parse(getSettings_()[k] || '{}') || {}; } catch (e) { d = {}; }
     if (!d.st || typeof d.st !== 'object') d.st = {}; d.done = Math.max(0, Math.min(6, Math.floor(Number(d.done)) || 0));
     if (ch > d.done) throw new Error('Finish the chapter before first.');
     first = ch === d.done; if (first) d.done = ch + 1;
     d.st[ch] = Math.max(Number(d.st[ch]) || 0, stars);
-    saveSetting(k, JSON.stringify(d));
+    saveSetting_(k, JSON.stringify(d));
   } finally { lock.releaseLock(); }
   const miles = first ? (ch === 5 ? 5 : 2) : 0; if (miles) addMiles_(name, miles, 'GeoRead Alphabet Road chapter ' + (ch + 1));
   const x = {}, s0 = stats || {}; ['blends', 'built', 'found', 'magic', 'perfects', 'stories', 'said'].forEach(f => { const v = Math.floor(Number(s0[f]) || 0); if (v > 0) x[f] = Math.min(200, v); });
@@ -3932,21 +3956,21 @@ function saveRacket(name, d) {
   if (!name || !d) return { ok: false };
   const hex = c => (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c)) ? c : '';
   const clean = { v: Math.max(0, Math.min(17, Math.floor(Number(d.v)) || 0)), c1: hex(d.c1), c2: hex(d.c2), grip: hex(d.grip), pat: Math.max(0, Math.min(9, Math.floor(Number(d.pat)) || 0)), stk: String(d.stk || '').slice(0, 4) };   // 🏏 bs-1: 18 shapes · 10 patterns
-  saveSetting('Racket_' + name, JSON.stringify(clean));
+  saveSetting_('Racket_' + name, JSON.stringify(clean));
   return { ok: true, design: clean };
 }
 // 🏏 bs-1 Batstickskin: the same design, any game (SlaBrall racket · Brawl melee pickups · the Room Wardrobe designer)
 function saveBatstick(name, d) { return saveRacket(name, d); }
 function saveWordJournal(name, words, game) {   // 📚 wp-1: + game (or each word's g) → 6th field = which games
   if (!name || !Array.isArray(words) || !words.length) return { ok: false };
-  const key = 'Words_' + name; let list = []; try { list = JSON.parse(getSettings()[key] || '[]') || []; } catch (e) { list = []; }
+  const key = 'Words_' + name; let list = []; try { list = JSON.parse(getSettings_()[key] || '[]') || []; } catch (e) { list = []; }
   const today = today_(), seen = {}; list.forEach((r, i) => { seen[r[0]] = i; });
   words.slice(0, 40).forEach(o => { const w = String(o.w || '').toUpperCase().replace(/[^A-Z]/g, ''); if (!w) return;
     const g = String(o.g || game || '').replace(/[^a-z0-9-]/g, '').slice(0, 24);   // 📚 wp-1
     if (seen[w] != null) { const r = list[seen[w]]; r[1] = (Number(r[1]) || 1) + 1; if (o.m && !r[3]) r[3] = String(o.m).slice(0, 90); if (o.e && !r[4]) r[4] = String(o.e).slice(0, 8);
       if (g) { const gs = String(r[5] || '').split(',').filter(Boolean); if (gs.indexOf(g) < 0 && gs.length < 6) gs.push(g); r[5] = gs.join(','); } }
     else { list.unshift([w, 1, today, String(o.m || '').slice(0, 90), String(o.e || '').slice(0, 8), g]); seen[w] = -1; } });
-  saveSetting(key, JSON.stringify(list.slice(0, 300)));
+  saveSetting_(key, JSON.stringify(list.slice(0, 300)));
   let saw = null; try { saw = seenMerge_(name, words.slice(0, 40).map(o => o && o.w)); } catch (e) { console.error('words seen: ' + e.message); }   // 🧠 wp-5: found words = seen
   return { ok: true, count: Math.min(300, list.length), seen: saw };
 }
@@ -3961,8 +3985,8 @@ function saveImaWord(name, ids, words) {
   let n = 0;
   if (add.length) {
     const lock = LockService.getScriptLock(); lock.waitLock(10000);
-    try { const have = iwDoneOf_(getSettings(), name), set = {}; have.concat(add).forEach(x => { delete set[x]; set[x] = 1; });
-      const done = Object.keys(set).slice(-3000); n = done.length; saveSetting('ImaWord_' + name, JSON.stringify({ done: done })); } finally { lock.releaseLock(); }
+    try { const have = iwDoneOf_(getSettings_(), name), set = {}; have.concat(add).forEach(x => { delete set[x]; set[x] = 1; });
+      const done = Object.keys(set).slice(-3000); n = done.length; saveSetting_('ImaWord_' + name, JSON.stringify({ done: done })); } finally { lock.releaseLock(); }
   }
   let j = { ok: false, count: 0 };
   if (Array.isArray(words) && words.length) { try { j = saveWordJournal(name, words.slice(0, 40)); } catch (e) { console.error('imaword journal: ' + e.message); } }
@@ -3971,20 +3995,20 @@ function saveImaWord(name, ids, words) {
 
 // 🌟 ImaWord Daily (iw-r3): ONE word a day for the whole family (the page makes it from the date — ImaWordEngine.dailyPuzzle), ONE try per player per
 // day counts: Settings ImaDaily = {date, who: {name: {secs, hints, id}}} (only today's day is kept). The first try sets Daily_<Name>.iwDaily (🎁 goal).
-function imaDaily_(st) { const d = jsonSetting_(st || getSettings(), 'ImaDaily', {}) || {}, today = today_(); return d.date === today && d.who ? d : { date: today, who: {} }; }
+function imaDaily_(st) { const d = jsonSetting_(st || getSettings_(), 'ImaDaily', {}) || {}, today = today_(); return d.date === today && d.who ? d : { date: today, who: {} }; }
 function saveImaDaily(name, rec) {
   checkPlayer_(name);
   const r = rec || {}, today = today_();
   if (r.date && r.date !== today) return { late: true, already: false, daily: imaDaily_() };   // a page left open past midnight
   const lock = LockService.getScriptLock(); lock.waitLock(10000); let first = false;
   try {
-    const d = imaDaily_(getSettings());
+    const d = imaDaily_(getSettings_());
     if (!d.who[name]) { first = true; d.who[name] = { secs: Math.max(1, Math.min(3600, Math.round(Number(r.secs) || 0))), hints: Math.max(0, Math.min(20, Math.round(Number(r.hints) || 0))), id: /^pp-\d{4}$/.test(String(r.id)) ? String(r.id) : '' };
-      saveSetting('ImaDaily', JSON.stringify(d)); }
+      saveSetting_('ImaDaily', JSON.stringify(d)); }
   } finally { lock.releaseLock(); }
   const out = { already: !first, daily: imaDaily_() };
   if (first) {
-    try { const dd = dailyRoom_(getSettings(), name, today); dd.iwDaily = 1; saveSetting('Daily_' + name, JSON.stringify(dd)); } catch (e) { console.error('imaword daily: ' + e.message); }
+    try { const dd = dailyRoom_(getSettings_(), name, today); dd.iwDaily = 1; saveSetting_('Daily_' + name, JSON.stringify(dd)); } catch (e) { console.error('imaword daily: ' + e.message); }
     out.feats = safeRecordFeats_(name, 'imaword', { words: 1, daily: 1 });
   }
   return out;
@@ -4003,7 +4027,7 @@ function saveImaDuel(p) {
 }
 // ✏️ ImaWord Inventor Lab (iw-r3): the family's inventions (2 pictures clapped into a new thing + a name + what it does), newest 60 kept in
 // Settings ImaLab. ⭐ one vote per player: voting again MOVES it (the same one again = take it back); nobody votes for their own.
-function imaLabList_(st) { const L = jsonSetting_(st || getSettings(), 'ImaLab', []); return Array.isArray(L) ? L : []; }
+function imaLabList_(st) { const L = jsonSetting_(st || getSettings_(), 'ImaLab', []); return Array.isArray(L) ? L : []; }
 function imaLabClean_(inv) {
   const az = (x, n) => String(x || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, n), i = inv || {};
   const w = az(i.word, 14), what = String(i.what || '').replace(/[^A-Za-z0-9 ,.!?'-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40), a = String(i.a || '').slice(0, 8), b = String(i.b || '').slice(0, 8);
@@ -4013,21 +4037,21 @@ function imaLabClean_(inv) {
 function saveImaLab(name, inv) {
   checkPlayer_(name); const c = imaLabClean_(inv);
   const lock = LockService.getScriptLock(); lock.waitLock(10000); let wall;
-  try { wall = imaLabList_(getSettings()); const t = Date.now();
+  try { wall = imaLabList_(getSettings_()); const t = Date.now();
     wall.unshift(Object.assign({ id: 'iv-' + t.toString(36) + Math.floor(Math.random() * 1296).toString(36), by: name, t: t, votes: [] }, c)); wall = wall.slice(0, 60);
-    saveSetting('ImaLab', JSON.stringify(wall)); } finally { lock.releaseLock(); }
+    saveSetting_('ImaLab', JSON.stringify(wall)); } finally { lock.releaseLock(); }
   return { ok: true, wall: wall, feats: safeRecordFeats_(name, 'imaword', { inventions: 1 }) };
 }
 function voteImaLab(name, id) {
   checkPlayer_(name);
   const lock = LockService.getScriptLock(); lock.waitLock(10000); let wall;
-  try { wall = imaLabList_(getSettings()); const x = wall.find(v => v.id === id);
+  try { wall = imaLabList_(getSettings_()); const x = wall.find(v => v.id === id);
     if (!x) throw new Error('That invention is gone.');
     if (x.by === name) throw new Error('You can\'t vote for your own invention.');
     const had = (x.votes || []).indexOf(name) >= 0;
     wall.forEach(v => { v.votes = (v.votes || []).filter(n => n !== name); });
     if (!had) x.votes.push(name);
-    saveSetting('ImaLab', JSON.stringify(wall)); } finally { lock.releaseLock(); }
+    saveSetting_('ImaLab', JSON.stringify(wall)); } finally { lock.releaseLock(); }
   return { ok: true, wall: wall };
 }
 
@@ -4040,9 +4064,9 @@ function cwList_(a, n) { return (Array.isArray(a) ? a : []).map(x => String(x).t
 function cwDayBefore_(day) { const d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
 function cwDaily_(name, stats) {
   try {
-    let row = {}; try { row = JSON.parse(getSettings()['Crackaword_' + name] || '{}') || {}; } catch (e) { row = {}; }
+    let row = {}; try { row = JSON.parse(getSettings_()['Crackaword_' + name] || '{}') || {}; } catch (e) { row = {}; }
     const day = today_();
-    if (row.dLast !== day) { row.dRun = row.dLast && row.dLast === cwDayBefore_(day) ? (Number(row.dRun) || 0) + 1 : 1; row.dLast = day; saveSetting('Crackaword_' + name, JSON.stringify(row)); }
+    if (row.dLast !== day) { row.dRun = row.dLast && row.dLast === cwDayBefore_(day) ? (Number(row.dRun) || 0) + 1 : 1; row.dLast = day; saveSetting_('Crackaword_' + name, JSON.stringify(row)); }
     stats.dailyStreak = Number(row.dRun) || 1;
   } catch (e) {}
   return stats;
@@ -4055,7 +4079,7 @@ const GRIDRONE_SEAL_LINE_ = { sig: '📡' };   // 📇 gd-r7c a seal on one line
 function gridroneTrailData(name, asks) {
   name = String(name || '').slice(0, 40);
   try { checkPlayer_(name); } catch (e) { return { ok: false }; }
-  let hunt = null; try { hunt = JSON.parse(getSettings()['GridroneHunt_' + name] || 'null'); } catch (e) {}
+  let hunt = null; try { hunt = JSON.parse(getSettings_()['GridroneHunt_' + name] || 'null'); } catch (e) {}
   const best = {}, names = {}, rows = scoreRows_(), tz = Session.getScriptTimeZone();
   GRIDRONE_SEAL_GAMES_.forEach(g => { best[g] = -1; names[g] = {}; });
   const bestLine = { typonster: -1 };   // 📇 gd-r7c best 📡 Signal Line level (the seal asks one level below it)
@@ -4088,9 +4112,9 @@ function gridroneSaveHunt(name, json) {
   // ⛵ gd-r9e: the Round-the-World voyage (GridroneVoyage): which port + step, so it goes on another day or device · voyN = voyages finished
   const voy = v => (!v || typeof v !== 'object') ? null : { v: 1, lvl: num(v.lvl, 0, 4), seed: num(v.seed, 0, 1e7), leg: num(v.leg, -1, 6), part: num(v.part, 0, 2), wrong: num(v.wrong, 0, 999), t0: num(v.t0, 0, 9e15) };
   const rec = { trail: hunt(p.trail), chain: hunt(p.chain), done: num(p.done, 0, 9999), paint: String(p.paint || '').replace(/[^a-z]/g, '').slice(0, 10), exp: exp(p.exp), voy: voy(p.voy), voyN: num(p.voyN, 0, 9999), mkey: p.mkey ? 1 : 0, at: num(p.at, 0, 9e15) };   // 📇 gd-r7c mkey = Mira's key card earned
-  const key = 'GridroneHunt_' + name; let old = null; try { old = JSON.parse(getSettings()[key] || 'null'); } catch (e) {}
+  const key = 'GridroneHunt_' + name; let old = null; try { old = JSON.parse(getSettings_()[key] || 'null'); } catch (e) {}
   if (old && Number(old.at) > rec.at) return { ok: true, kept: 'newer' };
-  saveSetting(key, JSON.stringify(rec));
+  saveSetting_(key, JSON.stringify(rec));
   return { ok: true };
 }
 
@@ -4101,7 +4125,7 @@ function gridroneSaveHunt(name, json) {
 const GRIDRONE_POST_LINES_ = ['star', 'play', 'snack', 'found', 'moon', 'proud', 'hug', 'brave', 'morning', 'night', 'thanks', 'race'];
 const GRIDRONE_POST_STK_ = ['elephant', 'star', 'turtle', 'flower', 'rocket', 'banana', 'heart', 'shell', 'rainbow', 'cake', 'fish', 'crown'];
 const GRIDRONE_POST_WORLDS_ = ['play', 'real', 'avateer'], GRIDRONE_POST_KEEP_ = 14 * 864e5, GRIDRONE_POST_MAX_ = 30;
-function gridronePostList_(st) { const L = jsonSetting_(st || getSettings(), 'GridronePost', []); return Array.isArray(L) ? L.filter(b => b && typeof b === 'object' && b.id) : []; }
+function gridronePostList_(st) { const L = jsonSetting_(st || getSettings_(), 'GridronePost', []); return Array.isArray(L) ? L.filter(b => b && typeof b === 'object' && b.id) : []; }
 function gridronePostTidy_(list, now) { return list.filter(b => { const f = b.found || {}, ts = Object.keys(f).map(k => Number(f[k]) || 0); if (!ts.length) return true;
   const done = b.to === '*' ? ts.length >= 1 : !!f[b.to]; return !done || now - Math.max.apply(null, ts) < GRIDRONE_POST_KEEP_; }).slice(0, GRIDRONE_POST_MAX_); }
 function gridronePostClean_(name, b) {
@@ -4123,19 +4147,19 @@ function gridroneMail_(name, list) {
 function gridronePost(name, bottle) {
   name = String(name || '').slice(0, 40); checkPlayer_(name); const c = gridronePostClean_(name, bottle);
   const lock = LockService.getScriptLock(); lock.waitLock(10000); let list, b;
-  try { const now = Date.now(); list = gridronePostTidy_(gridronePostList_(getSettings()), now);
+  try { const now = Date.now(); list = gridronePostTidy_(gridronePostList_(getSettings_()), now);
     if (list.filter(x => x.from === name && !Object.keys(x.found || {}).length).length >= 10) throw new Error('You have 10 bottles still at sea — wait until some are found.');
     b = Object.assign({ id: 'gb-' + now.toString(36) + Math.floor(Math.random() * 1296).toString(36), from: name, t: now, found: {} }, c);
-    list.unshift(b); list = list.slice(0, GRIDRONE_POST_MAX_); saveSetting('GridronePost', JSON.stringify(list)); } finally { lock.releaseLock(); }
+    list.unshift(b); list = list.slice(0, GRIDRONE_POST_MAX_); saveSetting_('GridronePost', JSON.stringify(list)); } finally { lock.releaseLock(); }
   return Object.assign(gridroneMail_(name, list), { bottle: b });
 }
 function gridroneMail(name, foundId) {
   name = String(name || '').slice(0, 40);
   try { checkPlayer_(name); } catch (e) { return { ok: false }; }
-  if (!foundId) return gridroneMail_(name, gridronePostTidy_(gridronePostList_(getSettings()), Date.now()));
+  if (!foundId) return gridroneMail_(name, gridronePostTidy_(gridronePostList_(getSettings_()), Date.now()));
   const lock = LockService.getScriptLock(); lock.waitLock(10000); let list, hit = null;
-  try { const now = Date.now(); list = gridronePostTidy_(gridronePostList_(getSettings()), now); hit = list.find(b => b.id === String(foundId));
-    if (hit && (hit.to === name || (hit.to === '*' && hit.from !== name)) && !(hit.found || {})[name]) { hit.found = hit.found || {}; hit.found[name] = now; saveSetting('GridronePost', JSON.stringify(list)); } else hit = null;
+  try { const now = Date.now(); list = gridronePostTidy_(gridronePostList_(getSettings_()), now); hit = list.find(b => b.id === String(foundId));
+    if (hit && (hit.to === name || (hit.to === '*' && hit.from !== name)) && !(hit.found || {})[name]) { hit.found = hit.found || {}; hit.found[name] = now; saveSetting_('GridronePost', JSON.stringify(list)); } else hit = null;
   } finally { lock.releaseLock(); }
   return Object.assign(gridroneMail_(name, list), { marked: !!hit });
 }
@@ -4231,10 +4255,10 @@ function saveCrackaword(name, d) {
   checkPlayer_(name); d = d || {};
   const lock = LockService.getScriptLock(); lock.waitLock(10000); let row = {};
   try {
-    try { row = JSON.parse(getSettings()['Crackaword_' + name] || '{}') || {}; } catch (e) { row = {}; }
+    try { row = JSON.parse(getSettings_()['Crackaword_' + name] || '{}') || {}; } catch (e) { row = {}; }
     if (typeof d.skin === 'string' && /^[a-z0-9_]{2,40}$/.test(d.skin)) row.skin = d.skin;
     ['done', 'won'].forEach(k => { const add = cwList_(d[k], 400); if (!add.length) return; const set = {}; cwList_(row[k], 1500).concat(add).forEach(w => { delete set[w]; set[w] = 1; }); row[k] = Object.keys(set).slice(-1500); });
-    saveSetting('Crackaword_' + name, JSON.stringify(row));
+    saveSetting_('Crackaword_' + name, JSON.stringify(row));
   } finally { lock.releaseLock(); }
   return { ok: true, skin: row.skin || '', done: (row.done || []).length, won: (row.won || []).length };
 }
@@ -4245,15 +4269,15 @@ function saveBestiary(name, add, game) {
   if (!activePlayers_(listProfilesFull()).some(p => p.Name === name)) throw new Error('Unknown player.');
   if (!add || typeof add !== 'object' || Array.isArray(add)) throw new Error('Bad data.');
   const key = 'Bestiary_' + name, today = today_(); let d = {};
-  try { d = JSON.parse(getSettings()[key] || '{}') || {}; } catch (e) { d = {}; }
+  try { d = JSON.parse(getSettings_()[key] || '{}') || {}; } catch (e) { d = {}; }
   game = String(game || '').replace(/[^a-z0-9-]/g, '').slice(0, 24);
   Object.keys(add).slice(0, 60).forEach(k => { if (!/^[a-z]{2,24}$/.test(k)) return; const n = Math.max(1, Math.min(50, Number(add[k]) || 1));
     d[k] = d[k] ? [(Number(d[k][0]) || 0) + n, d[k][1] || today, d[k][2] || game] : [n, today, game]; });
   if (Object.keys(d).length > 120) throw new Error('Too big.');
-  saveSetting(key, JSON.stringify(d));
+  saveSetting_(key, JSON.stringify(d));
   return { ok: true, n: Object.keys(d).length };
 }
-function getBestiary(name) { let d = {}; try { d = JSON.parse(getSettings()['Bestiary_' + name] || '{}') || {}; } catch (e) { d = {}; } return d; }
+function getBestiary(name) { let d = {}; try { d = JSON.parse(getSettings_()['Bestiary_' + name] || '{}') || {}; } catch (e) { d = {}; } return d; }
 // ⭐ pd-4d: favourite pins follow the PLAYER (Aowu 2026-11-14 "player based not device based") — ONE Settings row "BestiaryPins_<Name>" = {'solo:dunk': 'garuda', …}
 // (one creature per tier + move; the whole set is sent each time, so it's a choice: the newest wins). getBestiaryAll = found + pins in one trip (pins null = never saved).
 const BESTIARY_PIN_KEY_ = /^(solo|duo|trio):(dunk|block|drive|dink|save|combo)$/;
@@ -4261,11 +4285,11 @@ function saveBestiaryPins(name, pins) {
   if (!activePlayers_(listProfilesFull()).some(p => p.Name === name)) throw new Error('Unknown player.');
   if (!pins || typeof pins !== 'object' || Array.isArray(pins)) throw new Error('Bad data.');
   const clean = {}; Object.keys(pins).slice(0, 30).forEach(k => { const v = String(pins[k] || ''); if (BESTIARY_PIN_KEY_.test(k) && /^[a-z]{2,24}$/.test(v)) clean[k] = v; });
-  saveSetting('BestiaryPins_' + name, JSON.stringify(clean));
+  saveSetting_('BestiaryPins_' + name, JSON.stringify(clean));
   return { ok: true, pins: clean };
 }
 function getBestiaryAll(name) {
-  const st = getSettings(); let found = {}, pins = null;
+  const st = getSettings_(); let found = {}, pins = null;
   try { found = JSON.parse(st['Bestiary_' + name] || '{}') || {}; } catch (e) { found = {}; }
   if (st['BestiaryPins_' + name] != null && st['BestiaryPins_' + name] !== '') { try { pins = JSON.parse(st['BestiaryPins_' + name]) || {}; } catch (e) { pins = {}; } }
   return { found: found, pins: pins };
@@ -4279,7 +4303,7 @@ function savePyraLooks(name, looks) {
   const str = v => String(v == null ? '' : v), art = /^art:[A-Za-z0-9]{1,40}$/;
   const ball = str(looks.ball), table = str(looks.table || 'classic'), bomb = str(looks.bomb);
   const clean = { ball: (/^\d{1,2}$/.test(ball) || art.test(ball)) ? ball : '', table: (/^[a-z]{2,12}$/.test(table) || art.test(table)) ? table : 'classic', bomb: /^[A-Za-z0-9:_-]{0,40}$/.test(bomb) ? bomb : '' };
-  saveSetting('PyraLooks_' + name, JSON.stringify(clean));
+  saveSetting_('PyraLooks_' + name, JSON.stringify(clean));
   return { ok: true, looks: clean };
 }
 
@@ -4289,9 +4313,9 @@ function saveGoLook(name, look, at) {
   if (!name || ['face', 'coin', 'skin', 'classic', 'gem', 'pets', 'nightday', 'cookie', 'crystal', 'cards', 'hatdove', 'palace', 'sea'].indexOf(look) < 0) return { ok: false };   // 🎨 gp-r9: + 💎 gem · 🐰 pets · gp-r11: + 🌙 nightday · 🍪 cookie · 🔮 crystal · gp-r14: + 🃏 cards · 🎩 hatdove · 🏮 palace · 🐚 sea
   if (!activePlayers_(listProfilesFull()).some(p => p.Name === name)) throw new Error('Unknown player.');
   const rec = { look: look, at: Number(at) || Date.now() };
-  let old = null; try { old = JSON.parse(getSettings()['GoLook_' + name] || 'null'); } catch (e) {}
+  let old = null; try { old = JSON.parse(getSettings_()['GoLook_' + name] || 'null'); } catch (e) {}
   if (old && Number(old.at) > rec.at) return { ok: true, kept: 'newer' };
-  saveSetting('GoLook_' + name, JSON.stringify(rec));
+  saveSetting_('GoLook_' + name, JSON.stringify(rec));
   return { ok: true };
 }
 // 🧩 gp-r5: GOpalm's trick book follows the PLAYER — Settings `GoTricks_<Name>` = {s: {trickId: stars 1–3}, day: 'YYYY-MM-DD' (last 🌟 daily trick)}.
@@ -4300,13 +4324,13 @@ function saveGoTricks(name, stars, day) {
   name = String(name || '').slice(0, 40);
   if (!name || !stars || typeof stars !== 'object' || Array.isArray(stars)) return { ok: false };
   if (!activePlayers_(listProfilesFull()).some(p => p.Name === name)) throw new Error('Unknown player.');
-  let old = null; try { old = JSON.parse(getSettings()['GoTricks_' + name] || 'null'); } catch (e) {}
+  let old = null; try { old = JSON.parse(getSettings_()['GoTricks_' + name] || 'null'); } catch (e) {}
   const s = (old && old.s && typeof old.s === 'object') ? old.s : {}, out = {};
   Object.keys(s).concat(Object.keys(stars)).slice(0, 400).forEach(id => {
     if (!/^[a-z][0-9]{1,2}$/.test(id)) return;
     const v = Math.max(Number(s[id]) || 0, Number(stars[id]) || 0); if (v >= 1) out[id] = Math.min(3, Math.round(v)); });
   const d0 = old && typeof old.day === 'string' ? old.day : '', d1 = /^\d{4}-\d{2}-\d{2}$/.test(String(day || '')) ? String(day) : '';
-  saveSetting('GoTricks_' + name, JSON.stringify({ s: out, day: d1 > d0 ? d1 : d0 }));
+  saveSetting_('GoTricks_' + name, JSON.stringify({ s: out, day: d1 > d0 ? d1 : d0 }));
   return { ok: true, n: Object.keys(out).length };
 }
 // 📖 pp-r3b: Paintpult's Puzzle Book follows the PLAYER — Settings `PpBook_<Name>` = {s: {pageId ('a01' … 'f12'): stars 1–3}}.
@@ -4315,12 +4339,12 @@ function savePpBook(name, stars) {
   name = String(name || '').slice(0, 40);
   if (!name || !stars || typeof stars !== 'object' || Array.isArray(stars)) return { ok: false };
   if (!activePlayers_(listProfilesFull()).some(p => p.Name === name)) throw new Error('Unknown player.');
-  let old = null; try { old = JSON.parse(getSettings()['PpBook_' + name] || 'null'); } catch (e) {}
+  let old = null; try { old = JSON.parse(getSettings_()['PpBook_' + name] || 'null'); } catch (e) {}
   const s = (old && old.s && typeof old.s === 'object') ? old.s : {}, out = {};
   Object.keys(s).concat(Object.keys(stars)).slice(0, 200).forEach(id => {
     if (!/^[a-f](0[1-9]|1[0-2])$/.test(id)) return;
     const v = Math.max(Number(s[id]) || 0, Number(stars[id]) || 0); if (v >= 1) out[id] = Math.min(3, Math.round(v)); });
-  saveSetting('PpBook_' + name, JSON.stringify({ s: out }));
+  saveSetting_('PpBook_' + name, JSON.stringify({ s: out }));
   return { ok: true, n: Object.keys(out).length };
 }
 // ➗ mq-w1: Math Quest picks follow the PLAYER (Aowu 2026-11-14) — ONE Settings row "MathQuest_<Name>" = {mode, ans, series, world,
@@ -4339,7 +4363,7 @@ function saveMathPrefs(name, prefs) {
   out.tricks = {}; ['en', 'th'].forEach(l => { if (Array.isArray(tk[l])) out.tricks[l] = tk[l].slice(-200).map(x => String(x)).filter(x => /^[a-z0-9_-]{1,20}$/i.test(x)); });
   let s = JSON.stringify(out);
   while (s.length > 20000 && Object.keys(out.recent).length) { delete out.recent[Object.keys(out.recent)[0]]; s = JSON.stringify(out); }
-  saveSetting('MathQuest_' + name, s);
+  saveSetting_('MathQuest_' + name, s);
   return { ok: true, prefs: out };
 }
 // 🧬 SkillKit saves (td-1, plan "TD-Stories — full plan.md" §6): ONE Settings row per player per game — "SkillTree_<game>_<Name>" =
@@ -4364,10 +4388,10 @@ function saveGameFile(name, game, slot, json) {
   if (gone && !mark && !(Number(d.data && d.data.born) > gone)) return { ok: true, kept: 'deleted', at: gone };   // … a copy started before that (another device still had it open) can't bring it back
   if (old && !(gone && !mark) && Number(old.at) > Number(d.at || 0)) return { ok: true, kept: 'newer', at: old.at };   // a newer copy (other device) wins
   d.at = Number(d.at) || Date.now(); d.v = 1;
-  saveSetting(key, JSON.stringify(d));
+  saveSetting_(key, JSON.stringify(d));
   return { ok: true, at: d.at };
 }
-function loadGameFile_(key) { try { const v = getSettings()[key]; return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function loadGameFile_(key) { try { const v = getSettings_()[key]; return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 // 🧳 av-farm7 (Aowu 2026-12-23 "Old adventure only, keep the farm"): Avateer is a farm game now. ONCE, on the first Avateer visit after the update, every
 // player's Save_avateer_<Name>_<1-3> row loses the old adventure half (job, level, pets, battles, story); a file with no farm progress is emptied.
 // Only those rows (+ a ⭐ SaveMain_avateer_<Name> that pointed at an emptied file) are written; other games' rows are never touched. A row it can't read stays as it is.
@@ -4381,26 +4405,26 @@ function avFarmClean_(file) {   // → the file without its old half · null = n
   KEYS.forEach(k => { delete d[k]; }); d.gen = AV_FARM_GEN_; const m = file.meta || {}; file.meta = { title: m.title, name: m.name, playSec: m.playSec }; return file;
 }
 function avFarmSweep_() {
-  if (String(getSettings().Avateer_FarmGen || '') === String(AV_FARM_GEN_)) return 0;
+  if (String(getSettings_().Avateer_FarmGen || '') === String(AV_FARM_GEN_)) return 0;
   const lock = LockService.getScriptLock(); try { lock.waitLock(10000); } catch (e) { return 0; }   // busy → the next visit does it
   let n = 0; try {
-    if (String(getSettings().Avateer_FarmGen || '') === String(AV_FARM_GEN_)) return 0;
+    if (String(getSettings_().Avateer_FarmGen || '') === String(AV_FARM_GEN_)) return 0;
     const sh = getSettingsSheet_(), rows = sh.getDataRange().getValues(), gone = {}, put = (i, v) => { sh.getRange(i + 1, 2, 1, 2).setValues([[v, new Date()]]); n++; };
     rows.forEach((r, i) => { const m = /^Save_avateer_(.+)_([1-3])$/.exec(String(r[0] || '')); if (!i || !m || !r[1]) return; let o = null; try { o = JSON.parse(r[1]); } catch (e) { return; }
       if (!o || typeof o.data !== 'object' || !o.data || Number(o.data.gen) >= AV_FARM_GEN_) return; const c = avFarmClean_(o); if (!c) gone[m[1] + '|' + m[2]] = 1; put(i, c ? JSON.stringify(c) : ''); });
     rows.forEach((r, i) => { const m = /^SaveMain_avateer_(.+)$/.exec(String(r[0] || '')); if (i && m && gone[m[1] + '|' + Number(r[1])]) put(i, ''); });
-    saveSetting('Avateer_FarmGen', String(AV_FARM_GEN_));
+    saveSetting_('Avateer_FarmGen', String(AV_FARM_GEN_));
   } finally { lock.releaseLock(); } return n;
 }
 function getGameFiles(name, game) {   // the 3 file cards (meta only, no data) + ⭐ main
-  saveCheck_(name, game, 1); if (game === 'avateer') avFarmSweep_(); const st = getSettings(), files = [];
+  saveCheck_(name, game, 1); if (game === 'avateer') avFarmSweep_(); const st = getSettings_(), files = [];
   for (let i = 1; i <= SAVE_SLOTS_; i++) { let f = null; try { f = st['Save_' + game + '_' + name + '_' + i] ? JSON.parse(st['Save_' + game + '_' + name + '_' + i]) : null; } catch (e) { f = null; }
     files.push(f ? { slot: i, meta: f.meta || {}, at: Number(f.at) || 0, size: JSON.stringify(f).length } : { slot: i, empty: true }); }
   return { game: game, files: files, main: Number(st['SaveMain_' + game + '_' + name]) || 0 };
 }
 function loadGameFile(name, game, slot) { if (game === 'avateer') avFarmSweep_(); const f = loadGameFile_(saveCheck_(name, game, slot)); return f ? { slot: Number(slot), meta: f.meta || {}, data: f.data || {}, at: Number(f.at) || 0 } : null; }
-function deleteGameFile(name, game, slot) { saveSetting(saveCheck_(name, game, slot), ''); return { ok: true }; }
-function setMainGameFile(name, game, slot) { saveCheck_(name, game, slot); saveSetting('SaveMain_' + game + '_' + name, String(Number(slot))); return { ok: true, main: Number(slot) }; }
+function deleteGameFile(name, game, slot) { saveSetting_(saveCheck_(name, game, slot), ''); return { ok: true }; }
+function setMainGameFile(name, game, slot) { saveCheck_(name, game, slot); saveSetting_('SaveMain_' + game + '_' + name, String(Number(slot))); return { ok: true, main: Number(slot) }; }
 function saveSkillTree(name, game, json) {
   if (SKILL_TREE_GAMES_.indexOf(game) < 0) throw new Error('Unknown game.');
   if (!activePlayers_(listProfilesFull()).some(p => p.Name === name)) throw new Error('Unknown player.');
@@ -4408,9 +4432,9 @@ function saveSkillTree(name, game, json) {
   let d; try { d = JSON.parse(json); } catch (e) { throw new Error('Bad data.'); }
   if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('Bad data.');
   const key = 'SkillTree_' + game + '_' + name; let old = {};
-  try { old = JSON.parse(getSettings()[key] || '{}') || {}; } catch (e) { old = {}; }
+  try { old = JSON.parse(getSettings_()[key] || '{}') || {}; } catch (e) { old = {}; }
   d.ch = Math.max(Number(old.ch) || 0, Math.min(6, Number(d.ch) || 0));
-  saveSetting(key, JSON.stringify(d));
+  saveSetting_(key, JSON.stringify(d));
   return { ok: true, ch: d.ch };
 }
 // (r31+11m-2+11j+11i-C+11x-3+11y-4+sb-4+news-1+pp-4+ebr-4+11j-b4+11j-S4+11j-S5+11j-S6+11i-H+ebr-5+bc-1+bc-4+modes-1+modes-2+off-2+gr-4+wd-13+gs-4+mg-1+ebr-6+gro-1+off-8+bp-1+bp-1+bp-2+bp-2+bp-2+bp-2+bp-2+bp-2+bp-3+bp-3+bp-4+bp-4+bp-4+bp-4+bp-5+bp-5+bp-5+bp-5+bp-5+bp-5+sb2-2+sk-1+bs-1+le-1+dict-1+as-1+as-2+ck-1b+p3a+lk-1c+nz-1+size-1+td-1+pd-1+bo-1+pk-1+sc-1+pd-2b+pd-2c+bo-2a+pd-3a+bo-2b+pd-3b+pk-2a+pd-3c+sc-2a+bo-2c+pk-2b+pk-3a+bo-3a+bo-3b+pk-3b+sc-2b+pd-4a+pk-3d+pd-4b+bo-3c+pd-4c+pd-4d+pd-4d2+sc-2d+pd-4e+sm-0+sm-1+b1b+b1c+gr-23+mm-1+wd-1+mq-w1+gr-2b+mm-3+mq-w2+pd-5b+mq-w3+mq-t1+mm-5+sc-3a+sc-3b+sc-3c+st-1+fx-1a+mq-w4+mq-w5+24j-a+sc-3d+sc-4a+sc-4b+sc-4c+sc-4d+sc-4d2+av-r0b+ip-1+24u-a+av-r0c+fd-1a+av-r0d3+fd-1b+ip-3d+gl-r24+av-r0e3+ip-4a+bo-10b+ar-r0b+b3b4+s1+s2a+s2b+s2c+ar-7+ip-4b+av-r0i+s3+mo-3+ip-4c+an-2+an-4+b4a+s4a+av-wear2+b6a+s-brawl+lk-pp1+lk-wd1+b6b+ar-r1c-b+ip-4d+pk-7a+s-sla+mo-10+ip-4e+b6e+ar-r2-1b+mo-12+ip-5+b6d+24y-b+ip-4f+pk-7f+24y-c+mo-14+pk-7b+24y-d+ip-6a+mo-13+lk-8b+mo-15+ar-r2-5+av-naga4+ip-7a+pk-7c+od-1+lk-8c+sw-1b+ip-7c+lk-8d+mo-18+lk-8e+lk-9a+pd-s+bo-cover+b5a+lk-9b+pd-cover+bo-mo+lk-9c+s-bo+lk-9c2+pdmo+av-naga6+lk-8f+mo-19+lk-8g+lk-9d+mo-20+av-asura-b1+mo-21+ip-9+ar-r2-6b+mo-23+mo-24+av-s1a+ip-10+mo-25+mo-26+mo-27+mo-28+av-s2a1+ip-11+mo-30+ip-12+gr-13+ip-13+24lf-s+mo-33+gr-13b+gr-15a+ip-6c+mo-35+b5c+s-td+gr-15c+mo-36+ip-15+mo-37+24ink-x3+il1-shell+3d-t0+gp-r0+cc-r0+ss-r0+mo-39+iw-r1+cw-r0+ss-r1+iw-r2+gp-r2+iw-r3+paintpult-r0+wp-1+ss-r2+cw-r1+pp-r1+fbm-1+cc-r3a+wp-5+cc-r3b+gp-r5+iw-r6b+cw-r3a+ip-18+cw-r3b+pb-r0+cw-r3c+gp-r6+iw-r8b+fd-3c+iw-r9b+fl-c1+ss-r4+iw-r10b+gp-r9+iw-r11b+cc-r5+ck-sp1+cc-r6+db-r0a+pp-r3b+iw-r12+fl-c2+iw-r13+av-3d1+gp-r11+db-r0b2+db-r0b3+nog-r1+cp-1a+db-r1a+tg-r0+fl-c4a+fl-c4b+av-3d3a-f+lb-2+db-r1c2+db-r1e1+sort-b1+sort-b1b+ty-r0+db-r1d2+bg-3+bg-4+gd-r0+nog-r3a+av-farm2+nog-r3b+nog-r3d+nog-r4a+gd-r4a+3d-sp1+gd-r4b+gd-r4c+gd-r5a+lp-1+pic-1+cs-r0+fb-ph1+pk-0+pb-r1c+wd2-0+gd-r9a+3d-gk1+gk-r0+c3-mz2+c3-st1+c3-pb2+3d-idle1+3d-base1+3d-skirt2+gr-33+3d-scap1+ge-r0+av-farm7+snd-1+snd-2a+wd2-lc2a+wd2-lc2b+nb-r1+nb-r2+snd-2c+3d-tex1+ge-r1+pul-r0+st-r0+3d-solid1+snd-2b+snd-2s+snd-2d+cp-3b+av-farm6e+nb-r4+snd-5b+rf-1b+avui-10+c3-bd2+snd-6a+vfx-14+b5d+gd-r9e+ar3-1b+fit-1+gp-r14+nog-r6b+nog-ch5+wd2-gg1+3d-night1+pk-7e4+fl-d1+ss-r5+iw-sp1+cc-sw1+cs-r15+cs-r15d) END OF Code.gs
@@ -6870,7 +6894,7 @@ var POSE_DOOR_DEFAULT_ = 'https://aowu-hub.github.io/pose-party/';
 var POSE_PASS_HOURS_ = 6;
 
 function poseDoorUrl_() {
-  var u = String(getSettings()['PoseDoorUrl'] || '').trim();
+  var u = String(getSettings_()['PoseDoorUrl'] || '').trim();
   return u || POSE_DOOR_DEFAULT_;
 }
 
@@ -6947,8 +6971,8 @@ function doPost(e) {
 var POSE_CALLS_ = {
   getLevelGameData: function (s, a) {
     var d = getLevelGameData('pose-party', s.p); d.poses = poseCollection_(s.p); d.party = s.ps || [s.p]; d.partyPoses = {};
-    d.booth = String(getSettings()['Booth_' + s.p] || '') || null;   // 📸 favourite Photo Booth design
-    d.myPoses = String(getSettings()['MyPoses_' + s.p] || '') || '[]';   // 🛠️ Pose Builder poses
+    d.booth = String(getSettings_()['Booth_' + s.p] || '') || null;   // 📸 favourite Photo Booth design
+    d.myPoses = String(getSettings_()['MyPoses_' + s.p] || '') || '[]';   // 🛠️ Pose Builder poses
     d.party.forEach(function (n) { d.partyPoses[n] = poseCollection_(n); });
     poseStripSecrets_(d.settings); return d;
   },
@@ -6989,7 +7013,7 @@ function poseCleanExtra_(x) {
 
 // 📸 Pose collection per look: Settings Poses_<Name> = {skin: {poseId: best %}}
 function poseCollection_(name) {
-  return jsonSetting_(getSettings(), 'Poses_' + name, {});
+  return jsonSetting_(getSettings_(), 'Poses_' + name, {});
 }
 function savePoseCollection(name, add) {
   if (!name) throw new Error('Pick a player first.');
@@ -7005,7 +7029,7 @@ function savePoseCollection(name, add) {
         if (!box[id] || box[id] < v) { box[id] = v; n++; }
       });
     });
-    if (n) saveSetting('Poses_' + name, JSON.stringify(all));
+    if (n) saveSetting_('Poses_' + name, JSON.stringify(all));
     return { poses: all, added: n };
   } finally { lock.releaseLock(); }
 }
@@ -7017,7 +7041,7 @@ function saveBoothDesign(name, json) {
   var d; try { d = JSON.parse(txt); } catch (e) { throw new Error('That design could not be read.'); }
   if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('That design could not be read.');
   if (/data:|https?:/i.test(txt)) throw new Error('A design cannot hold pictures or links.');
-  saveSetting('Booth_' + name, txt);
+  saveSetting_('Booth_' + name, txt);
   return { ok: true };
 }
 
@@ -7052,7 +7076,7 @@ function poseWallSheet_() {
   return sh;
 }
 function poseWallFolders_() {
-  var id = String(getSettings()['PoseWallFolderId'] || '').trim(), root;
+  var id = String(getSettings_()['PoseWallFolderId'] || '').trim(), root;
   if (id) root = DriveApp.getFolderById(id);
   else {
     var home = DriveApp.getFileById(SHEET_ID).getParents().next(), it = home.getFoldersByName(POSE_WALL_FOLDER_);
@@ -7131,7 +7155,7 @@ function saveMyPoses_(name, json) {
     }
     return o;
   }).filter(Boolean);
-  saveSetting('MyPoses_' + name, JSON.stringify(clean));
+  saveSetting_('MyPoses_' + name, JSON.stringify(clean));
   return { saved: clean.length };
 }
 // (11j-S8+modes-3+off-2) END OF PosePartyCode.gs
@@ -7423,7 +7447,7 @@ function artBag_(st, name) {
   if (b._bd === today_()) out._bn = artInt_(b._bn, 0, 999), out._bd = String(b._bd);   // 🧩 pb-r1c Tock's gifts today (Boxstery)
   return out;
 }
-function artSaveBag_(name, bag) { saveSetting('Bag_' + name, JSON.stringify(bag)); return bag; }
+function artSaveBag_(name, bag) { saveSetting_('Bag_' + name, JSON.stringify(bag)); return bag; }
 function artShelfOf_(st) {
   let s = null; try { s = JSON.parse(st.FamilyShelf || ''); } catch (e) { s = null; }
   s = s && typeof s === 'object' ? s : {};
@@ -7431,7 +7455,7 @@ function artShelfOf_(st) {
   const req = (Array.isArray(s.req) ? s.req : []).filter(r => r && ART_MATS_[r.mat]).slice(-20).map(r => ({ id: String(r.id), by: String(r.by), mat: String(r.mat), n: artInt_(r.n, 1, 20), got: artInt_(r.got, 0, 20), at: Number(r.at) || 0 }));
   return { m: m, req: req };
 }
-function artSaveShelf_(s) { saveSetting('FamilyShelf', JSON.stringify(s)); return s; }
+function artSaveShelf_(s) { saveSetting_('FamilyShelf', JSON.stringify(s)); return s; }
 function artTake_(bag, cost) {   // cost = {mat: n} → throws if short
   Object.keys(cost).forEach(m => { if ((bag[m] || 0) < cost[m]) throw new Error('Not enough ' + ART_MATS_[m][1].toLowerCase() + ' — you have ' + (bag[m] || 0) + ', need ' + cost[m] + '.'); });
   Object.keys(cost).forEach(m => { bag[m] = (bag[m] || 0) - cost[m]; if (!bag[m]) delete bag[m]; });
@@ -7442,7 +7466,7 @@ function artAdd_(bag, add) { Object.keys(add || {}).forEach(m => { if (ART_MATS_
 /* ---------- boot ---------- */
 function getArtifactoryData(player) {
   const out = getLevelGameData('artifactory', player);
-  const players = activePlayers_(listProfilesFull()), st = out.settings || getSettings();
+  const players = activePlayers_(listProfilesFull()), st = out.settings || getSettings_();
   const me = player && players.some(p => p.Name === player) ? player : '';
   const items = me ? itemsFor_(me, players) : { owned: {}, ways: {} };
   out.player = me;
@@ -7473,7 +7497,7 @@ function artClaimDaily(name) {
   checkArtPlayer_(name);
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    const bag = artBag_(getSettings(), name), day = today_();
+    const bag = artBag_(getSettings_(), name), day = today_();
     if (bag._d === day) return { bag: bag, got: {}, already: true };
     const got = {}; let h = 0; const key = name + day; for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
     for (let i = 0; i < 3; i++) { h = (h * 1103515245 + 12345) >>> 0; const m = ART_DAILY_[h % ART_DAILY_.length]; got[m] = (got[m] || 0) + 1; }
@@ -7511,7 +7535,7 @@ function artCraft(name, req) {
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
     if (artRows_().filter(a => a.maker === name).length >= ART_PER_PLAYER_) throw new Error('Your maker shelf is full (' + ART_PER_PLAYER_ + ' things) — recycle one first.');
-    const bag = artTake_(artBag_(getSettings(), name), cost);
+    const bag = artTake_(artBag_(getSettings_(), name), cost);
     const look = cleanArtLook_(kind, req.look);
     if (station === 'lathe') { look.m = req.mat; delete look.g; }
     if (station === 'stone') { look.g = req.mat; if (K[2]) look.m = req.setting; else delete look.m; }
@@ -7560,7 +7584,7 @@ function artFinish(name, id, fin) {
     const col = ART_HEX_.test(String(fin.c || '')) ? String(fin.c) : '';
     if (col && col !== a.look.c) cost.paint = artInt_(fin.coats, 1, 3);
     if (fin.v && !a.look.v) cost.varnish = 1;
-    const bag = artTake_(artBag_(getSettings(), name), cost);
+    const bag = artTake_(artBag_(getSettings_(), name), cost);
     const look = Object.assign({}, a.look);
     if (col) look.c = col;
     if (fin.v) look.v = 1;
@@ -7589,7 +7613,7 @@ function artGlow(name, id, opt) {
     const a = artRows_().find(x => x.id === String(id));
     if (!a || a.owners.indexOf(name) === -1) throw new Error('You don\'t have that one.');
     if (a.maker !== name) throw new Error('Only ' + a.maker + ' can change this one.');
-    const cost = { led: 1, battery: 1 }, bag = artTake_(artBag_(getSettings(), name), cost);
+    const cost = { led: 1, battery: 1 }, bag = artTake_(artBag_(getSettings_(), name), cost);
     a.look = cleanArtLook_(a.kind, Object.assign({}, a.look, { gl: 1, lc: ART_HEX_.test(String(opt.lc || '')) ? opt.lc : '#FFE45C' }));
     if (a.tools.indexOf('light') === -1) a.tools.push('light');
     Object.keys(cost).forEach(m => { a.mats[m] = (a.mats[m] || 0) + cost[m]; });
@@ -7605,10 +7629,10 @@ function artGlow(name, id, opt) {
 function artLab(name, recipe, hit) {
   checkArtPlayer_(name);
   const R = ART_LAB_[recipe]; if (!R) throw new Error('Unknown recipe.');
-  hit = Number(hit) || 0; if (hit <= 0) return { fail: true, bag: artBag_(getSettings(), name) };
+  hit = Number(hit) || 0; if (hit <= 0) return { fail: true, bag: artBag_(getSettings_(), name) };
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    var bag = artTake_(artBag_(getSettings(), name), R.in), out = {};
+    var bag = artTake_(artBag_(getSettings_(), name), R.in), out = {};
     Object.keys(R.out).forEach(m => { out[m] = hit >= 1 ? R.out[m] : Math.max(1, R.out[m] - 1); });
     artAdd_(bag, out); artSaveBag_(name, bag);
     var made = Object.keys(out).reduce((a, m) => a + out[m], 0);
@@ -7626,7 +7650,7 @@ function artRecycle(name, id) {
     if (a.owners.some(o => o !== name)) throw new Error('This one is shared with family — it stays!');
     const back = {}; Object.keys(a.mats || {}).forEach((m, i) => { const n = Math.floor((Number(a.mats[m]) || 0) / 2) || (i === 0 ? 1 : 0); if (n && ART_MATS_[m]) back[m] = n; });
     a.deleted = true; writeArt_(Object.assign(a, { deleted: true }));
-    const bag = artAdd_(artBag_(getSettings(), name), back); artSaveBag_(name, bag);
+    const bag = artAdd_(artBag_(getSettings_(), name), back); artSaveBag_(name, bag);
     var res = { bag: bag, got: back, id: a.id };
   } finally { lock.releaseLock(); }
   safeRecordFeats_(name, 'artifactory', { recycled: 1, matsMade: Object.keys(res.got).reduce((s, m) => s + res.got[m], 0) });
@@ -7660,7 +7684,7 @@ function artShelfPut(name, mat, n) {
   n = artInt_(n, 1, 50);
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    const st = getSettings(), bag = artTake_(artBag_(st, name), { [mat]: n }), shelf = artShelfOf_(st);
+    const st = getSettings_(), bag = artTake_(artBag_(st, name), { [mat]: n }), shelf = artShelfOf_(st);
     shelf.m[mat] = Math.min(ART_BAG_MAX_, (shelf.m[mat] || 0) + n);
     // a share fills open requests for this material first
     let left = n; shelf.req.forEach(r => { if (left && r.mat === mat && r.got < r.n && r.by !== name) { const g = Math.min(left, r.n - r.got); r.got += g; left -= g; } });
@@ -7674,7 +7698,7 @@ function artShelfTake(name, mat, n) {
   n = artInt_(n, 1, 10);
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    const st = getSettings(), shelf = artShelfOf_(st);
+    const st = getSettings_(), shelf = artShelfOf_(st);
     if ((shelf.m[mat] || 0) < n) throw new Error('The family shelf has only ' + (shelf.m[mat] || 0) + ' ' + ART_MATS_[mat][1].toLowerCase() + '.');
     shelf.m[mat] -= n; if (!shelf.m[mat]) delete shelf.m[mat];
     const bag = artAdd_(artBag_(st, name), { [mat]: n });
@@ -7686,7 +7710,7 @@ function artRequest(name, mat, n) {
   checkArtPlayer_(name); if (!ART_MATS_[mat]) throw new Error('Unknown material.');
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    const shelf = artShelfOf_(getSettings());
+    const shelf = artShelfOf_(getSettings_());
     if (shelf.req.filter(r => r.by === name && r.got < r.n).length >= 3) throw new Error('You already have 3 open requests.');
     shelf.req.push({ id: 'r' + Date.now().toString(36), by: name, mat: mat, n: artInt_(n, 1, 20), got: 0, at: Date.now() });
     shelf.req = shelf.req.slice(-20); artSaveShelf_(shelf);
@@ -7698,7 +7722,7 @@ function artGive(name, reqId, n) {
   checkArtPlayer_(name);
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    const st = getSettings(), shelf = artShelfOf_(st), r = shelf.req.find(x => x.id === String(reqId));
+    const st = getSettings_(), shelf = artShelfOf_(st), r = shelf.req.find(x => x.id === String(reqId));
     if (!r || r.got >= r.n) throw new Error('That request is done already.');
     if (r.by === name) throw new Error('That is your own request 🙂');
     const g = Math.min(artInt_(n, 1, 20), r.n - r.got);
@@ -7721,7 +7745,7 @@ function saveArtOutfits(name, list) {
     return { n: String(o.n || 'Outfit ' + (i + 1)).replace(/[<>"'`\\]/g, '').trim().slice(0, 14) || 'Outfit ' + (i + 1), av: av };
   });
   while (clean.length && !clean[clean.length - 1]) clean.pop();
-  saveSetting('Outfits_' + name, JSON.stringify(clean));
+  saveSetting_('Outfits_' + name, JSON.stringify(clean));
   return clean;
 }
 
@@ -7741,7 +7765,7 @@ function artRemix(name, id) {
     if (!src || src.owners.indexOf(name) === -1) throw new Error('You can only remix things you have.');
     if (artRows_().filter(a => a.maker === name).length >= ART_PER_PLAYER_) throw new Error('Your maker shelf is full (' + ART_PER_PLAYER_ + ' things) — recycle one first.');
     const main = Object.keys(src.mats || {}).find(m => ART_MATS_[m]) || 'oak', cost = {}; cost[main] = 1;
-    const bag = artTake_(artBag_(getSettings(), name), cost);
+    const bag = artTake_(artBag_(getSettings_(), name), cost);
     const look = JSON.parse(JSON.stringify(src.look || {}));
     const a = { id: 'a' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), maker: name, station: src.station, kind: src.kind,
       name: ('✨ ' + src.name.replace(/^✨\s*/, '')).slice(0, 28), look: look, mats: cost, tools: (src.tools || []).concat((src.tools || []).indexOf('remix') < 0 ? ['remix'] : []),
@@ -7765,7 +7789,7 @@ function artGameDrop(name, game) {
   if (!open) return { got: {}, left: -1 };   // no fresh result for this game (a start page, or already dropped)
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    const bag = artBag_(getSettings(), name), day = today_();
+    const bag = artBag_(getSettings_(), name), day = today_();
     if (bag._dd !== day) { bag._dd = day; bag._dn = 0; }
     if (bag._dn >= ART_DROP_CAP_) return { got: {}, left: 0 };
     const m = ART_DROP_POOL_[Math.floor(Math.random() * ART_DROP_POOL_.length)], got = {}; got[m] = 1;
@@ -7785,7 +7809,7 @@ function artBoxGift_(tier, stars, seed, box) { let s = (((seed || 1) * 159733467
   const sm = ART_BOX_SEASON_[box]; if (sm) { const m = sm[(seed >>> 0) % sm.length]; g[m] = (g[m] || 0) + 1; } return g; }
 function artBoxLoot_(name, level, extra) {
   const tier = artInt_(level, 0, 5), stars = artInt_(extra && extra.stars, 0, 3), seed = (Math.floor(Number(extra && extra.seed)) || 1) >>> 0;
-  const bag = artBag_(getSettings(), name), day = today_(); if (bag._bd !== day) { bag._bd = day; bag._bn = 0; }
+  const bag = artBag_(getSettings_(), name), day = today_(); if (bag._bd !== day) { bag._bd = day; bag._bn = 0; }
   if (bag._bn >= ART_BOX_CAP_) return { got: {}, left: 0 };
   const box = String((extra && extra.box) || '').slice(0, 16), got = artBoxGift_(tier, stars, seed, box); artAdd_(bag, got); bag._bn = (bag._bn || 0) + 1; artSaveBag_(name, bag);
   return { got: got, left: ART_BOX_CAP_ - bag._bn };
@@ -7829,7 +7853,7 @@ function artSkinList_(players) {
 function getArtStrip(player) {
   const players = activePlayers_(listProfilesFull());
   if (!players.some(p => p.Name === player)) return null;
-  const st = getSettings(), bag = artBag_(st, player), mine = artsOf_(player);
+  const st = getSettings_(), bag = artBag_(st, player), mine = artsOf_(player);
   const total = Object.keys(bag).filter(m => ART_MATS_[m]).reduce((s, m) => s + bag[m], 0);
   return { made: mine.filter(a => a.maker === player).length, total: total, dailyReady: bag._d !== today_(), dropsLeft: ART_DROP_CAP_ - (bag._dd === today_() ? bag._dn || 0 : 0),
     last: mine.slice(-3).reverse().map(a => ({ id: a.id, name: a.name, kind: a.kind, look: a.look })), shelf: Object.keys(artShelfOf_(st).m).length,
@@ -7841,13 +7865,13 @@ function getArtStrip(player) {
 const ART_BP_ID_ = /^(ch_)?[a-z]{2,10}_\d{1,2}$/;
 const ART_DESC_CAP_ = 5;
 function artSaveBP_(name, id, stars, score, secs) {
-  const st = getSettings(), bp = jsonSetting_(st, 'ArtBP_' + name, {});
-  if (!(bp[id] >= stars)) { bp[id] = stars; saveSetting('ArtBP_' + name, JSON.stringify(bp)); }
+  const st = getSettings_(), bp = jsonSetting_(st, 'ArtBP_' + name, {});
+  if (!(bp[id] >= stars)) { bp[id] = stars; saveSetting_('ArtBP_' + name, JSON.stringify(bp)); }
   const out = { bp: bp, label: (id.indexOf('ch_') === 0 ? '🏆 ' : '📘 #') + id.replace(/^ch_/, '').replace(/^[a-z]+_/, '') };
   if (id.indexOf('ch_') === 0 && stars > 0) {
     const ch = jsonSetting_(st, 'ArtChal', {}), list = (ch[id] || []).filter(r => r.n !== name || r.s > score);
     if (!list.some(r => r.n === name)) list.push({ n: name, s: score, t: secs, st: stars });
-    ch[id] = list.sort((a, b) => b.s - a.s).slice(0, 5); saveSetting('ArtChal', JSON.stringify(ch)); out.chal = ch;
+    ch[id] = list.sort((a, b) => b.s - a.s).slice(0, 5); saveSetting_('ArtChal', JSON.stringify(ch)); out.chal = ch;
   }
   return artBpExtras_(name, id, stars, bp, out);   // 📅 🏅 👪 (bp-4)
 }
@@ -7868,7 +7892,7 @@ function artDescribe(name, id, desc) {
   try {
     const a = artRows_().find(x => x.id === String(id));
     if (!a || a.maker !== name) throw new Error('Only the maker can write its story.');
-    const d = artCleanDesc_(desc), bag = artBag_(getSettings(), name), got = a.desc ? {} : artDescReward_(bag, d);
+    const d = artCleanDesc_(desc), bag = artBag_(getSettings_(), name), got = a.desc ? {} : artDescReward_(bag, d);
     a.desc = d; writeArt_(a); if (Object.keys(got).length) artSaveBag_(name, bag);
     var res = { item: publicArt_(a), bag: bag, descGot: got };
   } finally { lock.releaseLock(); }
@@ -7891,21 +7915,21 @@ function artRandMats_(n) { const got = {}; for (let i = 0; i < n; i++) { const m
 // called by artSaveBP_ after a blueprint gets stars: 📅 daily bonus + streak, 🏅 page stamp + pack, 👪 family credit for the maker
 function artBpExtras_(name, id, stars, bp, out) {
   if (!(stars > 0)) return out;
-  const st = getSettings(); let bag = null; const give = got => { bag = bag || artBag_(st, name); artAdd_(bag, got); };
+  const st = getSettings_(); let bag = null; const give = got => { bag = bag || artBag_(st, name); artAdd_(bag, got); };
   if (id === artDailyId_()) {
     const d = jsonSetting_(st, 'ArtDaily_' + name, {}), day = today_();
-    if (d.d !== day) { d.s = d.d === artYesterday_() ? (d.s || 0) + 1 : 1; d.d = day; d.n = (d.n || 0) + 1; d.best = Math.max(d.best || 0, d.s); saveSetting('ArtDaily_' + name, JSON.stringify(d));
+    if (d.d !== day) { d.s = d.d === artYesterday_() ? (d.s || 0) + 1 : 1; d.d = day; d.n = (d.n || 0) + 1; d.best = Math.max(d.best || 0, d.s); saveSetting_('ArtDaily_' + name, JSON.stringify(d));
       const got = artRandMats_(2); give(got); out.daily = { got: got, streak: d.s, best: d.best }; }
   }
   const m = /^([a-z]+)_(\d+)$/.exec(id);
   if (m && m[1] !== 'fam') {
     const kind = m[1]; bp._s = Array.isArray(bp._s) ? bp._s : [];
     let full = true; for (let n = 1; n <= 12; n++) if (!(bp[kind + '_' + n] > 0)) { full = false; break; }
-    if (full && bp._s.indexOf(kind) === -1) { bp._s.push(kind); saveSetting('ArtBP_' + name, JSON.stringify(bp)); const got = artRandMats_(5); give(got); out.stamp = { kind: kind, got: got, pages: bp._s.length }; }
+    if (full && bp._s.indexOf(kind) === -1) { bp._s.push(kind); saveSetting_('ArtBP_' + name, JSON.stringify(bp)); const got = artRandMats_(5); give(got); out.stamp = { kind: kind, got: got, pages: bp._s.length }; }
   }
   if (m && m[1] === 'fam') {
     const list = jsonSetting_(st, 'ArtFamBP', []), f = list.find(x => x.id === id);
-    if (f && f.maker !== name && !(f.got || {})[name]) { f.got = f.got || {}; f.got[name] = stars; saveSetting('ArtFamBP', JSON.stringify(list)); out.famMaker = f.maker; out.fam = list; }
+    if (f && f.maker !== name && !(f.got || {})[name]) { f.got = f.got || {}; f.got[name] = stars; saveSetting_('ArtFamBP', JSON.stringify(list)); out.famMaker = f.maker; out.fam = list; }
   }
   if (bag) { artSaveBag_(name, bag); out.bag = bag; }
   return out;
@@ -7919,12 +7943,12 @@ function artFamSave(name, id, title) {
     const a = artRows_().find(x => x.id === String(id));
     if (!a || a.maker !== name) throw new Error('Only the maker can share its blueprint.');
     if (!artFamOk_(a)) throw new Error('This one has no shape plan to copy — try a turned, potted, printed, forged, woven or cut thing.');
-    const list = jsonSetting_(getSettings(), 'ArtFamBP', []);
+    const list = jsonSetting_(getSettings_(), 'ArtFamBP', []);
     if (list.some(f => f.src === a.id)) throw new Error('It is already a family blueprint.');
     if (list.filter(f => f.maker === name).length >= ART_FAM_MAX_) throw new Error('You already shared ' + ART_FAM_MAX_ + ' — remove one first.');
     let n = 1; while (list.some(f => f.n === n) && n < 99) n++;
     const f = { id: 'fam_' + n, n: n, maker: name, kind: a.kind, st: a.station, name: String(title || a.name).replace(/[<>"`\\]/g, '').trim().slice(0, 28) || a.name, look: a.look, src: a.id, made: today_(), got: {} };
-    list.push(f); saveSetting('ArtFamBP', JSON.stringify(list));
+    list.push(f); saveSetting_('ArtFamBP', JSON.stringify(list));
     var res = { fam: list, added: f.id };
   } finally { lock.releaseLock(); }
   safeRecordFeats_(name, 'artifactory', { bpShared: 1 });
@@ -7934,9 +7958,9 @@ function artFamRemove(name, famId) {
   checkArtPlayer_(name);
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
-    const list = jsonSetting_(getSettings(), 'ArtFamBP', []), f = list.find(x => x.id === String(famId));
+    const list = jsonSetting_(getSettings_(), 'ArtFamBP', []), f = list.find(x => x.id === String(famId));
     if (!f || f.maker !== name) throw new Error('Only the maker can remove it.');
-    const left = list.filter(x => x !== f); saveSetting('ArtFamBP', JSON.stringify(left)); return { fam: left };
+    const left = list.filter(x => x !== f); saveSetting_('ArtFamBP', JSON.stringify(left)); return { fam: left };
   } finally { lock.releaseLock(); }
 }
 
@@ -7985,7 +8009,7 @@ function artRepair(name, id) {
     if (!a || a.owners.indexOf(name) === -1) throw new Error('You can only repair your own things.');
     if (!a.look.br) throw new Error('It is not broken.');
     const cost = {}; Object.keys(a.mats || {}).forEach(m => { if (ART_MATS_[m]) cost[m] = Math.max(1, Math.ceil(Number(a.mats[m]) / 3)); });
-    const bag = artTake_(artBag_(getSettings(), name), cost), grp = artGroup_(a), how = ART_REPAIR_[grp] || ART_REPAIR_.wood;
+    const bag = artTake_(artBag_(getSettings_(), name), cost), grp = artGroup_(a), how = ART_REPAIR_[grp] || ART_REPAIR_.wood;
     delete a.look.br; a.look.rp = Math.min(99, (a.look.rp || 0) + 1); if (grp === 'clay' || grp === 'glass') a.look.kg = 1;
     writeArt_(a); artSaveBag_(name, bag);
     var res = { item: publicArt_(a), bag: bag, cost: cost, way: how[0] + ' ' + how[1], lesson: how[2], kintsugi: !!a.look.kg };
@@ -8315,7 +8339,7 @@ function sciChemSave(name, level, kind, res) {
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   let out;
   try {
-    const st = getSettings(), before = sciChemView_(st, name), S = sciChemStats_(st, name);
+    const st = getSettings_(), before = sciChemView_(st, name), S = sciChemStats_(st, name);
     const had = {}; before.all.forEach(n => { had[n] = 1; });
     const newCards = found.filter(n => !had[n]).filter((n, i, a) => a.indexOf(n) === i);
     const newComps = built.filter(x => S.c.indexOf(x) < 0).filter((x, i, a) => a.indexOf(x) === i);
@@ -8324,7 +8348,7 @@ function sciChemSave(name, level, kind, res) {
     const newNotes = learn.filter(x => S.nb.indexOf(x) < 0).filter((x, i, a) => a.indexOf(x) === i); S.nb = S.nb.concat(newNotes).slice(-400);   // 📒 sc-5a
     S.e = Array.from(new Set(S.e.concat(found, atoms))).sort((a, b) => a - b); S.c = S.c.concat(newComps); S.a = S.a.concat(newAtoms).sort((a, b) => a - b);
     if (SCI_M_KINDS_[kind]) S.me++; else if (SCI_C_KINDS_[kind]) S.co++; else if (SCI_B_KINDS_[kind]) S.bi++; else if (SCI_G_KINDS_[kind]) S.ge++; else if (SCI_A_KINDS_[kind]) S.ac++; else if (SCI_O_KINDS_[kind]) S.op++; else if (SCI_E_KINDS_[kind]) S.el++; else if (SCI_T_KINDS_[kind]) S.th++; else if (SCI_P_KINDS_[kind]) S.pr++; else if (SCI_Q_KINDS_[kind]) S.q++; else S.r++;
-    saveSetting('SciElements_' + name, JSON.stringify(S));
+    saveSetting_('SciElements_' + name, JSON.stringify(S));
     const extra = atoms.filter(n => !had[n] && newCards.indexOf(n) < 0).filter((n, i, a) => a.indexOf(n) === i); newCards.push.apply(newCards, extra);
     const all = before.all.concat(newCards).sort((a, b) => a - b);
     const stats = SCI_M_KINDS_[kind] ? { machineRounds: 1, elements: all.length } : SCI_C_KINDS_[kind] ? { cosmicRounds: 1, elements: all.length } : SCI_B_KINDS_[kind] ? { bioRounds: 1, elements: all.length } : SCI_G_KINDS_[kind] ? { geoRounds: 1, elements: all.length } : SCI_A_KINDS_[kind] ? { acousticsRounds: 1, elements: all.length } : SCI_O_KINDS_[kind] ? { opticsRounds: 1, elements: all.length } : SCI_E_KINDS_[kind] ? { electroRounds: 1, elements: all.length } : SCI_T_KINDS_[kind] ? { thermoRounds: 1, elements: all.length } : SCI_P_KINDS_[kind] ? { particleRounds: 1, particles: S.p.length } : kind === 'atom' ? { quantumRounds: 1, atoms: S.a.length, elements: all.length } : SCI_Q_KINDS_[kind] ? { quantumRounds: 1, elements: all.length } : { chemRounds: 1, elements: all.length, compounds: S.c.length };
@@ -8339,7 +8363,7 @@ function sciChemSave(name, level, kind, res) {
 // boot: every player's level progress + avatars (getLevelGameData) + this player's things + counts + family records
 function getSciencetoryData(player) {
   const out = getLevelGameData(SCI_GAME_, player);
-  const players = activePlayers_(listProfilesFull()), st = out.settings || getSettings();
+  const players = activePlayers_(listProfilesFull()), st = out.settings || getSettings_();
   const me = player && players.some(p => p.Name === player) ? player : '';
   out.player = me;
   out.things = me ? sciThingsOf_(me) : [];
@@ -8352,7 +8376,7 @@ function getSciencetoryData(player) {
 }
 // another player picked on the page → their things + counts
 function getSciPlayer(name) {
-  checkPlayer_(name); const st = getSettings(), players = activePlayers_(listProfilesFull());
+  checkPlayer_(name); const st = getSettings_(), players = activePlayers_(listProfilesFull());
   return { player: name, things: sciThingsOf_(name), sci: sciStats_(st, name), fam: sciFamily_(st, players), chem: sciChemView_(st, name), atomSkins: sciAtomSkins_(name) };
 }
 function sciThing_(name, ref) {
@@ -8379,7 +8403,7 @@ function sciRun(name, ref, test, level, guess, rig) {
     // the thing: a real break sets look.br (Artifactory repairs it); samples only break on screen
     if (M.broke && !a.sample) { a.look.br = T.br || 'load'; a.look.bs = test; writeArt_(a); }
     // counts + records
-    const st = getSettings(), players = activePlayers_(listProfilesFull()), fam0 = sciFamily_(st, players), S = sciStats_(st, name);
+    const st = getSettings_(), players = activePlayers_(listProfilesFull()), fam0 = sciFamily_(st, players), S = sciStats_(st, name);
     const r = S.t[test] || (S.t[test] = { n: 0, best: 0, of: '', low: null });
     const fin = val < SCI_INF_ && val > 0, before = r.n;
     r.n++; S.runs++; if (right) S.right++; if (M.broke) S.breaks++;
@@ -8387,7 +8411,7 @@ function sciRun(name, ref, test, level, guess, rig) {
     if (a.sample) { /* 🧪 samples are the same for everyone — they count, but records are for things YOU made */ }
     else if (test === 'float' && !M.leak) { if (r.low == null || M.v < r.low) { r.low = sciNum_(M.v, 2); r.of = a.name; mine = before > 0; } fam = !fam0.float || M.v < fam0.float.v; }
     else if (fin && val > r.best) { r.best = val; r.of = a.name; mine = before > 0; fam = !fam0[test] || val > fam0[test].v; }
-    saveSetting('SciTests_' + name, JSON.stringify(S));
+    saveSetting_('SciTests_' + name, JSON.stringify(S));
     const stars = 1 + (rg >= 0.6 ? 1 : 0) + (right ? 1 : 0), score = Math.round((60 + 40 * rg + (right ? 100 : 0) + (fam ? 50 : 0)) * SCI_MULT_[lv]);
     const tool = SCI_TOOLS_[test] ? SCI_TOOLS_[test][lv] : null;
     res = { test: test, level: lv, value: val, inf: val >= SCI_INF_, pass: M.pass, broke: M.broke, how: M.how, leak: M.leak, unit: meta.unit, ch: meta.ch[lv], tool: tool,
@@ -8917,7 +8941,7 @@ function pultrickData_(players) {
 // 🏆 pul-r10: the family Craft board = one saved rig of every player, the one they hung up themselves (file slot 2 of saveGameFile: data {rigs, gone, show}).
 // → [{p player, id, n name, kg, w wheels, h home, b board}]. Everything is checked again here: other devices draw it.
 function pultrickCraftBoard() {
-  const all = getSettings(), out = [], num = (v, lo, hi) => { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo; };
+  const all = getSettings_(), out = [], num = (v, lo, hi) => { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo; };
   const wheel = s => s && /^(S|M|L|XL)$/.test(String(s.size)) ? { size: String(s.size), x: num(s.x, -4, 8) } : null;
   const size = v => /^(S|M|L|XL)$/.test(String(v)) ? String(v) : null;
   activePlayers_(listProfilesFull()).forEach(p => {
@@ -9198,7 +9222,7 @@ function eventDayGoal_(day, rows, names) {
 }
 // Everything a page needs about today's events (Dashboard boot, b5a; cover / result card in B5c; Cups b5d).
 function eventsFor_(players, now, st) {
-  now = now || eventsNow_(); st = st || getSettings();
+  now = now || eventsNow_(); st = st || getSettings_();
   const names = (players || []).map(p => p.Name), rows = scoreRows_();
   const day = eventDayFor(now, eventBirthdays_(players, st), eventFamilyDays_(st), eventAppBday_(st));
   const week = steamWeekFor(now);
@@ -9264,7 +9288,7 @@ function eventCupCan_(name, stamps, rows, names) {
 }
 // 🏁 after a save on a Cup weekend: my true points now (the result card asks once)
 function cupNow(name) {
-  const players = activePlayers_(listProfilesFull()), ev = eventsFor_(players, null, getSettings()), c = ev.week.cup;
+  const players = activePlayers_(listProfilesFull()), ev = eventsFor_(players, null, getSettings_()), c = ev.week.cup;
   return { state: c.state, list: c.list, me: c.list.filter(p => p.n === String(name || ''))[0] || null };
 }
 // ⚙️ Setup: 🏡 family days ("Grandma visits 14 Mar") + 🎮 the app's own birthday. The grown-up PIN is checked here.
@@ -9275,7 +9299,7 @@ function saveFamilyDays(list, appBday, adminPin) {
   if (out.some(f => !good(f.md) || !f.name)) throw new Error('Each family day needs a name, a month and a day.');
   if (appBday && !good(appBday)) throw new Error('Pick a month and a day.');
   out.sort((a, b) => a.md < b.md ? -1 : a.md > b.md ? 1 : 0);
-  saveSetting('FamilyDays', JSON.stringify(out)); saveSetting('AppBirthday', String(appBday || ''));
+  saveSetting_('FamilyDays', JSON.stringify(out)); saveSetting_('AppBirthday', String(appBday || ''));
   return { ok: true, days: out, appBday: String(appBday || '') };
 }
 function eventGameInfo_(week) {
@@ -9317,7 +9341,7 @@ function claimEvent(name, id) {
   try {
     const players = activePlayers_(listProfilesFull());
     if (!players.some(p => p.Name === name)) return { ok: false, why: 'player' };
-    const st = getSettings();
+    const st = getSettings_();
     if (id.indexOf('cup:') === 0) return claimCup_(name, id, st, players.map(p => p.Name));   // 🏆 b5d
     const ev = eventsFor_(players, null, st), g = eventGoals_(ev).filter(x => x.id === id)[0];
     if (!g) return { ok: false, why: 'over' };                       // the day / week is over (or a wrong id)
@@ -9327,7 +9351,7 @@ function claimEvent(name, id) {
     if (stamps[id]) return { ok: true, already: true, stamp: stamps[id] };
     const miles = addMiles_(name, g.miles, 'event:' + id);
     stamps[id] = { at: evYmd_(eventsNow_()), icon: g.icon, en: g.en, th: g.th, miles: miles };
-    saveSetting('EventStamps_' + name, JSON.stringify(stamps));
+    saveSetting_('EventStamps_' + name, JSON.stringify(stamps));
     return { ok: true, id: id, miles: miles, stamp: stamps[id], kind: g.kind };
   } finally { lock.releaseLock(); }
 }
@@ -9338,7 +9362,7 @@ function claimCup_(name, id, st, names) {
   const stamps = eventStamps_(st, name); if (stamps[id]) return { ok: true, already: true, stamp: stamps[id] };
   const miles = c.miles ? addMiles_(name, c.miles, 'event:' + id) : 0; eventGameInfo_(c.week);
   stamps[id] = { at: c.week.cup.to, icon: '🏆', en: 'Weekend Cup', th: 'ถ้วยสุดสัปดาห์', miles: miles, place: c.me.place, pts: c.me.pts, game: c.week.gname, gicon: c.week.gicon, letter: c.week.letter };
-  saveSetting('EventStamps_' + name, JSON.stringify(stamps));
+  saveSetting_('EventStamps_' + name, JSON.stringify(stamps));
   return { ok: true, id: id, miles: miles, stamp: stamps[id], kind: 'cup' };
 }
 // ⚡ ×2 miles in the week's featured game: the level miles of every cleared row of it inside its own week count again (counted, nothing written)
@@ -9356,7 +9380,7 @@ function eventMilesBonus_(name) {
 
 ;
 /* ===== on the device only: the grown-up PIN arrives hashed from the family Sheet (OfflineSync.gs) ===== */
-function verifyAdminPin(pin) { var s = String(getSettings().AdminPIN || ''), p = String(pin || ''); if (s.indexOf('#sha256:') === 0) return !!p && s.slice(8) === __hex('steam-admin:' + p); return !!s && s === p; }
+function verifyAdminPin(pin) { var s = String(getSettings_().AdminPIN || ''), p = String(pin || ''); if (s.indexOf('#sha256:') === 0) return !!p && s.slice(8) === __hex('steam-admin:' + p); return !!s && s === p; }
 return {"include": typeof include === 'function' ? include : undefined,
 "includeGroup": typeof includeGroup === 'function' ? includeGroup : undefined,
 "setupDataCenter": typeof setupDataCenter === 'function' ? setupDataCenter : undefined,
@@ -9377,7 +9401,6 @@ return {"include": typeof include === 'function' ? include : undefined,
 "removeProfile": typeof removeProfile === 'function' ? removeProfile : undefined,
 "wdPing": typeof wdPing === 'function' ? wdPing : undefined,
 "getSettings": typeof getSettings === 'function' ? getSettings : undefined,
-"saveSetting": typeof saveSetting === 'function' ? saveSetting : undefined,
 "saveSettings": typeof saveSettings === 'function' ? saveSettings : undefined,
 "saveMusic": typeof saveMusic === 'function' ? saveMusic : undefined,
 "saveMusicPicks": typeof saveMusicPicks === 'function' ? saveMusicPicks : undefined,
@@ -9441,6 +9464,8 @@ return {"include": typeof include === 'function' ? include : undefined,
 "saveWisDeck": typeof saveWisDeck === 'function' ? saveWisDeck : undefined,
 "saveFeats": typeof saveFeats === 'function' ? saveFeats : undefined,
 "savePlayerTitle": typeof savePlayerTitle === 'function' ? savePlayerTitle : undefined,
+"saveHouse": typeof saveHouse === 'function' ? saveHouse : undefined,
+"moveHouse": typeof moveHouse === 'function' ? moveHouse : undefined,
 "saveNogWorn": typeof saveNogWorn === 'function' ? saveNogWorn : undefined,
 "saveNogBag": typeof saveNogBag === 'function' ? saveNogBag : undefined,
 "geoJourneyDone": typeof geoJourneyDone === 'function' ? geoJourneyDone : undefined,
@@ -9596,10 +9621,12 @@ const VER = self.STEAM_GS.ver;
 const TZ = 'Asia/Bangkok';
 const DB_NAME = 'steam-offline';
 // grown-up functions: online app only (Setup page) — never run on the device
-const ONLINE_ONLY = ['setAdminPin', 'saveSettings', 'removeProfile', 'resetPlayerPin', 'savePlayerBirthday', 'setFeedbackStatus', 'getFeedbackList', 'getAdminData', 'saveOfflineKey', 'getOfflineInfo'];
+const ONLINE_ONLY = ['setAdminPin', 'saveSettings', 'removeProfile', 'resetPlayerPin', 'moveHouse', 'savePlayerBirthday', 'setFeedbackStatus', 'getFeedbackList', 'getAdminData', 'saveOfflineKey', 'getOfflineInfo', 'chatAdmin', 'chatAdminSet', 'chatAdminHide'];
 // sent to the real server when online (they need Google's internet services)
 const FORWARD = ['getWordMeaning', 'checkWord', 'startPoseSession', 'resetPlayerPin',
   'linkHost', 'linkJoin', 'linkHostPoll', 'linkAnswer', 'linkGuestPoll', 'linkRoomSet', 'linkList', 'linkIce',   // 📡 lk-1a: LinkKit mailbox is online-only
+  'chatDoor', 'chatOpen', 'chatPeek', 'chatSend', 'chatFlag', 'chatMute',   // 💬 ui-chat2: Family Chat is online-only
+  'hereBeat',   // 🟢 fh-1: who is online
   'linkRelay',   // 🌍 st-fix: the other-house relay (lk-1d) lives in the same online cache
   'stationData', 'stationOpen', 'stationJoin', 'stationLeave', 'stationPoll', 'stationVote', 'stationSet'];   // 📺 st-fix 2026-11-27: the TV Game Station room is the ONE online cache too (Aowu: "Script function not found: stationOpen")
 // never put in the waiting list (readers that may tidy a tab; the real server does that itself)
