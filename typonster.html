@@ -139,7 +139,6 @@
   .map.fam.hid{opacity:.55;filter:grayscale(.7);} .map.fam .gt{display:flex;gap:6px;justify-content:center;margin-top:6px;}
   .map.fam .gt button{font-size:.72rem;font-weight:800;border:2px solid #1E2A44;border-radius:10px;background:#fff;color:#1E2A44;padding:3px 8px;cursor:pointer;} .map.fam .gt button.sure{background:#C0283A;color:#fff;border-color:#C0283A;}
   .map.add{border-style:dashed !important;background:var(--panel) !important;} .map.add .big{font-size:1.9rem;}
-  .fam-pin{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--panel);border-radius:14px;padding:8px 12px;} .fam-pin input{width:130px;font-size:1rem;padding:8px 10px;border-radius:10px;border:2px solid #1E2A44;}
   .size-row.off{opacity:.4;pointer-events:none;}
   #scr-add .desk{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
   #scr-add label{font-weight:800;font-size:.85rem;color:var(--ink-soft);display:block;margin-bottom:4px;}
@@ -240,6 +239,7 @@
 <script src="inc/SongKit.js"></script>
 <script src="inc/FamilyHere.js"></script>
 <script src="inc/HouseBadge.js"></script>
+<script src="inc/PinDoor.js"></script>
 <script src="inc/FamilyChat.js"></script>
 <script src="inc/BallSkins.js"></script>
 <script src="inc/AvatarKit.js"></script>
@@ -773,7 +773,7 @@ function famLoad(pin){
   google.script.run.withSuccessHandler(r => { if(!r || !r.ok){ if(pin){ UISound.play('error'); UI.toast('🔑 That PIN is not right'); } return; }
       FAM.loaded = true; FAM.list = r.texts || []; FAM.grown = !!r.grown; if(r.grown){ FAM.pin = pin; UISound.play('unlock'); UI.toast('⚙️ Grown-up tools on — hide or delete any text'); }
       if(!$('scr-menu').classList.contains('hidden')) renderSetup(); })
-    .withFailureHandler(() => { if(pin) UI.toast('⚠️ Could not check — try again', 'err'); }).getTyponsterTexts(S.player, pin || '');
+    .withFailureHandler(e => { const m = /WAIT: (.*)/.exec((e && e.message) || ''); if(pin) UI.toast(m ? '⏳ ' + m[1] : '⚠️ Could not check — try again', 'err'); }).getTyponsterTexts(S.player, pin || '');
 }
 // can the tray type this letter on this line yet? (🇬🇧 a–z any case · , . / ; · space — 🇹🇭 every Kedmanee letter, ⇧ too)
 function famTypeable(c, line){ if(c === ' ') return true; if(line === 'th') return !!K.PHYS[c] || /[0-9]/.test(c); return /^[a-zA-Z0-9,.\/;:<>?!@#$%^&*()_+=\-]$/.test(c); }   /* 🔢 look 3: the number row (🇬🇧) + numpad */
@@ -800,7 +800,7 @@ function famCards(mb){
   const head = document.createElement('div'); head.className = 'line-split fam';
   head.innerHTML = '<span>' + (line === 'th' ? '📝 Family Texts — ข้อความจากครอบครัว' : '📝 Family Texts — words from your family') + '</span>';
   const gb = document.createElement('button'); gb.className = 'sp-btn sp-secondary chip fam-grown'; gb.setAttribute('data-sound', 'pop'); gb.textContent = FAM.grown ? '⚙️ Grown-up tools: on' : '⚙️ Grown-up';
-  gb.onclick = () => { if(FAM.grown){ FAM.grown = false; FAM.pin = ''; FAM.sure = null; famLoad(); renderSetup(); return; } const pr = $('fam-pin'); if(pr){ pr.remove(); return; } famPinRow(head); };
+  gb.onclick = () => { if(FAM.grown){ FAM.grown = false; FAM.pin = ''; FAM.sure = null; famLoad(); renderSetup(); return; } PinDoor.grown({title: 'Family texts', text: 'Type the Admin PIN to hide or delete a family text.'}).then(p => { if(p) famLoad(p); }); };   // 🔑 pin-1
   head.appendChild(gb); mb.appendChild(head);
   list.forEach(t => { const b = document.createElement('button'), my = (t.best || {})[S.player], top = famTop(t);
     b.className = 'pick card map fam' + (t.hidden ? ' hid' : ''); b.dataset.id = t.id; b.setAttribute('data-sound', 'pop');
@@ -814,12 +814,6 @@ function famCards(mb){
   const add = document.createElement('button'); add.className = 'pick card map add'; add.setAttribute('data-sound', 'pop');
   add.innerHTML = '<div class="big">➕</div><div class="nm">Add a text</div><div class="sub">' + (list.length ? 'Type one more for the family' : 'Be the first — type a text for the family to practise') + '</div>';
   add.onclick = () => famOpenAdd(); mb.appendChild(add);
-}
-function famPinRow(after){
-  const r = document.createElement('div'); r.className = 'fam-pin'; r.id = 'fam-pin';
-  r.innerHTML = '<b>⚙️ Grown-up PIN</b><input type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="Grown-up PIN"><button class="sp-btn sp-primary chip" data-sound="pop">🔑 Open</button><small>Hide or delete any family text.</small>';
-  after.after(r); const inp = r.querySelector('input'), go = () => { const pin = inp.value.trim(); if(!pin){ inp.focus(); return; } famLoad(pin); };
-  r.querySelector('button').onclick = go; inp.addEventListener('keydown', e => { if(e.key === 'Enter') go(); }); setTimeout(() => { try{ inp.focus(); }catch(e){} }, 60);
 }
 function famGrownAct(t, how){
   if(how === 'delete' && FAM.sure !== t.id){ FAM.sure = t.id; renderSetup(); return; }   /* 🗑️ a second tap = sure (no browser dialogs) */

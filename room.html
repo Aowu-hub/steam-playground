@@ -266,16 +266,7 @@
   .w-next{font-size:0.72rem;font-weight:800;color:var(--violet);margin-top:5px;} .w-next.done{color:#2E9D6A;}
   .w-coll{width:100%;margin-top:4px;}
   .w-bat{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 10px;} .w-bat small{color:var(--ink-soft,#6B7A90);font-weight:700;}   /* 🏏 bs-1 */
-  /* PIN pad */
-  .pin-card,.new-card{background:var(--card);border-radius:24px;padding:20px 18px;max-width:340px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,0.4);max-height:calc(100dvh - 28px - var(--home-b, 0px));overflow:auto;}
-  .pin-card p{font-weight:700;color:var(--ink-soft);font-size:0.85rem;margin:6px 0 10px;}
-  .pin-dots{display:flex;gap:12px;justify-content:center;margin:8px 0 12px;} .pin-dots span{width:16px;height:16px;border-radius:50%;border:2px solid var(--violet);} .pin-dots span.on{background:var(--violet);}
-  .pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;}
-  .pin-pad button{border:none;border-radius:14px;padding:13px 0;font-family:SPThai,'Fredoka',sans-serif;font-weight:700;font-size:1.25rem;background:var(--panel);cursor:pointer;color:var(--ink);}
-  .pin-pad button.wide{font-size:0.85rem;} .pin-pad button.kb-press{background:var(--gold);}
-  .pin-pad button.ok{grid-column:1 / -1;background:linear-gradient(135deg,var(--pink),var(--violet));color:#fff;font-size:1rem;}
-  .pin-dots span.extra{width:12px;height:12px;align-self:center;}
-  .pin-msg{min-height:20px;font-weight:800;font-size:0.82rem;color:#B0213F;margin-bottom:8px;}
+  .new-card{background:var(--card);border-radius:24px;padding:20px 18px;max-width:340px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,0.4);max-height:calc(100dvh - 28px - var(--home-b, 0px));overflow:auto;}
   .new-card{max-width:440px;}
   .new-row{display:flex;align-items:center;gap:12px;text-align:left;background:var(--panel);border-radius:16px;padding:6px 10px;margin:8px 0;}
   .new-row canvas{width:60px;height:70px;flex-shrink:0;} .new-row b{display:block;font-family:SPThai,'Fredoka',sans-serif;} .new-row span{font-weight:700;font-size:0.85rem;} .new-row i{display:block;font-size:0.72rem;color:var(--ink-soft);}
@@ -288,6 +279,7 @@
 <script src="inc/SongKit.js"></script>
 <script src="inc/FamilyHere.js"></script>
 <script src="inc/HouseBadge.js"></script>
+<script src="inc/PinDoor.js"></script>
 <script src="inc/FamilyChat.js"></script>
 <script src="inc/BallSkins.js"></script>
 <script src="inc/AvatarKit.js"></script>
@@ -418,13 +410,6 @@
   </div>
 </div>
 
-<div class="sheet hidden" id="pinbox">
-  <div class="pin-card">
-    <h2 id="pin-title">🔑 PIN</h2><p id="pin-sub"></p>
-    <div class="pin-dots" id="pin-dots"></div><div class="pin-pad" id="pin-pad"></div><div class="pin-msg" id="pin-msg"></div>
-    <button class="btn soft" data-sound="pop" onclick="pinCancel()">Cancel</button>
-  </div>
-</div>
 <div class="sheet hidden" id="newbox">
   <div class="new-card">
     <h2>🎁 New for you!</h2>
@@ -2208,58 +2193,11 @@ function saveChip(state, kind, text){
 
 /* ================= PLAYER PIN ================= */
 // Each player protects their own avatar (and later their room) with a 4-number PIN.
-let pinState = null;
 function ensurePin(){ if(S.pin) return Promise.resolve(S.pin); const d = UI.dayPin(S.me); if(d && myPlayer().hasPin){ S.pin = d; return Promise.resolve(d); } return askPin(myPlayer().hasPin ? 'check' : 'new'); }
-function askPin(mode){
-  return new Promise(resolve => {
-    pinState = {mode, step: 1, first: '', pin: '', resolve};
-    $('pin-title').textContent = mode === 'new' ? '🔑 Choose your secret PIN' : '🔑 ' + S.me + ', type your PIN';
-    $('pin-sub').textContent = mode === 'new' ? '4 to 8 numbers only you know, then press OK — it keeps your avatar and room safe.' : 'Only ' + S.me + ' can change ' + S.me + "'s look.";
-    $('pin-msg').textContent = ''; renderPinDots(); $('pinbox').classList.remove('hidden');
-  });
+function askPin(mode){   // 🔑 pin-1: the screen = PinDoor.html, through UI.playerPin
+  if(mode === 'check') UI.forgetDayPin(S.me); const p = myPlayer();
+  return UI.playerPin({name: S.me, hasPin: mode === 'check', house: p.house, why: 'Only ' + S.me + ' can change ' + S.me + "'s look and room."}).then(pin => { if(pin){ S.pin = pin; p.hasPin = true; } return pin; });
 }
-// A PIN is 4 to 8 numbers. New PIN: type it, press OK (or reach 8), then type the same again.
-// Checking: it is tried from the 4th number on, and OK says "wrong" if it still doesn't match.
-function renderPinDots(){ const d = $('pin-dots'); d.innerHTML = ''; const n = pinState ? pinState.pin.length : 0, show = Math.max(4, Math.min(8, n + (n >= 4 && n < 8 ? 1 : 0))); for(let i = 0; i < show; i++){ const s = document.createElement('span'); if(i < n) s.className = 'on'; if(i >= 4) s.classList.add('extra'); d.appendChild(s); } }
-let pinCheckSeq = 0;
-function pinDone(pin){ const ps = pinState; S.pin = pin; UI.rememberDayPin(S.me, pin); const p = myPlayer(); p.hasPin = true; UISound.play('unlock'); $('pinbox').classList.add('hidden'); pinState = null; ps.resolve(pin); }
-function pinWrong(msg){ const ps = pinState; if(!ps) return; UISound.play('error'); $('pin-msg').textContent = msg; ps.pin = ''; ps.busy = false; renderPinDots(); }
-function pinDigit(n){
-  const ps = pinState; if(!ps || ps.busy || ps.pin.length >= 8) return;
-  ps.pin += n; renderPinDots(); $('pin-msg').textContent = '';
-  if(ps.mode === 'new'){
-    if(ps.step === 2 && ps.pin.length === ps.first.length) pinSubmit();
-    else if(ps.step === 1 && ps.pin.length === 8) pinSubmit();
-    return;
-  }
-  if(ps.pin.length >= 4) pinTry(false);
-}
-function pinTry(final){
-  const ps = pinState, pin = ps.pin, seq = ++pinCheckSeq;
-  if(final){ ps.busy = true; $('pin-msg').innerHTML = '<span class="ui-spin a-key">🔑</span> Checking…'; }
-  google.script.run.withSuccessHandler(ok => {
-    if(pinState !== ps) return;
-    if(ok) return pinDone(pin);
-    if(final || pin.length >= 8){ if(seq === pinCheckSeq || final) pinWrong('Not the right PIN — try again (a grown-up can reset it in Admin).'); }
-  }).withFailureHandler(() => { if(pinState === ps) pinWrong('Could not check the PIN — try again.'); }).verifyPlayerPin(S.me, pin);
-}
-function pinSubmit(){
-  const ps = pinState; if(!ps || ps.busy) return;
-  if(ps.pin.length < 4){ UISound.play('error'); $('pin-msg').textContent = 'A PIN is 4 to 8 numbers.'; return; }
-  if(ps.mode === 'check') return pinTry(true);
-  if(ps.step === 1){ ps.first = ps.pin; ps.step = 2; ps.pin = ''; $('pin-title').textContent = '🔑 Type it once more'; setTimeout(renderPinDots, 120); return; }
-  if(ps.pin !== ps.first){ UISound.play('error'); $('pin-msg').textContent = 'Those two did not match — try again.'; ps.step = 1; ps.first = ''; ps.pin = ''; $('pin-title').textContent = '🔑 Choose your secret PIN'; setTimeout(renderPinDots, 150); return; }
-  const pin = ps.pin; ps.busy = true; $('pin-msg').innerHTML = '<span class="ui-spin a-key">🔑</span> Saving your PIN…';
-  google.script.run.withSuccessHandler(() => pinDone(pin)).withFailureHandler(e => pinWrong((e && e.message) || 'Could not save the PIN')).setPlayerPin(S.me, pin, '');
-}
-function pinBack(){ if(pinState && !pinState.busy){ pinState.pin = pinState.pin.slice(0, -1); renderPinDots(); } }
-function pinCancel(){ if(!pinState) return; const r = pinState.resolve; pinState = null; $('pinbox').classList.add('hidden'); r(null); }
-(function buildPinPad(){
-  const pad = $('pin-pad');
-  ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Clear', '0', '⌫', 'OK ✓'].forEach(k => { const b = document.createElement('button'); b.textContent = k; b.setAttribute('data-sound', 'none'); if(k.length > 1) b.className = 'wide'; if(k === 'OK ✓') b.className = 'ok';
-    b.onclick = () => { UISound.play('key'); if(k === '⌫') pinBack(); else if(k === 'Clear'){ if(pinState){ pinState.pin = ''; renderPinDots(); } } else if(k === 'OK ✓') pinSubmit(); else pinDigit(k); }; pad.appendChild(b); });
-  UI.pinKeyboard({isActive: () => !!pinState, padEl: () => pad, onDigit: pinDigit, onBack: pinBack, onClear: () => { if(pinState){ pinState.pin = ''; renderPinDots(); } }, onEnter: pinSubmit});
-})();
 
 
 /* ================= NEW ITEMS ================= */
