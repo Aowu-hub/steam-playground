@@ -1,2 +1,2 @@
-self.STEAM_VER = "v2026.12.29-0826";
-self.STEAM_REV = {"rev":"788c530","at":"2026-12-29 08:24","ver":"v26.12.29","news":{"list":[{"icon":"🏠","game":"Find your house","route":"home","lines":[{"icon":"","line":"No house yet? After you log in, the four friends ask you their questions!"}]}],"fixes":2}};
+self.STEAM_VER = "v2026.12.29-1815";
+self.STEAM_REV = {"rev":"44e29ca","at":"2026-12-29 18:13","ver":"v26.12.29.2","news":{"list":[],"fixes":2}};
