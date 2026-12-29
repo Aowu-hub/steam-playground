@@ -1166,7 +1166,7 @@ function loadDashboard(){
   if(cached){ applyDashboard(cached); markWelcomeLoaded(); }
   welcomeStep('ask');
   google.script.run
-    .withSuccessHandler(d => { writeDashCache(d); applyDashboard(d); markWelcomeLoaded(); })
+    .withSuccessHandler(d => { writeDashCache(d); applyDashboard(d); markWelcomeLoaded(); FRESH = true; if(!document.querySelector('.sl-fly')) wantHouse(); })
     .withFailureHandler(() => {
       if(!cached){ onSettings({}); onPlayers([]); renderPodium([]); renderRecent([]); try { WelcomeShow.cast([]); } catch(e){} }
       markWelcomeLoaded();
@@ -1206,7 +1206,7 @@ async function loginAs(name, isNew){
   const pin = await PinDoor.login({name, house}); if(!pin) return false;   // the trick half: we are on the Dashboard already
   UI.rememberDayPin(name, pin); CACHED_SETTINGS = Object.assign({}, CACHED_SETTINGS, {['PlayerPIN_' + name]: 'set'}); return true;
 }
-function flyIn(name){ UI.me.set(name); pickPlayer(name); SkyLogin.fly(playNext); }
+function flyIn(name){ UI.me.set(name); pickPlayer(name); SkyLogin.fly(() => { const game = nextGame(); playNext(); if(!game) wantHouse(); }); }
 function logOut(forget){ const name = selectedPlayer; if(!name) return; UI.me.out(name, forget); SkyLogin.home(() => { selectedPlayer = null; showLook(); showTitle(); renderPlayers(); updatePlayCta(); renderGridDaily(); }); }
 function myCodes(){ const name = selectedPlayer, keep = c => { if(c) UI.rememberDayPin(name, c); };   // always asks: a brother or sister may hold this tablet now
   PinDoor.login({name, house: CACHED_SETTINGS['House_' + name] || '', why: 'Only ' + name + ' can change these.'}).then(code => { if(!code) return; keep(code); return PinDoor.keys({name, code, changed: keep}).then(keep); }); }
@@ -1221,6 +1221,21 @@ function playNext(){ const n = nextGame(), p = allPlayers.find(x => x.Name === s
 // 🏠 fh-1: the four friends ask, the player chooses; saved with their own PIN. Moving later = a grown-up in Admin.
 function askHouse(name){ HouseQuiz.open({name, body: paintBody, act: (cv, k, t) => { const who = {name: '', av: avatarOf(name), dir: 1}, f = Acting.fit(who, [k], cv.width, cv.height, {ride: 'keep', pad: 6}), g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); Acting.draw(g, who, f.x, f.y, f.k, k, {t, ride: 'keep'}); },
   save: (key, btn) => withPin(name, 'Only ' + name + ' can choose ' + name + "'s house.").then(pin => pin ? UI.call('saveHouse', [name, key, pin], {btn, kind: 'save', text: 'Moving in'}).then(r => { CACHED_SETTINGS = Object.assign({}, CACHED_SETTINGS, {['House_' + name]: r.house}); renderPlayers(); return r.house; }).catch(e => { pinFailed(name, e); return ''; }) : '')}); }
+// 🏠 fh-4 (Aowu 2026-12-29 "check why player didnt have the house trigger?"): logged in and no house yet → the four questions open by themselves, once a day for each player ("Later" waits for tomorrow; the button on the cloud is always there).
+// Only after the server's own answer (the copy on this device may not know the house yet), and never on top of another window.
+let FRESH = false, houseTimer = 0;
+function wantHouse(){
+  clearTimeout(houseTimer); const name = selectedPlayer, key = 'sp_house_ask:' + name; let left = 120;
+  const look = () => {
+    if(!name || selectedPlayer !== name || CACHED_SETTINGS['House_' + name] || nextGame() || !allPlayers.some(p => p.Name === name)) return;
+    try { if(localStorage.getItem(key) === new Date().toDateString()) return; } catch(e){}
+    const busy = !FRESH || LOGGING || document.hidden || document.querySelector('.sl-fly') || [...document.querySelectorAll('[aria-modal="true"]')].some(e => e.getClientRects().length) || !document.getElementById('add-form').classList.contains('hidden');
+    if(busy){ if(left-- > 0) houseTimer = setTimeout(look, 700); return; }
+    try { localStorage.setItem(key, new Date().toDateString()); } catch(e){}
+    askHouse(name);
+  };
+  WelcomeShow.whenDone().then(() => { clearTimeout(houseTimer); houseTimer = setTimeout(look, 1500); });   // the news card and the guide come first
+}
 function lastHere(){ let best = '', t = 0; allPlayers.forEach(p => { let v = 0; try { v = Number(localStorage.getItem('sp_seen:' + p.Name) || 0); } catch(e){} if(v > t){ t = v; best = p.Name; } }); return best; }
 // online = seen by the server in the last minutes (FamilyHere) + whoever is picked right now on this device
 function onlineNow(){ const on = FamilyHere.list().map(x => x.name); return on.concat(selectedPlayer && on.indexOf(selectedPlayer) < 0 ? [selectedPlayer] : []).filter(n => allPlayers.some(p => p.Name === n)); }
@@ -1234,7 +1249,7 @@ function renderPlayers(){
   Houses.street(grid, {players: allPlayers.map(p => p.Name), online: onlineNow(), sel: selectedPlayer, last: lastHere(), saved: n => CACHED_SETTINGS['House_' + n] || '', body: paintBody, face: paintFace, av: avatarOf, pick: tapPlayer, sky: selectedPlayer, ask: askHouse,
     points: n => HOUSE_PTS[n] || null, info: n => { const p = allPlayers.find(x => x.Name === n) || {}, t = titleOf(n); return {title: t ? t.icon + ' ' + t.name : '', sub: p.Age ? p.Age + ' yrs' : '', mail: MAIL[n]}; }});
   const sky = selectedPlayer || '', hs = sky && CACHED_SETTINGS['House_' + sky] || '', nx = !sky && nextGame();
-  SkyLogin.street(grid, {name: sky, house: hs, av: sky ? avatarOf(sky) : null, living: allPlayers.filter(p => hs && CACHED_SETTINGS['House_' + p.Name] === hs).length, ask: nx ? 'Who will play?' : '', change: () => logOut(false), out: () => logOut(true), keys: myCodes});   // 🎈 pin-2
+  SkyLogin.street(grid, {name: sky, house: hs, av: sky ? avatarOf(sky) : null, living: allPlayers.filter(p => hs && CACHED_SETTINGS['House_' + p.Name] === hs).length, ask: nx ? 'Who will play?' : '', change: () => logOut(false), out: () => logOut(true), keys: myCodes, find: sky && !hs ? () => askHouse(sky) : null});   // 🎈 pin-2
   startTileActs();   // as-2 🎭
   paintAvatarBtn();
   try { paintMottoChip(); } catch(e){}   // 🌟 b6c: the picked player's language
