@@ -1,7 +1,7 @@
 /* STEAM Playground 📲 offline app — what the kids and grown-ups see of it (loaded deferred on every built page).
    • a small status chip: 📴 Playing from this iPad · 🔄 Syncing N results… · ⚠️ N results waiting to sync · 🧪 Guest copy · 🆕 Update ready ⟳
      (hidden while a game is being played; shown on top of the 🚀 Welcome Show)
-   • 🔑 family key card (grown-up, once per device) · 📲 install guide (Dashboard, until the app is on the home screen)
+   • 🔑 family key card (grown-up, once per device; 🗝️ Link → family-gate.js: the sleepy lock, thank-you + welcome card) · 📲 install guide (Dashboard, until the app is on the home screen)
    • 🆕 "New update ready! ⟳" card on the Dashboard / Gameroom / Archive / Collection — never in a game; 🔁 sw-3: switches itself on after 5 s ("Not now" stops it)
    • ⚙️ grown-up pages (Setup) = online app only → a friendly card */
 (function () {
@@ -102,9 +102,10 @@
       '<button class="ghost" id="off-key-x">Close</button></div>');
     var go = o.querySelector('#off-key-go'), msg = o.querySelector('#off-key-msg'), inp = o.querySelector('#off-key-in');
     o.querySelector('#off-key-x').onclick = function () { o.remove(); };
-    if (inp) { setTimeout(function () { inp.focus(); }, 50); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') go.click(); }); }
+    if (inp) { gateFile(); setTimeout(function () { inp.focus(); }, 50); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') go.click(); }); }
     if (go) go.onclick = function () {
       var k = inp.value; if (!k.trim()) { msg.className = 'off-msg err'; msg.textContent = 'Type the family key first.'; return; }
+      if (window.FamilyGate) return gate(k, S.keyBad, o, inp, msg);   // 🗝️ key-1: the animated gate, then the thank-you and the welcome card; the plain line below stays as the spare
       go.disabled = true; msg.className = 'off-msg'; msg.innerHTML = '<span class="spin">🔑</span> Checking the key…';
       A.link(k).then(function (r) {
         if (r.pulled) { msg.className = 'off-msg good'; msg.textContent = '✅ Linked! Bringing the family in…'; setTimeout(function () { location.href = A.root; }, 900); }
@@ -116,6 +117,32 @@
       if ((S.pending || 0) > 0 && !fg.dataset.sure) { fg.dataset.sure = 1; fg.textContent = '⚠️ ' + S.pending + ' results are not synced — tap again'; return; }
       A.unlink().then(function () { location.href = A.root; });
     };
+  }
+  // 🗝️ key-1 (Aowu 2026-12-30): family-gate.js is fetched when the card opens, so no other page pays for it
+  function gateFile() {
+    if (window.FamilyGate || document.getElementById('off-gate-js')) return;
+    var f = document.createElement('script'); f.id = 'off-gate-js'; f.src = A.root + 'app/family-gate.js'; f.onerror = function () { f.remove(); }; document.head.appendChild(f);
+  }
+  function gate(key, again, card, inp, msg) {
+    card.style.display = 'none'; inp.blur();
+    window.FamilyGate.open({
+      kind: KIND, again: !!again, status: function () { return S; }, online: function () { return navigator.onLine; },
+      link: function () { return A.link(key); },
+      retry: function () { return A.sync().then(function (ok) { return { pulled: ok, error: ok ? '' : A.status().error }; }); },
+      players: function () {
+        return Promise.all([A.rows('Profiles'), A.rows('Settings')]).then(function (r) {
+          var h = r[0][0] || [], iN = h.indexOf('Name'), iX = h.indexOf('Active'), set = {}; r[1].forEach(function (x) { set[x[0]] = x[1]; });
+          return r[0].slice(1).filter(function (x) { return x[iN] && !(iX >= 0 && /^false$/i.test(String(x[iX]))); }).map(function (x) {
+            var n = String(x[iN]), av = null; try { av = JSON.parse(set['Avatar_' + n] || 'null'); } catch (e) { }
+            if (typeof window.fixAv === 'function') av = av ? window.fixAv(av) : window.defaultAvatar(n);
+            return { name: n, av: av, house: set['House_' + n] || '' };
+          });
+        });
+      },
+      done: function () { location.href = A.root; },
+      later: function () { card.remove(); },
+      wrong: function (m) { card.style.display = ''; msg.className = 'off-msg err'; msg.textContent = m; inp.focus(); try { inp.select(); } catch (e) { } }
+    });
   }
   A.keyCard = keyCard;
   function statusCard() {
