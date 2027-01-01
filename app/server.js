@@ -506,6 +506,7 @@ function saveSetting_(key, value) {   // 🔒 ui-chat2: not callable from a page
   const values = sh.getDataRange().getValues();
   // 📲 off-2: column C "Updated" = when the value was set (on a replayed offline result: when it was played — OfflineSync.gs).
   // While a CHOICE (avatar, look, room…) from an offline device is replayed, a value set LATER on another device is kept (newest wins).
+  const dash = () => { if (/^(Avatar|House)_/.test(key) && typeof dashTouch_ === 'function') dashTouch_(); };   // 🔁 db-1: after the write, open Dashboards look again
   const stamp = new Date(), newest = typeof OFFLINE_NEWEST_ !== 'undefined' && OFFLINE_NEWEST_;
   if (values.length && values[0][0] === 'Key' && !values[0][2]) sh.getRange(1, 3).setValue('Updated');
   // 🎴 gr-2: EVERY row with this key gets the value. Two rows for one key (two first saves at the same moment) used to make
@@ -516,9 +517,10 @@ function saveSetting_(key, value) {   // 🔒 ui-chat2: not callable from a page
     const prev = Math.max.apply(null, rows.map(i => values[i][2] && typeof values[i][2].getTime === 'function' ? values[i][2].getTime() : 0));
     if (newest && prev > stamp.getTime()) return { ok: true, kept: 'newer' };
     rows.forEach(i => sh.getRange(i + 1, 2, 1, 2).setValues([[value, stamp]]));
+    dash();
     return { ok: true };
   }
-  sh.appendRow([key, value, stamp]);
+  sh.appendRow([key, value, stamp]); dash();
   return { ok: true };
 }
 
@@ -699,6 +701,7 @@ function saveProgress(name, gameId, seriesId, unlockedLevel, tokens) {
   } else {
     sh.appendRow([name, gameId, seriesId, unlockedLevel, tokensStr, new Date()]);
   }
+  if (typeof dashTouch_ === 'function') dashTouch_();   // 🔁 db-1: open Dashboards show it by themselves
   return { ok: true };
 }
 
@@ -753,6 +756,7 @@ function activePlayers_(players) {
 
 function getDashboardData() {
   const out = {
+    v: typeof dashV_ === 'function' ? dashV_() : null,   // 🔁 db-1: read before the Sheets, so a save in between is noticed
     players: activePlayers_(listProfilesFull()),
     leaderboard: getLeaderboard(),
     mazeRecords: recordsFor_('maze', activePlayers_(listProfilesFull())),
@@ -1850,6 +1854,7 @@ function logScore_(name, gameId, levelIdx, levelName, extra) {
     theme, timeSec, stars, score].map(v => String(v));
   sh.getRange(row, 1, 1, SCORES_WIDTH).setNumberFormat('@').setValues([rowVals]);
   SCORES_MEMO_ = null;
+  if (typeof dashTouch_ === 'function') dashTouch_();   // 🔁 db-1: open Dashboards show it by themselves
   const after = bestFor_(name, gameId)[levelIdx];
   return { timeSec: timeSec || 0, best: after, personalBest: isBest, newHighScore: isHigh, firstTime: !before };
 }
