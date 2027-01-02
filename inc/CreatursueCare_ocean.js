@@ -1,0 +1,2 @@
+/* CreatursueCare_ocean.html — STEAM Playground include */
+document.write("<!-- CreatursueCare_ocean.html — 💚 Creatursue: the hurt animals of Coral Ocean (🔭 Creatursue chat, cs-res8, 2027-01-02). Everything this map needs stands here, the shared files stay as they are: see CreatursueCareMaps.\n     Real care behind it: (one line per animal, with its source) -->\n<script>\n(() => {\n'use strict';\nif(!window.CreatursueCareMaps) return;\nwindow.CreatursueCareMaps.add('ocean', {});\n})();\n</script>\n<!-- (cs-res8) END OF CreatursueCare_ocean.html -->\n");
